@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
 const authenticate = (req, res, next) => {
     try{
@@ -42,7 +43,29 @@ const authorizeRole = (...roles) => {
 };
 };
 
+const requireApproved = async (req, res, next) => {
+    try {
+        const user = await User.findById(req.user.id).select("account_status");
+
+        if (!user || user.account_status !== "APPROVED") {
+            return res.status(403).json({
+                success: false,
+                message: "Your account is not approved for platform access",
+                account_status: user ? user.account_status : undefined,
+            });
+        }
+
+        next();
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to verify account status",
+        });
+    }
+};
+
 module.exports = {
     authenticate,
     authorizeRole,
+    requireApproved,
 };

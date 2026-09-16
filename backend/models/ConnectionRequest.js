@@ -25,7 +25,12 @@ status: {
     default: "PENDING",
 },
 
-reviewed_by: Date,
+reviewed_by: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+},
+
+reviewed_at: Date,
     },
     {
         timestamps: true,

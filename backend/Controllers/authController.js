@@ -1,9 +1,18 @@
+const crypto = require("crypto");
 const User = require("../models/User");
 const Startup = require("../models/Startup");
 const Investor = require("../models/Investor");
+const Document = require("../models/Document");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { validationResult } = require("express-validator");
+const { sendEmail } = require("../services/emailService");
+
+const DOCUMENT_FIELD_CATEGORY = {
+    pitch_deck: "PITCH_DECK",
+    business_plan: "BUSINESS_PLAN",
+    other_documents: "OTHER",
+};
 
 const generateToken = (user) => {
     return jwt.sign(
@@ -18,7 +27,7 @@ const generateToken = (user) => {
     );
 };
 
-const register = async (req, res, role) => {
+const register = async (req, res) => {
     try{
         const errors = validationResult(req);
 
@@ -29,7 +38,7 @@ const register = async (req, res, role) => {
             });
         }
 
-        const {email,password,role } = req.body;
+        const { email, password, role, ...profileData } = req.body;
 
         if(!["STARTUP","INVESTOR"].includes(role)){
             return res.status(400).json({
@@ -37,7 +46,21 @@ const register = async (req, res, role) => {
                 message: "Only Startup and Investor registraion is allowed",
             });
         }
-        
+
+        if (role === "STARTUP" && !profileData.startup_name) {
+            return res.status(400).json({
+                success: false,
+                message: "Startup name is required",
+            });
+        }
+
+        if (role === "INVESTOR" && !profileData.full_name) {
+            return res.status(400).json({
+                success: false,
+                message: "Full name is required",
+            });
+        }
+
         const exitingUser = await User.findOne({ email });
 
         if(exitingUser){
@@ -54,17 +77,56 @@ const register = async (req, res, role) => {
         role,
         account_status: "PENDING",
     });
-    if (role === "STARTUP") {
 
-        await Startup.create({
-            user: user._id,
-        });
+    try {
+        let startup;
 
-    }
+        if (role === "STARTUP") {
+            startup = await Startup.create({
+                user: user._id,
+                ...profileData,
+            });
+        }
 
-    if (role === "INVESTOR") {
-        await Investor.create({
-            user: user._id,
+        if (role === "INVESTOR") {
+            await Investor.create({
+                user: user._id,
+                ...profileData,
+            });
+        }
+
+        if (req.files) {
+            const uploads = [];
+
+            Object.entries(req.files).forEach(([field, files]) => {
+                const category = DOCUMENT_FIELD_CATEGORY[field] || "OTHER";
+
+                files.forEach((file) => {
+                    uploads.push({
+                        title: file.originalname,
+                        category,
+                        file_url: `/uploads/${file.filename}`,
+                        file_name: file.originalname,
+                        mime_type: file.mimetype,
+                        owner: user._id,
+                        uploaded_by: user._id,
+                        related_startup: startup ? startup._id : undefined,
+                        status: "ACTIVE",
+                    });
+                });
+            });
+
+            if (uploads.length > 0) {
+                await Document.insertMany(uploads);
+            }
+        }
+    } catch (profileError) {
+        await User.findByIdAndDelete(user._id);
+
+        return res.status(400).json({
+            success: false,
+            message: "Registration failed",
+            error: profileError.message,
         });
     }
 
@@ -131,27 +193,6 @@ const login = async (req,res) => {
         });
     }
 
-    if (user.account_status === "PENDING") {
-        return res.status(403).json({
-            success: false,
-            message: "Your account is still awaiting TRACE approval",
-        });
-    }
-
-    if (user.account_status === "REJECTED") {
-        return res.status(403).json({
-            success: false,
-            message: "Your application has been rejected",
-        });
-    }
-
-    if (user.account_status === "SUSPENDED") {
-        return res.status(403).json({
-            success:false,
-            message: "Your account has been suspended",
-        });
-    }
-
     user.last_login = new Date();
     await user.save();
 
@@ -178,8 +219,132 @@ const login = async (req,res) => {
 }
 };
 
+const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+        const user = await User.findOne({ email });
+
+        if (user) {
+            const token = crypto.randomBytes(32).toString("hex");
+
+            user.reset_token = crypto.createHash("sha256").update(token).digest("hex");
+            user.reset_token_expires = Date.now() + 60 * 60 * 1000;
+            await user.save();
+
+            const resetUrl = `${process.env.FRONTEND_URI || "http://localhost:5173"}/reset-password/${token}`;
+
+            try {
+                await sendEmail({
+                    to: user.email,
+                    subject: "TRACE Angel X - Reset Your Password",
+                    html: `
+                        <h2>Reset your password</h2>
+                        <p>Click the link below to reset your TRACE Angel X password. This link expires in 1 hour.</p>
+                        <p><a href="${resetUrl}">${resetUrl}</a></p>
+                    `,
+                });
+            } catch (emailError) {
+                console.error("Failed to send reset email:", emailError);
+            }
+        }
+
+        res.json({
+            success: true,
+            message: "If an account with that email exists, a reset link has been sent.",
+        });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to process password reset request",
+        });
+    }
+};
+
+const resetPassword = async (req, res) => {
+    try {
+        const { token, password } = req.body;
+
+        if (!token || !password || password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "A valid token and a password of at least 8 characters are required",
+            });
+        }
+
+        const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+
+        const user = await User.findOne({
+            reset_token: hashedToken,
+            reset_token_expires: { $gt: Date.now() },
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: "This reset link is invalid or has expired",
+            });
+        }
+
+        user.password_hash = await bcrypt.hash(password, 12);
+        user.reset_token = undefined;
+        user.reset_token_expires = undefined;
+        await user.save();
+
+        res.json({
+            success: true,
+            message: "Your password has been reset. You can now sign in.",
+        });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to reset password",
+        });
+    }
+};
+
+const changePassword = async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+
+        if (!currentPassword || !newPassword || newPassword.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "Current password and a new password of at least 8 characters are required",
+            });
+        }
+
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({ success: false, message: "User not found" });
+        }
+
+        const matches = await bcrypt.compare(currentPassword, user.password_hash);
+
+        if (!matches) {
+            return res.status(401).json({ success: false, message: "Current password is incorrect" });
+        }
+
+        user.password_hash = await bcrypt.hash(newPassword, 12);
+        await user.save();
+
+        res.json({ success: true, message: "Password updated successfully" });
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({ success: false, message: "Failed to update password" });
+    }
+};
+
 module.exports = {
     registerStartup,
     registerInvestor,
     login,
+    forgotPassword,
+    resetPassword,
+    changePassword,
 };

@@ -15,7 +15,7 @@ const investorSchema = new mongoose.Schema(
         },
         
         organization: String,
-        destination: String,
+        designation: String,
         official_email: String,
         phone: String,
         linkedin_url: String,
@@ -25,7 +25,12 @@ const investorSchema = new mongoose.Schema(
         preferred_sectors: [String],
         investment_stages: [String],
         investment_range_min: Number,
-        areas_of_expertise: [String], 
+        investment_range_max: Number,
+        areas_of_expertise: [String],
+        cohort: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Cohort",
+        },
     },
     {
         timestamps: true,

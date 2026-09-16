@@ -16,8 +16,8 @@ const inquirySchema = new mongoose.Schema(
         category: {
             type: String,
             enum: [
-                "ANGEL_X", 
-                "iNVESTMENT",
+                "ANGEL_X",
+                "INVESTMENT",
                  "EVENT",
                 "STARTUP",
                 "INVESTOR",
@@ -46,7 +46,22 @@ const inquirySchema = new mongoose.Schema(
         assigned_admin: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
-        },      
+        },
+
+        attachment_url: String,
+        attachment_name: String,
+
+        responses: [{
+            message: String,
+            responded_by: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User",
+            },
+            responded_at: {
+                type: Date,
+                default: Date.now,
+            },
+        }],
     },
     {
         timestamps: true,

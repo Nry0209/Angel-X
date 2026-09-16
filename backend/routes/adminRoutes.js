@@ -15,6 +15,12 @@ const {
     getPendingApplications,
     approveUser,
     rejectUser,
+    setUserStatus,
+    getAdmins,
+    createAdminAccount,
+    getDashboardStats,
+    getReports,
+    getAdminActivity,
 } = require("../Controllers/adminController");
 
 const router = express.Router();
@@ -22,6 +28,11 @@ const router = express.Router();
 router.use(authenticate);
 router.use(authorizeRole("TRACE ADMIN"));
 
+router.get("/admins", getAdmins);
+router.post("/admins", createAdminAccount);
+router.get("/dashboard", getDashboardStats);
+router.get("/reports", getReports);
+router.get("/activity", getAdminActivity);
 router.post("/cohorts", createCohort);
 router.get("/cohorts", getCohorts);
 router.get("/cohorts/:id", getCohort);
@@ -31,6 +42,7 @@ router.post("/cohorts/:id/investors/:investorId", addInvestorToCohort);
 router.get("/applications",getPendingApplications);
 router.put("/applications/:id/approve",approveUser);
 router.put("/applications/:id/reject",rejectUser);
+router.put("/users/:id/status", setUserStatus);
 
 module.exports = router;
 

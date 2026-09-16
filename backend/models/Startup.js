@@ -27,12 +27,13 @@ const startupSchema = new mongoose.Schema(
         solution: String,
         target_market: String,
         business_model: String,
-        Startup_stage: {
+        startup_stage: {
             type: String,
             enum: [
                 "IDEA",
                 "POC_READY",
                 "MVP_READY",
+                "PRODUCT_READY",
                 "MARKET_READY",
                 "UP_AND_RUNNING",
                 "SCALING",
@@ -47,6 +48,10 @@ const startupSchema = new mongoose.Schema(
         investment_amount: Number,
         previous_investment: Number,
         funding_stage: String,
+        cohort: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Cohort",
+        },
     },
     {
        timestamps: true,

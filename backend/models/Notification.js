@@ -12,6 +12,10 @@ const notificationSchema = new mongoose.Schema(
             required: true,
         },
 
+        message: {
+            type: String,
+        },
+
         notification_type: {
             type: String,
             enum: ["APPLICATION",

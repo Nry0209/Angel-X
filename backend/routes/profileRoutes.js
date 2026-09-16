@@ -3,6 +3,7 @@ const express = require("express");
 const {
     authenticate,
     authorizeRole,
+    requireApproved,
 } = require("../middleware/authMiddleware");
 
 const {
@@ -15,7 +16,9 @@ const {
 
 const router = express.Router();
 
-router.get("/me", authenticate, getMyProfile);
+router.use(authenticate, requireApproved);
+
+router.get("/me", getMyProfile);
 
 router.post(
     "/startup",

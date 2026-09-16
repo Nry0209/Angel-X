@@ -28,6 +28,9 @@ const userSchema = new mongoose.Schema(
         last_login: {
             type: Date,
         },
+
+        reset_token: String,
+        reset_token_expires: Date,
     },
     {
         timestamps: true,

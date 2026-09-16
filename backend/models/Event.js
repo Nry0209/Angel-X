@@ -27,19 +27,29 @@ const eventSchema = new mongoose.Schema(
             ],
         },
 
-        descrption: String,
+        description: String,
         event_date: Date,
         start_time: String,
         end_time: String,
         venue: String,
         meeting_link: String,
         speaker:String,
+        target_audience: [{
+            type: String,
+            enum: ["STARTUP", "INVESTOR", "TRACE ADMIN"],
+        }],
+        photos: [String],
+        materials: [{
+            title: String,
+            url: String,
+        }],
         status: {
             type: String,
             enum: [
                 "UPCOMING",
                 "ONGOING",
-                "COMPLETED"
+                "COMPLETED",
+                "CANCELLED",
             ],
             default: "UPCOMING",
         },
@@ -47,7 +57,7 @@ const eventSchema = new mongoose.Schema(
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
                 required: true,
-        },  
+        },
     },
     
     {

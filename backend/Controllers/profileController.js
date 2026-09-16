@@ -6,9 +6,9 @@ const getMyProfile = async (req, res) => {
         if (req.user.role === "STARTUP") {
             const startup = await Startup.findOne ({
                 user: req.user.id,
-            }).populate("user", "email account_status role:");
+            }).populate("user", "email account_status role");
 
-            return res.jason({
+            return res.json({
                 success: true,
                 data: startup,
             });
@@ -17,7 +17,7 @@ const getMyProfile = async (req, res) => {
         if (req.user.role === "INVESTOR") {
             const investor = await Investor.findOne ({
                 user: req.user.id,
-            }).populate("user", "email account_status role:");
+            }).populate("user", "email account_status role");
 
             return res.json({
                 success: true,
@@ -145,7 +145,7 @@ const updateInvestorProfile = async (req, res) => {
             });
         }
 
-        Object.assign(invetsor, req.body);
+        Object.assign(investor, req.body);
 
         await investor.save();
 
