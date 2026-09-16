@@ -1,8 +1,9 @@
+const User = require("../models/User");
+const Startup = require("../models/Startup");
+const Investor = require("../models/Investor");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { validationResult } = require("express-validator");
-
-const User = require("../models/User");
 
 const generateToken = (user) => {
     return jwt.sign(
@@ -48,11 +49,24 @@ const register = async (req, res, role) => {
     const passwordHash = await bcrypt.hash(password, 12);
 
     const user = await User.create({
-        email,
+        email: email.toLowerCase(),
         password_hash: passwordHash,
         role,
         account_status: "PENDING",
     });
+    if (role === "STARTUP") {
+
+        await Startup.create({
+            user: user._id,
+        });
+
+    }
+
+    if (role === "INVESTOR") {
+        await Investor.create({
+            user: user._id,
+        });
+    }
 
     res.status(201).json({
         success: true,

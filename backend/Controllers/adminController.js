@@ -3,6 +3,8 @@ const User = require("../models/User");
 const Cohort = require("../models/Cohort");
 const Startup = require("../models/Startup");
 const Investor = require("../models/Investor");
+const Notification = require("../models/Notification");
+const { sendEmail } = require("../services/emailService");
 
 const getCohorts = async (req, res) => {
     try {
@@ -172,6 +174,27 @@ const approveUser = async (req, res) => {
 
         await user.save();
 
+        await Notification.create({
+            user: user._id,
+            title: "TRACE Angel X Account Approved",
+            message: "Your TRACE Angel X account has been approved. You can now access the platform.",
+            notification_type: "APPROVAL",
+        });
+
+        try {
+            await sendEmail({
+                to: user.email,
+                subject: "TRACE Angel X Account Approved",
+                html: `
+                    <h2>Your TRACE Angel X account has been approved</h2>
+                    <p>Your account is now active.</p>
+                    <p>You can log in to the TRACE Angel X platform.</p>
+                `,
+            });
+        } catch (emailError) {
+            console.error("Failed to send approval email:", emailError);
+        }
+
         res.json({
             success: true,
             message: "User approved successfully",
@@ -204,6 +227,13 @@ const rejectUser = async (req, res) => {
         user.account_status = "REJECTED";
 
         await user.save();
+
+        await Notification.create({
+            user: user._id,
+            title: "TRACE Angel X Account Status",
+            message: "Your application for TRACE Angel X has been reviewed and rejected.",
+            notification_type: "REJECTION",
+        });
 
         res.json({
             success: true,

@@ -63,3 +63,5 @@ app.use("/api/profile", require("./routes/profileRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
 
 app.use("/api/startups", require("./routes/startupRoutes"));
+
+app.use("/api/connections", require("./routes/connectionRoutes"));
