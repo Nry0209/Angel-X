@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Award, Building2, CalendarDays, CheckCircle2, ChevronDown, LineChart, MapPin, Maximize2, Pause, Play, Rocket, Search, ShieldCheck, Sparkles, UserCheck, Users, X, } from "lucide-react";
+import { ArrowRight, Award, Building2, CalendarDays, CheckCircle2, ChevronDown, LineChart, MapPin, Rocket, Search, ShieldCheck, Sparkles, UserCheck, Users, } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
@@ -18,21 +18,6 @@ const steps = [
 
 export const Landing = () => {
     const [events, setEvents] = useState(sampleEvents);
-    const [isPlaying, setIsPlaying] = useState(true);
-    const [showVideoModal, setShowVideoModal] = useState(false);
-    const videoRef = useRef(null);
-
-    const togglePlay = () => {
-        if (videoRef.current) {
-            if (isPlaying) {
-                videoRef.current.pause();
-                setIsPlaying(false);
-            } else {
-                videoRef.current.play();
-                setIsPlaying(true);
-            }
-        }
-    };
 
     useEffect(() => {
         getPublicEvents()
@@ -45,144 +30,83 @@ export const Landing = () => {
             })
             .catch(() => setEvents(sampleEvents));
     }, []);
-    return (<div>
-      {/* Hero (Centered, Full Viewport Height with Video Background) */}
-      <section
-        id="home"
-        className="relative flex min-h-[calc(100vh-5rem)] scroll-mt-24 flex-col justify-between overflow-hidden px-4 py-10 sm:px-6 sm:py-16 lg:px-8"
-      >
-        {/* Background Video */}
-        <div className="absolute inset-0 -z-10 overflow-hidden bg-slate-950">
-          <video
-            ref={videoRef}
-            src="/trace-video.mp4"
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="h-full w-full object-cover object-center"
-          />
-          {/* Subtle multi-layer cinematic overlay so text is 100% readable while the video remains lively and clear */}
-          <div className="absolute inset-0 bg-slate-950/65" />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-slate-950/75" />
-          {/* Ambient TRACE purple/accent colored glows */}
-          <div className="pointer-events-none absolute -left-20 -top-20 size-96 rounded-full bg-primary-600/25 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -right-20 size-96 rounded-full bg-accent-500/20 blur-3xl" />
-        </div>
 
-        <div /> {/* Top spacer for vertical balance */}
+    return (
+      <div>
+        {/* Hero (Centered, Full Viewport Height with Generated TRACE Expert City Background spanning behind header) */}
+        <section
+          id="home"
+          className="relative flex min-h-screen scroll-mt-0 flex-col justify-between overflow-hidden px-4 pb-10 pt-28 sm:px-6 sm:pb-16 sm:pt-32 lg:px-8"
+        >
+          {/* Background Image - Real TRACE Expert City */}
+          <div className="absolute inset-0 z-0 overflow-hidden bg-slate-950">
+            <img
+              src="/trace-hero.jpg"
+              alt="TRACE Expert City"
+              className="h-full w-full object-cover object-center"
+            />
+            {/* Subtle multi-layer cinematic overlay so text is 100% readable while the photo remains vibrant */}
+            <div className="absolute inset-0 bg-slate-950/45" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-slate-950/60" />
+          </div>
 
-        {/* Hero Content */}
-        <div className="relative z-10 mx-auto w-full max-w-4xl text-center">
-          <div className="flex flex-col items-center">
-            {/* TRACE Initiative Badge */}
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold text-accent-300 shadow-md backdrop-blur-md">
-              <Sparkles className="size-3.5 text-accent-400" />
-              <span>An initiative of TRACE Sri Lanka</span>
-            </span>
+          <div /> {/* Top spacer for vertical balance */}
 
-            {/* Main Heading */}
-            <h1 className="mt-6 text-5xl font-extrabold tracking-tight text-white drop-shadow-md sm:text-6xl lg:text-7xl">
-              TRACE <span className="bg-gradient-to-r from-accent-400 via-pink-400 to-primary-300 bg-clip-text text-transparent">Angel X</span>
-            </h1>
+          {/* Hero Content */}
+          <div className="relative z-10 mx-auto w-full max-w-4xl text-center">
+            <div className="flex flex-col items-center">
+              {/* TRACE Initiative Badge */}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-200/50 bg-accent-50/90 px-4 py-1.5 text-xs font-semibold text-accent-800 shadow-sm backdrop-blur-md">
+                <Sparkles className="size-3.5 text-accent-600" />
+                <span>An initiative of TRACE Sri Lanka</span>
+              </span>
 
-            {/* Sub-heading */}
-            <p className="mt-4 text-2xl font-bold text-slate-100 drop-shadow sm:text-3xl lg:text-4xl">
-              Where Investment Meets Innovation
-            </p>
+              {/* Main Heading */}
+              <h1 className="mt-6 text-5xl font-extrabold tracking-tight drop-shadow-md sm:text-6xl lg:text-7xl">
+                <span className="text-white drop-shadow">TRACE </span>
+                <span className="bg-gradient-to-r from-accent-400 via-pink-400 to-primary-300 bg-clip-text text-transparent">Angel X</span>
+              </h1>
 
-            {/* Description */}
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
-              Connecting investment-ready startups with angel investors, industry expertise and growth opportunities.
-            </p>
+              {/* Sub-heading */}
+              <p className="mt-4 text-2xl font-bold text-white drop-shadow sm:text-3xl lg:text-4xl">
+                Where Investment Meets Innovation
+              </p>
 
-            {/* CTA Buttons */}
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-              <Link to="/signup/startup">
-                <Button size="lg" className="gap-2 border-none bg-gradient-to-r from-accent-500 to-accent-600 px-6 font-semibold text-white shadow-lg shadow-accent-500/30 transition-all hover:scale-105 hover:from-accent-600 hover:to-accent-700">
-                  Join as a Startup <ArrowRight className="size-4.5" />
-                </Button>
-              </Link>
-              <Link to="/signup/investor">
-                <Button size="lg" variant="outline" className="gap-2 border-white/30 bg-white/15 px-6 font-semibold text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-white/60 hover:bg-white/25">
-                  Join as an Investor <ArrowRight className="size-4.5" />
-                </Button>
-              </Link>
+              {/* Description */}
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-100 drop-shadow sm:text-lg">
+                Connecting investment-ready startups with angel investors, industry expertise and growth opportunities.
+              </p>
+
+              {/* CTA Buttons */}
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+                <Link to="/signup/startup">
+                  <Button size="lg" className="gap-2 border-none bg-gradient-to-r from-primary-600 via-primary-700 to-primary-800 px-6 font-semibold text-white shadow-lg shadow-primary-950/40 transition-all hover:scale-105 hover:from-primary-700 hover:to-primary-900">
+                    Join as a Startup <ArrowRight className="size-4.5" />
+                  </Button>
+                </Link>
+                <Link to="/signup/investor">
+                  <Button size="lg" variant="outline" className="gap-2 border-primary-300/50 bg-primary-950/45 px-6 font-semibold text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-primary-300 hover:bg-primary-900/60">
+                    Join as an Investor <ArrowRight className="size-4.5" />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Bottom row: Video controls on right + Explore anchor in center */}
-        <div className="relative z-10 flex items-center justify-between pb-2 pt-6">
-          <div className="hidden w-36 sm:block" /> {/* Left spacer for balance */}
-
-          {/* Centered Scroll indicator pointing to About section */}
-          <div className="flex flex-1 justify-center">
+          {/* Scroll indicator pointing to About section */}
+          <div className="relative z-10 flex justify-center pb-2 pt-6">
             <a
               href="#about"
-              className="group flex flex-col items-center gap-1 text-xs font-medium text-slate-300 transition-colors hover:text-white"
+              className="group flex flex-col items-center gap-1 text-xs font-medium text-slate-200 transition-colors hover:text-white"
             >
               <span>Explore Angel X</span>
-              <ChevronDown className="size-4 animate-bounce text-slate-300 group-hover:text-white" />
+              <ChevronDown className="size-4 animate-bounce text-slate-200 group-hover:text-white" />
             </a>
           </div>
+        </section>
 
-          {/* Video Control Buttons: Pause/Play & Expand */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={togglePlay}
-              type="button"
-              className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur-md transition-all hover:bg-black/60 hover:text-white"
-              title={isPlaying ? "Pause video" : "Play video"}
-              aria-label={isPlaying ? "Pause background video" : "Play background video"}
-            >
-              {isPlaying ? (
-                <>
-                  <Pause className="size-3.5 fill-white" />
-                  <span className="hidden sm:inline">Pause</span>
-                </>
-              ) : (
-                <>
-                  <Play className="size-3.5 fill-white" />
-                  <span className="hidden sm:inline">Play</span>
-                </>
-              )}
-            </button>
-
-            <button
-              onClick={() => setShowVideoModal(true)}
-              type="button"
-              className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-xs font-medium text-white/90 backdrop-blur-md transition-all hover:bg-black/60 hover:text-white"
-              title="Watch full video"
-              aria-label="Watch full video"
-            >
-              <Maximize2 className="size-3.5" />
-              <span className="hidden sm:inline">Full Video</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Fullscreen Video Modal */}
-        {showVideoModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md">
-            <div className="relative w-full max-w-4xl overflow-hidden rounded-2xl bg-black shadow-2xl">
-              <button
-                onClick={() => setShowVideoModal(false)}
-                className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md transition-colors hover:bg-white/40"
-                aria-label="Close video"
-              >
-                <X className="size-5" />
-              </button>
-              <video
-                src="/trace-video.mp4"
-                controls
-                autoPlay
-                className="aspect-video w-full object-contain"
-              />
-            </div>
-          </div>
-        )}
-      </section>
+        {/* Content sections below Hero */}
+        <div className="bg-white">
 
       {/* About (Next Screen) */}
       <section id="about" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-24 sm:px-6 sm:py-32 lg:px-8">
@@ -415,7 +339,7 @@ export const Landing = () => {
           </p>
           <div className="relative mt-3 flex flex-wrap justify-center gap-4">
             <Link to="/signup/startup">
-              <Button size="lg" className="border-none bg-accent-500 font-semibold text-white shadow-md hover:bg-accent-600">
+              <Button size="lg" className="border-none bg-primary-600 font-semibold text-white shadow-md hover:bg-primary-700">
                 Join as a Startup
               </Button>
             </Link>
@@ -427,5 +351,6 @@ export const Landing = () => {
           </div>
         </div>
       </section>
+      </div>
     </div>);
 };
