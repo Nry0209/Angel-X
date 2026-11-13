@@ -42,15 +42,11 @@ export const InvestorSignup = () => {
     const validateStep = () => {
         setError("");
         if (step === 1) {
-            if (!form.email || !form.password || !form.confirmPassword)
-                return "Please complete all account fields";
-            if (form.password.length < 8)
+            if (form.password && form.password.length < 8)
                 return "Password must be at least 8 characters";
-            if (form.password !== form.confirmPassword)
+            if (form.password && form.confirmPassword && form.password !== form.confirmPassword)
                 return "Passwords do not match";
         }
-        if (step === 2 && !form.full_name)
-            return "Full name is required";
         return "";
     };
     const goNext = () => {
@@ -127,13 +123,13 @@ export const InvestorSignup = () => {
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         {step === 1 && (<>
-            <Input label="Email" type="email" required value={form.email} onChange={(e) => update("email", e.target.value)}/>
-            <Input label="Password" type="password" required hint="At least 8 characters" value={form.password} onChange={(e) => update("password", e.target.value)}/>
-            <Input label="Confirm Password" type="password" required value={form.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)}/>
+            <Input label="Email" type="email" value={form.email} onChange={(e) => update("email", e.target.value)}/>
+            <Input label="Password" type="password" hint="At least 8 characters" value={form.password} onChange={(e) => update("password", e.target.value)}/>
+            <Input label="Confirm Password" type="password" value={form.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)}/>
           </>)}
 
         {step === 2 && (<>
-            <Input label="Full Name" required value={form.full_name} onChange={(e) => update("full_name", e.target.value)}/>
+            <Input label="Full Name" value={form.full_name} onChange={(e) => update("full_name", e.target.value)}/>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Organization" value={form.organization} onChange={(e) => update("organization", e.target.value)}/>
               <Input label="Designation" value={form.designation} onChange={(e) => update("designation", e.target.value)}/>

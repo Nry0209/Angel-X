@@ -6,6 +6,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { ProtectedRoute, GuestRoute, StatusRoute } from "@/routes/ProtectedRoute";
 import { startupNav, investorNav, adminNav } from "@/config/nav";
 import { Landing } from "@/pages/Landing";
+import { PublicEventDetail } from "@/pages/PublicEventDetail";
 import { Login } from "@/pages/Login";
 import { ForgotPassword } from "@/pages/ForgotPassword";
 import { ResetPassword } from "@/pages/ResetPassword";
@@ -58,6 +59,7 @@ function App() {
         {/* Public marketing site */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Landing />}/>
+          <Route path="/events/:id" element={<PublicEventDetail />}/>
           <Route path="/privacy" element={<PrivacyPolicy />}/>
           <Route path="/terms" element={<TermsOfUse />}/>
         </Route>

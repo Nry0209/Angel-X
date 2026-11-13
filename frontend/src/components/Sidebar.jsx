@@ -6,14 +6,13 @@ export const Sidebar = ({ items, roleLabel, mobileOpen, onCloseMobile }) => {
     const logout = useAuthStore((s) => s.logout);
     const content = (<div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-5">
-        <div className="flex items-center gap-2">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary-800 text-sm font-bold text-white">
-            AX
-          </div>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold text-slate-900">TRACE Angel X</p>
-            <p className="text-[11px] text-slate-400">{roleLabel}</p>
-          </div>
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="TRACE Angel X" className="h-9 w-auto object-contain" />
+          {roleLabel && (
+            <span className="rounded-md bg-primary-50 px-2 py-0.5 text-[10px] font-bold tracking-wide text-primary-700 uppercase">
+              {roleLabel}
+            </span>
+          )}
         </div>
         <button onClick={onCloseMobile} className="text-slate-400 hover:text-slate-600 lg:hidden" aria-label="Close menu">
           <X className="size-5"/>

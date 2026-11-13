@@ -1,14 +1,76 @@
-import { Link, Outlet } from "react-router-dom";
-export const AuthLayout = () => (<div className="flex min-h-screen flex-col bg-slate-50">
-    <div className="flex h-16 shrink-0 items-center border-b border-slate-100 bg-white px-4 sm:px-6">
-      <Link to="/" className="flex items-center gap-2">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary-800 text-sm font-bold text-white">
-          AX
+import { useEffect } from "react";
+import { Link, Outlet, useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
+import { Landing } from "@/pages/Landing";
+import { PublicHeader } from "@/components/PublicHeader";
+import { PublicFooter } from "@/components/PublicFooter";
+
+export const AuthLayout = () => {
+  const navigate = useNavigate();
+
+  // Close modal when Escape key is pressed
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        navigate("/");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [navigate]);
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-slate-900">
+      {/* 1. Crisp Interactive Header (Always accessible at top) */}
+      <div className="fixed top-0 left-0 right-0 z-50">
+        <PublicHeader />
+      </div>
+
+      {/* 2. Underlying Home Page (Rendered with blur effect) */}
+      <div
+        className="pointer-events-none fixed inset-0 select-none overflow-hidden pt-16 blur-[6px] filter brightness-90"
+        aria-hidden="true"
+      >
+        <main>
+          <Landing />
+        </main>
+        <PublicFooter />
+      </div>
+
+      {/* 3. Dark Frosted Backdrop Overlay */}
+      <div
+        onClick={() => navigate("/")}
+        className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm transition-opacity"
+        aria-label="Close and return to Home"
+      />
+
+      {/* 4. Modal Dialog (Centered, scrollable for longer forms) */}
+      <div
+        className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto p-4 pt-20 pb-8 sm:p-6 sm:pt-24 sm:pb-12"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            navigate("/");
+          }
+        }}
+      >
+        <div className="relative my-auto flex w-full max-w-2xl justify-center">
+          <div className="relative w-fit max-w-full">
+            {/* Close 'X' Button that returns to Home */}
+            <Link
+              to="/"
+              className="absolute -top-3.5 -right-3.5 z-50 flex size-9 items-center justify-center rounded-full bg-white text-slate-500 shadow-xl ring-1 ring-slate-200 transition-all hover:bg-slate-100 hover:text-slate-900 hover:scale-105"
+              title="Close and return to Home"
+              aria-label="Close and return to Home"
+            >
+              <X className="size-5" />
+            </Link>
+
+            <div className="animate-in fade-in zoom-in-95 duration-200">
+              <Outlet />
+            </div>
+          </div>
         </div>
-        <p className="text-sm font-bold text-slate-900">TRACE Angel X</p>
-      </Link>
+      </div>
     </div>
-    <div className="flex flex-1 items-center justify-center px-4 py-10">
-      <Outlet />
-    </div>
-  </div>);
+  );
+};

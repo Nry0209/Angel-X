@@ -41,40 +41,40 @@ export const Login = () => {
             setLoading(false);
         }
     };
-    return (<Card className="w-full max-w-md p-8">
-      <h1 className="text-2xl font-bold text-slate-900">Welcome Back</h1>
-      <p className="mt-1 text-sm text-slate-500">Sign in to your TRACE Angel X account.</p>
+    return (<Card className="w-[92vw] max-w-lg rounded-2xl p-8 shadow-2xl sm:w-[500px] sm:p-11">
+      <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Welcome Back</h1>
+      <p className="mt-1.5 text-sm text-slate-500 sm:text-base">Sign in to your TRACE Angel X account.</p>
 
       {error && (<Alert tone="danger" className="mt-5">
           {error}
         </Alert>)}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <Input label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com"/>
-        <Input label="Password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••"/>
+      <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+        <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com"/>
+        <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••"/>
 
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between pt-1">
           <Checkbox label="Remember me" checked={remember} onChange={(e) => setRemember(e.target.checked)}/>
           <Link to="/forgot-password" className="text-sm font-medium text-primary-700 hover:text-primary-800">
             Forgot password?
           </Link>
         </div>
 
-        <Button type="submit" fullWidth loading={loading}>
+        <Button type="submit" size="lg" fullWidth loading={loading} className="mt-2 text-base font-semibold shadow-sm">
           Sign In
         </Button>
       </form>
 
-      <div className="mt-6 border-t border-slate-100 pt-5 text-center">
+      <div className="mt-8 border-t border-slate-100 pt-6 text-center">
         <p className="text-sm text-slate-500">Don't have an account?</p>
-        <div className="mt-3 flex gap-3">
+        <div className="mt-3.5 flex gap-3">
           <Link to="/signup/startup" className="flex-1">
-            <Button variant="secondary" fullWidth>
+            <Button variant="secondary" size="md" fullWidth className="font-medium">
               Join as Startup
             </Button>
           </Link>
           <Link to="/signup/investor" className="flex-1">
-            <Button variant="outline" fullWidth>
+            <Button variant="outline" size="md" fullWidth className="font-medium">
               Join as Investor
             </Button>
           </Link>

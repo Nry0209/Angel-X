@@ -27,7 +27,7 @@ export const ForgotPassword = () => {
         }
     };
     if (sent) {
-        return (<Card className="w-full max-w-md p-8 text-center">
+        return (<Card className="w-[92vw] max-w-lg rounded-2xl p-8 text-center shadow-2xl sm:w-[500px] sm:p-11">
         <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-success-50 text-success-700">
           <MailCheck className="size-6"/>
         </div>
@@ -43,7 +43,7 @@ export const ForgotPassword = () => {
         </Link>
       </Card>);
     }
-    return (<Card className="w-full max-w-md p-8">
+    return (<Card className="w-[92vw] max-w-lg rounded-2xl p-8 shadow-2xl sm:w-[500px] sm:p-11">
       <h1 className="text-2xl font-bold text-slate-900">Reset your password</h1>
       <p className="mt-1 text-sm text-slate-500">Enter your email and we'll send you a reset link.</p>
 
