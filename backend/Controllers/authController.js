@@ -32,8 +32,10 @@ const register = async (req, res) => {
         const errors = validationResult(req);
 
         if(!errors.isEmpty()){
+            const firstError = errors.array()[0]?.msg || "Invalid input";
             return res.status(400).json({
                 success: false,
+                message: firstError,
                 errors: errors.array(),
             });
         }
@@ -43,7 +45,7 @@ const register = async (req, res) => {
         if(!["STARTUP","INVESTOR"].includes(role)){
             return res.status(400).json({
                 success: false,
-                message: "Only Startup and Investor registraion is allowed",
+                message: "Only Startup and Investor registration is allowed",
             });
         }
 
@@ -61,14 +63,47 @@ const register = async (req, res) => {
             });
         }
 
+        // Clean numeric and enum fields to avoid Mongoose CastError on empty strings
+        if (profileData.investment_amount !== undefined) {
+            const cleaned = String(profileData.investment_amount).replace(/[^0-9.]/g, "");
+            profileData.investment_amount = cleaned ? Number(cleaned) : undefined;
+            if (profileData.investment_amount === undefined) delete profileData.investment_amount;
+        }
+
+        if (profileData.previous_investment !== undefined) {
+            const cleaned = String(profileData.previous_investment).replace(/[^0-9.]/g, "");
+            profileData.previous_investment = cleaned ? Number(cleaned) : undefined;
+            if (profileData.previous_investment === undefined) delete profileData.previous_investment;
+        }
+
+        if (profileData.investment_range_min !== undefined) {
+            const cleaned = String(profileData.investment_range_min).replace(/[^0-9.]/g, "");
+            profileData.investment_range_min = cleaned ? Number(cleaned) : undefined;
+            if (profileData.investment_range_min === undefined) delete profileData.investment_range_min;
+        }
+
+        if (profileData.investment_range_max !== undefined) {
+            const cleaned = String(profileData.investment_range_max).replace(/[^0-9.]/g, "");
+            profileData.investment_range_max = cleaned ? Number(cleaned) : undefined;
+            if (profileData.investment_range_max === undefined) delete profileData.investment_range_max;
+        }
+
+        if (!profileData.startup_stage || profileData.startup_stage === "" || profileData.startup_stage === "undefined") {
+            delete profileData.startup_stage;
+        }
+
+        if (profileData.investment_seeking !== undefined) {
+            profileData.investment_seeking = profileData.investment_seeking === true || profileData.investment_seeking === "true" || profileData.investment_seeking === "yes";
+        }
+
         const exitingUser = await User.findOne({ email });
 
         if(exitingUser){
             return res.status(409).json({
-                sucess: false,
+                success: false,
                 message: "An account with this email already exists",
             });
-    }
+        }
     const passwordHash = await bcrypt.hash(password, 12);
 
     const user = await User.create({
@@ -125,14 +160,14 @@ const register = async (req, res) => {
 
         return res.status(400).json({
             success: false,
-            message: "Registration failed",
+            message: profileError.message || "Registration failed",
             error: profileError.message,
         });
     }
 
     res.status(201).json({
         success: true,
-        message: "Registartion submitted Successfully. Your account is awaiting TRACE Approval",
+        message: "Registration submitted successfully. Your account is awaiting TRACE Approval",
         data: {
             user_id: user._id,
             email: user.email,
@@ -141,11 +176,11 @@ const register = async (req, res) => {
         },
     });
 } catch (error) {
-        console.error(error);
+        console.error("Registration error:", error);
 
         res.status(500).json({
             success: false,
-            message: "Registration failed",
+            message: error.message || "Registration failed. Please try again.",
         });
     }
 };

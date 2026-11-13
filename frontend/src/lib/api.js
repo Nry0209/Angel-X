@@ -27,7 +27,14 @@ export const fileUrl = (path) => {
 };
 export const getErrorMessage = (error, fallback = "Something went wrong") => {
     if (axios.isAxiosError(error)) {
-        return error.response?.data?.message || fallback;
+        const data = error.response?.data;
+        if (data?.message) return data.message;
+        if (data?.error) return data.error;
+        if (Array.isArray(data?.errors) && data.errors.length > 0) {
+            return data.errors.map((e) => e.msg || e.message).join(", ");
+        }
+        if (error.message && error.message !== "Network Error") return error.message;
+        if (error.message === "Network Error") return "Cannot reach backend server. Please make sure the backend is running on port 5000.";
     }
     return fallback;
 };
