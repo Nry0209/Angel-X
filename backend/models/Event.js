@@ -38,6 +38,7 @@ const eventSchema = new mongoose.Schema(
             type: String,
             enum: ["STARTUP", "INVESTOR", "TRACE ADMIN"],
         }],
+        image_url: String,
         photos: [String],
         materials: [{
             title: String,

@@ -8,12 +8,68 @@ const { sendEmail } = require("../services/emailService");
 
 const createEvent = async (req, res) => {
     try {
-        const { target_audience, cohort, ...rest } = req.body;
+        let { target_audience, cohort, photos, image_url, event_date, ...rest } = req.body;
+
+        if (typeof target_audience === "string") {
+            try {
+                target_audience = JSON.parse(target_audience);
+            } catch (e) {
+                target_audience = target_audience.split(",").map((s) => s.trim()).filter(Boolean);
+            }
+        }
+
+        let eventImageUrl = image_url;
+        if (req.file) {
+            eventImageUrl = `/uploads/${req.file.filename}`;
+        }
+
+        let eventPhotos = [];
+        if (Array.isArray(photos)) {
+            eventPhotos = photos;
+        } else if (typeof photos === "string" && photos.trim()) {
+            try {
+                eventPhotos = JSON.parse(photos);
+            } catch (e) {
+                eventPhotos = [photos];
+            }
+        }
+        if (eventImageUrl && !eventPhotos.includes(eventImageUrl)) {
+            eventPhotos.unshift(eventImageUrl);
+        }
+
+        // Clean & parse event_date safely
+        let parsedDate = undefined;
+        if (event_date && event_date !== "" && event_date !== "null" && event_date !== "undefined") {
+            const d = new Date(event_date);
+            if (!isNaN(d.getTime())) {
+                parsedDate = d;
+            }
+        }
+
+        // Clean cohort ObjectId safely
+        const parsedCohort =
+            cohort &&
+            cohort !== "" &&
+            cohort !== "null" &&
+            cohort !== "undefined" &&
+            mongoose.Types.ObjectId.isValid(cohort)
+                ? cohort
+                : undefined;
+
+        // Clean empty strings on optional string fields
+        ["start_time", "end_time", "venue", "meeting_link", "speaker", "description"].forEach((f) => {
+            if (rest[f] === "" || rest[f] === "null" || rest[f] === "undefined") {
+                delete rest[f];
+            }
+        });
 
         const event = await Event.create({
             ...rest,
-            cohort: cohort || undefined,
-            target_audience,
+            event_date: parsedDate,
+            cohort: parsedCohort,
+            target_audience: Array.isArray(target_audience) && target_audience.length > 0 ? target_audience : ["STARTUP", "INVESTOR"],
+            image_url: eventImageUrl,
+            photos: eventPhotos,
             created_by: req.user.id,
         });
 
@@ -28,7 +84,7 @@ const createEvent = async (req, res) => {
     } catch (error) {
         console.error("Failed to create event:", error);
 
-        return res.status(400).json({ success: false, message: "Failed to create event", error: error.message });
+        return res.status(400).json({ success: false, message: error.message || "Failed to create event", error: error.message });
     }
 };
 
@@ -40,7 +96,55 @@ const updateEvent = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid event ID" });
         }
 
-        const event = await Event.findByIdAndUpdate(id, req.body, { new: true, runValidators: true });
+        const updates = { ...req.body };
+
+        if (typeof updates.target_audience === "string") {
+            try {
+                updates.target_audience = JSON.parse(updates.target_audience);
+            } catch (e) {
+                updates.target_audience = updates.target_audience.split(",").map((s) => s.trim()).filter(Boolean);
+            }
+        }
+
+        if (req.file) {
+            updates.image_url = `/uploads/${req.file.filename}`;
+            let currentPhotos = Array.isArray(updates.photos) ? updates.photos : [];
+            if (!currentPhotos.includes(updates.image_url)) {
+                currentPhotos.unshift(updates.image_url);
+            }
+            updates.photos = currentPhotos;
+        } else if (updates.image_url) {
+            let currentPhotos = Array.isArray(updates.photos) ? updates.photos : [];
+            if (!currentPhotos.includes(updates.image_url)) {
+                currentPhotos.unshift(updates.image_url);
+            }
+            updates.photos = currentPhotos;
+        }
+
+        if (updates.cohort !== undefined) {
+            if (
+                updates.cohort &&
+                updates.cohort !== "" &&
+                updates.cohort !== "null" &&
+                updates.cohort !== "undefined" &&
+                mongoose.Types.ObjectId.isValid(updates.cohort)
+            ) {
+                updates.cohort = updates.cohort;
+            } else {
+                updates.cohort = undefined;
+            }
+        }
+
+        if (updates.event_date !== undefined) {
+            if (updates.event_date && updates.event_date !== "" && updates.event_date !== "null") {
+                const d = new Date(updates.event_date);
+                updates.event_date = !isNaN(d.getTime()) ? d : undefined;
+            } else {
+                updates.event_date = undefined;
+            }
+        }
+
+        const event = await Event.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
 
         if (!event) {
             return res.status(404).json({ success: false, message: "Event not found" });
@@ -110,7 +214,20 @@ const getEvents = async (req, res) => {
             .populate("cohort", "cohort_name year")
             .sort({ event_date: 1 });
 
-        return res.json({ success: true, data: events });
+        let participations = [];
+        if (req.user && req.user.id) {
+            participations = await EventParticipant.find({ user: req.user.id }).select("event attendece_status");
+        }
+
+        const data = events.map((event) => {
+            const p = participations.find((item) => String(item.event) === String(event._id));
+            return {
+                ...event.toObject(),
+                attendece_status: p ? p.attendece_status : undefined,
+            };
+        });
+
+        return res.json({ success: true, data });
     } catch (error) {
         return res.status(500).json({ success: false, message: "Failed to retrieve events" });
     }
@@ -130,7 +247,23 @@ const getEvent = async (req, res) => {
             return res.status(404).json({ success: false, message: "Event not found" });
         }
 
-        return res.json({ success: true, data: event });
+        const participants = await EventParticipant.find({ event: id })
+            .populate("user", "email role")
+            .sort({ registered_at: -1 });
+
+        let userParticipation = null;
+        if (req.user && req.user.id) {
+            userParticipation = participants.find((p) => String(p.user?._id || p.user) === String(req.user.id));
+        }
+
+        return res.json({
+            success: true,
+            data: {
+                ...event.toObject(),
+                participants,
+                attendece_status: userParticipation ? userParticipation.attendece_status : undefined,
+            },
+        });
     } catch (error) {
         return res.status(500).json({ success: false, message: "Failed to retrieve event" });
     }
@@ -172,15 +305,19 @@ const registerForEvent = async (req, res) => {
 
         let participant = await EventParticipant.findOne({ event: id, user: req.user.id });
 
+        const newStatus = event.status === "ONGOING" ? "ATTENDED" : "REGISTERED";
+
         if (participant) {
-            participant.attendece_status = "REGISTERED";
-            participant.registered_at = new Date();
+            participant.attendece_status = newStatus;
+            if (!participant.registered_at) {
+                participant.registered_at = new Date();
+            }
             await participant.save();
         } else {
             participant = await EventParticipant.create({
                 event: id,
                 user: req.user.id,
-                attendece_status: "REGISTERED",
+                attendece_status: newStatus,
                 registered_at: new Date(),
             });
         }

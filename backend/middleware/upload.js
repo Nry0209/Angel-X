@@ -29,6 +29,10 @@ const allowedTypes = [
     "image/png",
     "image/jpeg",
     "image/jpg",
+    "image/webp",
+    "image/gif",
+    "image/svg+xml",
+    "image/avif",
 ];
 
 const upload = multer({

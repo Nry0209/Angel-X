@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Bell, CalendarDays, CheckCircle2, Pencil, Plus, XCircle } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  CheckCircle2,
+  Pencil,
+  Plus,
+  Trash2,
+  UploadCloud,
+  XCircle,
+} from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { StatusBadge } from "@/components/Badge";
@@ -13,143 +22,233 @@ import { Modal } from "@/components/Modal";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { formatDate } from "@/lib/format";
-import { getErrorMessage } from "@/lib/api";
-import { cancelEvent, completeEvent, createEvent, getEvents, notifyEventParticipants, updateEvent } from "@/api/events";
+import { fileUrl, getErrorMessage } from "@/lib/api";
+import {
+  cancelEvent,
+  completeEvent,
+  createEvent,
+  getEvents,
+  notifyEventParticipants,
+  updateEvent,
+} from "@/api/events";
 import { getAdminCohorts } from "@/api/cohorts";
-const eventTypes = [
-    { label: "Kickoff", value: "KICKOFF" },
-    { label: "Capacity Building", value: "CAPACITY_BUILDING" },
-    { label: "Mini Pitch", value: "MINI_PITCH" },
-    { label: "Investor Session", value: "INVESTOR_SESSION" },
-    { label: "Startup Session", value: "STARTUP_SESSION" },
-    { label: "Angels Meetup", value: "ANGELS_MEETUP" },
-    { label: "Closed Door Pitch", value: "CLOSED_DOOR_PITCH" },
-    { label: "Negotiation", value: "NEGOTIATION" },
-    { label: "Other", value: "OTHER" },
-];
-const emptyForm = {
-    event_name: "",
-    event_type: "OTHER",
-    event_date: "",
-    start_time: "",
-    end_time: "",
-    venue: "",
-    meeting_link: "",
-    speaker: "",
-    description: "",
-    cohort: "",
-    target_audience: ["STARTUP", "INVESTOR"],
-};
-export const AdminEvents = () => {
-    const [events, setEvents] = useState([]);
-    const [cohorts, setCohorts] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [modalOpen, setModalOpen] = useState(false);
-    const [editing, setEditing] = useState(null);
-    const [form, setForm] = useState(emptyForm);
-    const [saving, setSaving] = useState(false);
-    const load = () => {
-        setLoading(true);
-        Promise.all([getEvents(), getAdminCohorts()])
-            .then(([eventsRes, cohortsRes]) => {
-            setEvents(eventsRes.data);
-            setCohorts(cohortsRes.data);
-        })
-            .finally(() => setLoading(false));
-    };
-    useEffect(() => {
-        load();
-    }, []);
-    const openCreate = () => {
-        setEditing(null);
-        setForm(emptyForm);
-        setModalOpen(true);
-    };
-    const openEdit = (event) => {
-        setEditing(event);
-        setForm({
-            event_name: event.event_name,
-            event_type: event.event_type || "OTHER",
-            event_date: event.event_date ? event.event_date.slice(0, 10) : "",
-            start_time: event.start_time || "",
-            end_time: event.end_time || "",
-            venue: event.venue || "",
-            meeting_link: event.meeting_link || "",
-            speaker: event.speaker || "",
-            description: event.description || "",
-            cohort: typeof event.cohort === "string" ? event.cohort : event.cohort?._id || "",
-            target_audience: event.target_audience || ["STARTUP", "INVESTOR"],
-        });
-        setModalOpen(true);
-    };
-    const toggleAudience = (role) => setForm((f) => ({
-        ...f,
-        target_audience: f.target_audience.includes(role)
-            ? f.target_audience.filter((r) => r !== role)
-            : [...f.target_audience, role],
-    }));
-    const handleSave = async () => {
-        if (!form.event_name) {
-            toast.error("Event name is required");
-            return;
-        }
-        setSaving(true);
-        try {
-            const payload = { ...form, cohort: form.cohort || undefined };
-            if (editing) {
-                await updateEvent(editing._id, payload);
-                toast.success("Event updated");
-            }
-            else {
-                await createEvent(payload);
-                toast.success("Event created");
-            }
-            setModalOpen(false);
-            load();
-        }
-        catch (err) {
-            toast.error(getErrorMessage(err, "Failed to save event"));
-        }
-        finally {
-            setSaving(false);
-        }
-    };
-    const handleCancel = async (id) => {
-        try {
-            await cancelEvent(id);
-            toast.success("Event cancelled");
-            load();
-        }
-        catch (err) {
-            toast.error(getErrorMessage(err, "Failed to cancel event"));
-        }
-    };
-    const handleComplete = async (id) => {
-        try {
-            await completeEvent(id);
-            toast.success("Event marked as completed");
-            load();
-        }
-        catch (err) {
-            toast.error(getErrorMessage(err, "Failed to update event"));
-        }
-    };
-    const handleNotify = async (id) => {
-        try {
-            const res = await notifyEventParticipants(id);
-            toast.success(res.message || "Participants notified");
-        }
-        catch (err) {
-            toast.error(getErrorMessage(err, "Failed to notify participants"));
-        }
-    };
-    return (<div>
-      <PageHeader title="Events" subtitle="Create and manage TRACE Angel X sessions." action={<Button onClick={openCreate}>
-            <Plus className="size-4"/> Create Event
-          </Button>}/>
 
-      {loading ? (<PageLoader />) : events.length === 0 ? (<EmptyState icon={<CalendarDays className="size-6"/>} title="No events yet" action={<Button onClick={openCreate}>Create your first event</Button>}/>) : (<Table>
+const eventTypes = [
+  { label: "Kickoff", value: "KICKOFF" },
+  { label: "Capacity Building", value: "CAPACITY_BUILDING" },
+  { label: "Mini Pitch", value: "MINI_PITCH" },
+  { label: "Investor Session", value: "INVESTOR_SESSION" },
+  { label: "Startup Session", value: "STARTUP_SESSION" },
+  { label: "Angels Meetup", value: "ANGELS_MEETUP" },
+  { label: "Closed Door Pitch", value: "CLOSED_DOOR_PITCH" },
+  { label: "Negotiation", value: "NEGOTIATION" },
+  { label: "Other", value: "OTHER" },
+];
+
+const emptyForm = {
+  event_name: "",
+  event_type: "OTHER",
+  event_date: "",
+  start_time: "",
+  end_time: "",
+  venue: "",
+  meeting_link: "",
+  speaker: "",
+  description: "",
+  cohort: "",
+  target_audience: ["STARTUP", "INVESTOR"],
+  image: null,
+  image_url: "",
+};
+
+export const AdminEvents = () => {
+  const [events, setEvents] = useState([]);
+  const [cohorts, setCohorts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const load = () => {
+    setLoading(true);
+    Promise.all([getEvents(), getAdminCohorts()])
+      .then(([eventsRes, cohortsRes]) => {
+        setEvents(eventsRes.data);
+        setCohorts(cohortsRes.data);
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm(emptyForm);
+    setPreviewUrl("");
+    setModalOpen(true);
+  };
+
+  const openEdit = (event) => {
+    setEditing(event);
+    const img = event.image_url || event.photos?.[0] || "";
+    setPreviewUrl(img);
+    setForm({
+      event_name: event.event_name,
+      event_type: event.event_type || "OTHER",
+      event_date: event.event_date ? event.event_date.slice(0, 10) : "",
+      start_time: event.start_time || "",
+      end_time: event.end_time || "",
+      venue: event.venue || "",
+      meeting_link: event.meeting_link || "",
+      speaker: event.speaker || "",
+      description: event.description || "",
+      cohort:
+        typeof event.cohort === "string"
+          ? event.cohort
+          : event.cohort?._id || "",
+      target_audience: event.target_audience || ["STARTUP", "INVESTOR"],
+      image: null,
+      image_url: img,
+    });
+    setModalOpen(true);
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 15 * 1024 * 1024) {
+        toast.error("Image file must be under 15MB");
+        return;
+      }
+      setForm((f) => ({ ...f, image: file }));
+      setPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setForm((f) => ({ ...f, image: null, image_url: "" }));
+    setPreviewUrl("");
+  };
+
+  const toggleAudience = (role) =>
+    setForm((f) => ({
+      ...f,
+      target_audience: f.target_audience.includes(role)
+        ? f.target_audience.filter((r) => r !== role)
+        : [...f.target_audience, role],
+    }));
+
+  const handleSave = async () => {
+    if (!form.event_name) {
+      toast.error("Event name is required");
+      return;
+    }
+    setSaving(true);
+    try {
+      if (form.image instanceof File) {
+        const formData = new FormData();
+        formData.append("image", form.image);
+        formData.append("event_name", form.event_name);
+        formData.append("event_type", form.event_type);
+        if (form.event_date) formData.append("event_date", form.event_date);
+        if (form.start_time) formData.append("start_time", form.start_time);
+        if (form.end_time) formData.append("end_time", form.end_time);
+        if (form.venue) formData.append("venue", form.venue);
+        if (form.meeting_link) formData.append("meeting_link", form.meeting_link);
+        if (form.speaker) formData.append("speaker", form.speaker);
+        if (form.description) formData.append("description", form.description);
+        if (form.cohort) formData.append("cohort", form.cohort);
+        formData.append("target_audience", JSON.stringify(form.target_audience));
+
+        if (editing) {
+          await updateEvent(editing._id, formData);
+          toast.success("Event updated with photo");
+        } else {
+          await createEvent(formData);
+          toast.success("Event created with photo");
+        }
+      } else {
+        const payload = {
+          ...form,
+          cohort: form.cohort || undefined,
+          event_date: form.event_date || undefined,
+        };
+        delete payload.image;
+        if (!payload.image_url) delete payload.image_url;
+        if (editing) {
+          await updateEvent(editing._id, payload);
+          toast.success("Event updated");
+        } else {
+          await createEvent(payload);
+          toast.success("Event created");
+        }
+      }
+      setModalOpen(false);
+      load();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to save event"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancel = async (id) => {
+    try {
+      await cancelEvent(id);
+      toast.success("Event cancelled");
+      load();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to cancel event"));
+    }
+  };
+
+  const handleComplete = async (id) => {
+    try {
+      await completeEvent(id);
+      toast.success("Event marked as completed");
+      load();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to update event"));
+    }
+  };
+
+  const handleNotify = async (id) => {
+    try {
+      const res = await notifyEventParticipants(id);
+      toast.success(res.message || "Participants notified");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to notify participants"));
+    }
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Events"
+        subtitle="Create and manage TRACE Angel X sessions."
+        action={
+          <Button onClick={openCreate}>
+            <Plus className="size-4" /> Create Event
+          </Button>
+        }
+      />
+
+      {loading ? (
+        <PageLoader />
+      ) : events.length === 0 ? (
+        <EmptyState
+          icon={<CalendarDays className="size-6" />}
+          title="No events yet"
+          action={<Button onClick={openCreate}>Create your first event</Button>}
+        />
+      ) : (
+        <Table>
           <Thead>
+            <Th>Cover</Th>
             <Th>Event</Th>
             <Th>Type</Th>
             <Th>Date</Th>
@@ -157,61 +256,254 @@ export const AdminEvents = () => {
             <Th>Actions</Th>
           </Thead>
           <Tbody>
-            {events.map((event) => (<Tr key={event._id}>
-                <Td className="font-medium text-slate-800">{event.event_name}</Td>
-                <Td>{event.event_type?.replace(/_/g, " ")}</Td>
-                <Td>{formatDate(event.event_date)}</Td>
-                <Td>
-                  <StatusBadge status={event.status}/>
-                </Td>
-                <Td>
-                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => openEdit(event)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50">
-                      <Pencil className="size-3.5"/> Edit
-                    </button>
-                    <button onClick={() => handleNotify(event._id)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">
-                      <Bell className="size-3.5"/> Notify
-                    </button>
-                    {event.status !== "COMPLETED" && event.status !== "CANCELLED" && (<>
-                        <button onClick={() => handleComplete(event._id)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50">
-                          <CheckCircle2 className="size-3.5"/> Complete
-                        </button>
-                        <button onClick={() => handleCancel(event._id)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-danger-600 hover:bg-danger-50">
-                          <XCircle className="size-3.5"/> Cancel
-                        </button>
-                      </>)}
-                  </div>
-                </Td>
-              </Tr>))}
+            {events.map((event) => {
+              const coverImg = event.image_url || event.photos?.[0];
+              return (
+                <Tr key={event._id}>
+                  <Td>
+                    {coverImg ? (
+                      <img
+                        src={fileUrl(coverImg)}
+                        alt={event.event_name}
+                        className="size-11 rounded-lg object-cover border border-slate-200 shadow-xs"
+                      />
+                    ) : (
+                      <div className="flex size-11 items-center justify-center rounded-lg bg-slate-100 text-slate-400 border border-slate-200">
+                        <CalendarDays className="size-5" />
+                      </div>
+                    )}
+                  </Td>
+                  <Td className="font-medium text-slate-800">
+                    {event.event_name}
+                  </Td>
+                  <Td>{event.event_type?.replace(/_/g, " ")}</Td>
+                  <Td>{formatDate(event.event_date)}</Td>
+                  <Td>
+                    <StatusBadge status={event.status} />
+                  </Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => openEdit(event)}
+                        className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50"
+                      >
+                        <Pencil className="size-3.5" /> Edit
+                      </button>
+                      <button
+                        onClick={() => handleNotify(event._id)}
+                        className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                      >
+                        <Bell className="size-3.5" /> Notify
+                      </button>
+                      {event.status !== "COMPLETED" &&
+                        event.status !== "CANCELLED" && (
+                          <>
+                            <button
+                              onClick={() => handleComplete(event._id)}
+                              className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50"
+                            >
+                              <CheckCircle2 className="size-3.5" /> Complete
+                            </button>
+                            <button
+                              onClick={() => handleCancel(event._id)}
+                              className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-danger-600 hover:bg-danger-50"
+                            >
+                              <XCircle className="size-3.5" /> Cancel
+                            </button>
+                          </>
+                        )}
+                    </div>
+                  </Td>
+                </Tr>
+              );
+            })}
           </Tbody>
-        </Table>)}
+        </Table>
+      )}
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? "Edit Event" : "Create Event"} size="lg">
+      {/* Create / Edit Modal */}
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? "Edit Event" : "Create Event"}
+        size="lg"
+      >
         <div className="space-y-4">
-          <Input label="Event Name" required value={form.event_name} onChange={(e) => setForm((f) => ({ ...f, event_name: e.target.value }))}/>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Select label="Event Type" value={form.event_type} onChange={(e) => setForm((f) => ({ ...f, event_type: e.target.value }))} options={eventTypes}/>
-            <Select label="Cohort" value={form.cohort} onChange={(e) => setForm((f) => ({ ...f, cohort: e.target.value }))} placeholder="No cohort" options={cohorts.map((c) => ({ label: `${c.cohort_name} (${c.year})`, value: c._id }))}/>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Input label="Date" type="date" value={form.event_date} onChange={(e) => setForm((f) => ({ ...f, event_date: e.target.value }))}/>
-            <Input label="Start Time" type="time" value={form.start_time} onChange={(e) => setForm((f) => ({ ...f, start_time: e.target.value }))}/>
-            <Input label="End Time" type="time" value={form.end_time} onChange={(e) => setForm((f) => ({ ...f, end_time: e.target.value }))}/>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Venue" value={form.venue} onChange={(e) => setForm((f) => ({ ...f, venue: e.target.value }))}/>
-            <Input label="Meeting Link" value={form.meeting_link} onChange={(e) => setForm((f) => ({ ...f, meeting_link: e.target.value }))} placeholder="https://"/>
-          </div>
-          <Input label="Speaker" value={form.speaker} onChange={(e) => setForm((f) => ({ ...f, speaker: e.target.value }))}/>
-          <Textarea label="Description" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}/>
+          {/* Event Cover Photo Field */}
           <div>
-            <p className="mb-2 text-sm font-medium text-slate-700">Target Audience</p>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-700">
+              Event Cover Photo
+            </label>
+
+            {previewUrl ? (
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 group">
+                <img
+                  src={
+                    previewUrl.startsWith("blob:") ||
+                    previewUrl.startsWith("http")
+                      ? previewUrl
+                      : fileUrl(previewUrl)
+                  }
+                  alt="Event cover preview"
+                  className="h-44 w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2.5">
+                  <label className="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-sm hover:bg-slate-100 transition-colors">
+                    Change Photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleImageChange}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="inline-flex items-center gap-1 rounded-lg bg-danger-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-danger-700 transition-colors"
+                  >
+                    <Trash2 className="size-3.5" />
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-6 hover:border-primary-500 hover:bg-primary-50/20 cursor-pointer transition-all">
+                <div className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-600">
+                  <UploadCloud className="size-6" />
+                </div>
+                <p className="mt-2 text-sm font-semibold text-slate-700">
+                  Click to upload event photo
+                </p>
+                <p className="text-xs text-slate-400">
+                  PNG, JPG, JPEG up to 15MB
+                </p>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageChange}
+                />
+              </label>
+            )}
+          </div>
+
+          <Input
+            label="Event Name"
+            required
+            value={form.event_name}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, event_name: e.target.value }))
+            }
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select
+              label="Event Type"
+              value={form.event_type}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, event_type: e.target.value }))
+              }
+              options={eventTypes}
+            />
+            <Select
+              label="Cohort"
+              value={form.cohort}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, cohort: e.target.value }))
+              }
+              placeholder="No cohort"
+              options={cohorts.map((c) => ({
+                label: `${c.cohort_name} (${c.year})`,
+                value: c._id,
+              }))}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Input
+              label="Date"
+              type="date"
+              value={form.event_date}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, event_date: e.target.value }))
+              }
+            />
+            <Input
+              label="Start Time"
+              type="time"
+              value={form.start_time}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, start_time: e.target.value }))
+              }
+            />
+            <Input
+              label="End Time"
+              type="time"
+              value={form.end_time}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, end_time: e.target.value }))
+              }
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Venue"
+              value={form.venue}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, venue: e.target.value }))
+              }
+            />
+            <Input
+              label="Meeting Link"
+              value={form.meeting_link}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, meeting_link: e.target.value }))
+              }
+              placeholder="https://"
+            />
+          </div>
+
+          <Input
+            label="Speaker"
+            value={form.speaker}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, speaker: e.target.value }))
+            }
+          />
+
+          <Textarea
+            label="Description"
+            value={form.description}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, description: e.target.value }))
+            }
+          />
+
+          <div>
+            <p className="mb-2 text-sm font-medium text-slate-700">
+              Target Audience
+            </p>
             <div className="flex gap-5">
-              <Checkbox label="Startups" checked={form.target_audience.includes("STARTUP")} onChange={() => toggleAudience("STARTUP")}/>
-              <Checkbox label="Investors" checked={form.target_audience.includes("INVESTOR")} onChange={() => toggleAudience("INVESTOR")}/>
-              <Checkbox label="Admin" checked={form.target_audience.includes("TRACE ADMIN")} onChange={() => toggleAudience("TRACE ADMIN")}/>
+              <Checkbox
+                label="Startups"
+                checked={form.target_audience.includes("STARTUP")}
+                onChange={() => toggleAudience("STARTUP")}
+              />
+              <Checkbox
+                label="Investors"
+                checked={form.target_audience.includes("INVESTOR")}
+                onChange={() => toggleAudience("INVESTOR")}
+              />
+              <Checkbox
+                label="Admin"
+                checked={form.target_audience.includes("TRACE ADMIN")}
+                onChange={() => toggleAudience("TRACE ADMIN")}
+              />
             </div>
           </div>
+
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>
               Cancel
@@ -222,5 +514,6 @@ export const AdminEvents = () => {
           </div>
         </div>
       </Modal>
-    </div>);
+    </div>
+  );
 };
