@@ -51,6 +51,12 @@ const normalizeName = (value) => clean(value)
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
+const normalizeCompanyName = (value) => {
+    const normalized = normalizeName(value);
+    return normalized === "highintegritycarboncreditsprojectmanagement"
+        ? normalizeName("Kirala-02")
+        : normalized;
+};
 const extractEmails = (value) => String(value || "").toLowerCase()
     .match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/g) || [];
 const normalizePhone = (value) => {
@@ -102,7 +108,7 @@ const addMatches = (target, index, values, normalize) => {
 };
 
 const matchApplication = (row, indexes, allowFounderOnlyMatch = false) => {
-    const companyKey = normalizeName(row.company);
+    const companyKey = normalizeCompanyName(row.company);
     const sourceEmails = [...extractEmails(row.email), ...extractEmails(row.contact)];
     const contactPhone = normalizePhone(row.contact);
     const hasContactMatch = sourceEmails.some((email) => indexes.email.has(email)) ||
@@ -112,7 +118,7 @@ const matchApplication = (row, indexes, allowFounderOnlyMatch = false) => {
     }
 
     const identityMatches = [];
-    addMatches(identityMatches, indexes.company, [row.company], normalizeName);
+    addMatches(identityMatches, indexes.company, [row.company], normalizeCompanyName);
     addMatches(identityMatches, indexes.founder, [row.founder], normalizeName);
     addMatches(identityMatches, indexes.email, sourceEmails, (value) => clean(value).toLowerCase());
     addMatches(identityMatches, indexes.phone, [contactPhone], normalizePhone);
@@ -130,7 +136,7 @@ const matchApplication = (row, indexes, allowFounderOnlyMatch = false) => {
 };
 
 const normalizeCompanyKey = (application) => {
-    const company = normalizeName(application.business_name);
+    const company = normalizeCompanyName(application.business_name);
     return company || `application:${application._id}`;
 };
 
@@ -207,7 +213,7 @@ const run = async () => {
         .lean();
     const applicationsById = new Map(applications.map((application) => [String(application._id), application]));
     const indexes = {
-        company: buildIndex(applications, "business_name", normalizeName),
+        company: buildIndex(applications, "business_name", normalizeCompanyName),
         founder: buildIndex(applications, "lead_name", normalizeName),
         email: new Map(),
         phone: buildIndex(applications, "phone", normalizePhone),

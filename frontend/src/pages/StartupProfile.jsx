@@ -11,9 +11,11 @@ import { Select } from "@/components/Select";
 import { Checkbox } from "@/components/Checkbox";
 import { PageLoader } from "@/components/Spinner";
 import { StageSelector } from "@/components/StageSelector";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { getMyProfile, updateStartupProfile } from "@/api/profile";
 import { getErrorMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
+import { countryOptions, industryDomains } from "@/data/registrationOptions";
 export const StartupProfile = () => {
     const [startup, setStartup] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -39,7 +41,7 @@ export const StartupProfile = () => {
                     ? form.co_founders.split(",").map((name) => name.trim()).filter(Boolean)
                     : form.co_founders,
             });
-            setStartup(res.data);
+            setStartup({ ...res.data, user: startup.user });
             setEditing(false);
             toast.success("Profile updated successfully");
         }
@@ -64,15 +66,26 @@ export const StartupProfile = () => {
             <CardHeader title="Overview"/>
             <CardBody className="grid gap-4 sm:grid-cols-2">
               <Input label="Startup Name" required value={form.startup_name || ""} onChange={(e) => update("startup_name", e.target.value)}/>
+              <Input label="Registered Business / Company Name" value={form.registered_business_name || ""} onChange={(e) => update("registered_business_name", e.target.value)}/>
               <Input label="Founder Name" value={form.founder_name || ""} onChange={(e) => update("founder_name", e.target.value)}/>
+              <Input label="Founder Profession / Designation" value={form.founder_designation || ""} onChange={(e) => update("founder_designation", e.target.value)}/>
               <Input label="Co-founder Names" value={Array.isArray(form.co_founders) ? form.co_founders.join(", ") : form.co_founders || ""} onChange={(e) => update("co_founders", e.target.value)}/>
               <Input label="Company Registration Number" value={form.company_registration_number || ""} onChange={(e) => update("company_registration_number", e.target.value)}/>
-              <Input label="Industry" value={form.industry || ""} onChange={(e) => update("industry", e.target.value)}/>
-              <Input label="Location" value={form.location || ""} onChange={(e) => update("location", e.target.value)}/>
+              <div>
+                <Input label="Startup Domain" list="startup-profile-domains" required value={form.industry || ""} onChange={(e) => update("industry", e.target.value)}/>
+                <datalist id="startup-profile-domains">{industryDomains.map((domain) => <option key={domain} value={domain}/>)}</datalist>
+              </div>
+              {form.industry === "Other" && <Input label="Other Startup Domain" required value={form.industry_other || ""} onChange={(e) => update("industry_other", e.target.value)}/>}
+              <div>
+                <Input label="Country" list="startup-profile-countries" required value={form.country || ""} onChange={(e) => update("country", e.target.value)}/>
+                <datalist id="startup-profile-countries">{countryOptions.map((country) => <option key={country} value={country}/>)}</datalist>
+              </div>
+              <Input label="City" value={form.city || ""} onChange={(e) => update("city", e.target.value)}/>
               <Input label="Website" value={form.website || ""} onChange={(e) => update("website", e.target.value)}/>
               <Input label="LinkedIn" value={form.linkedin_url || ""} onChange={(e) => update("linkedin_url", e.target.value)}/>
               <Input label="Official Email" value={form.official_email || ""} onChange={(e) => update("official_email", e.target.value)}/>
               <Input label="Phone" value={form.phone || ""} onChange={(e) => update("phone", e.target.value)}/>
+              <Input label="Product / Service Name" value={form.product_service_name || ""} onChange={(e) => update("product_service_name", e.target.value)}/>
               <Textarea label="Short Description" className="sm:col-span-2" value={form.description || ""} onChange={(e) => update("description", e.target.value)}/>
             </CardBody>
           </Card>
@@ -84,10 +97,12 @@ export const StartupProfile = () => {
               <Textarea label="Solution" value={form.solution || ""} onChange={(e) => update("solution", e.target.value)}/>
               <Textarea label="Target Market" value={form.target_market || ""} onChange={(e) => update("target_market", e.target.value)}/>
               <Textarea label="Business Model" value={form.business_model || ""} onChange={(e) => update("business_model", e.target.value)}/>
-              <Textarea label="Product / Service" value={form.product_service || ""} onChange={(e) => update("product_service", e.target.value)}/>
+              <Textarea label="Product / Service Description" value={form.product_service || ""} onChange={(e) => update("product_service", e.target.value)}/>
               <Textarea label="Competitors" value={form.competitors || ""} onChange={(e) => update("competitors", e.target.value)}/>
               <Textarea label="Current Achievements" value={form.current_achievements || ""} onChange={(e) => update("current_achievements", e.target.value)}/>
               <Input label="Product / Demo Link" type="url" value={form.demo_url || ""} onChange={(e) => update("demo_url", e.target.value)}/>
+              <Input label="Estimated Unit Cost (LKR)" type="number" min="0.01" step="any" value={form.estimated_unit_cost ?? ""} onChange={(e) => update("estimated_unit_cost", e.target.value === "" ? "" : Number(e.target.value))}/>
+              <Input label="Expected Selling Price (LKR)" type="number" min="0.01" step="any" value={form.expected_selling_price ?? ""} onChange={(e) => update("expected_selling_price", e.target.value === "" ? "" : Number(e.target.value))}/>
             </CardBody>
           </Card>
 
@@ -154,16 +169,32 @@ export const StartupProfile = () => {
           <CardHeader title="Overview"/>
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <Field label="Startup Name" value={startup.startup_name}/>
-            <Field label="Industry" value={startup.industry}/>
-            <Field label="Location" value={startup.location}/>
+            <Field label="Registered Business Name" value={startup.registered_business_name}/>
+            <Field label="Startup Domain" value={startup.industry === "Other" && startup.industry_other ? `Other: ${startup.industry_other}` : startup.industry}/>
+            <Field label="Country" value={startup.country || startup.location}/>
+            <Field label="City" value={startup.city}/>
             <Field label="Founder" value={startup.founder_name}/>
+            <Field label="Founder Profession / Designation" value={startup.founder_designation}/>
             <Field label="Co-founders" value={startup.co_founders?.join(", ")}/>
             <Field label="Company Registration Number" value={startup.company_registration_number}/>
             <Field label="Website" value={startup.website}/>
             <Field label="LinkedIn" value={startup.linkedin_url}/>
+            <Field label="Product / Service Name" value={startup.product_service_name}/>
             <div className="sm:col-span-2">
               <Field label="Description" value={startup.description}/>
             </div>
+            {startup.logo_url && (
+              <div className="sm:col-span-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Startup Logo</p>
+                <div className="mt-2 flex size-24 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-2">
+                  {startup.logo_url.startsWith("/startup-logos/") ? (
+                    <img src={startup.logo_url} alt={`${startup.startup_name} logo`} className="max-h-full max-w-full object-contain"/>
+                  ) : (
+                    <ProtectedImage src={startup.logo_url} alt={`${startup.startup_name} logo`} className="max-h-full max-w-full object-contain"/>
+                  )}
+                </div>
+              </div>
+            )}
           </CardBody>
         </Card>
 
@@ -174,10 +205,12 @@ export const StartupProfile = () => {
             <Field label="Solution" value={startup.solution}/>
             <Field label="Target Market" value={startup.target_market}/>
             <Field label="Business Model" value={startup.business_model}/>
-            <Field label="Product / Service" value={startup.product_service}/>
+            <Field label="Product / Service Description" value={startup.product_service}/>
             <Field label="Competitors" value={startup.competitors}/>
             <Field label="Current Achievements" value={startup.current_achievements}/>
             <Field label="Product / Demo Link" value={startup.demo_url}/>
+            <Field label="Estimated Unit Cost" value={startup.estimated_unit_cost ? formatCurrency(startup.estimated_unit_cost) : undefined}/>
+            <Field label="Expected Selling Price" value={startup.expected_selling_price ? formatCurrency(startup.expected_selling_price) : undefined}/>
           </CardBody>
         </Card>
 
@@ -186,6 +219,16 @@ export const StartupProfile = () => {
           <CardBody>
             <StageBadge stage={startup.startup_stage}/>
             <Field label="Readiness Category" value={startup.readiness_category?.replaceAll("_", " ")}/>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader title="Application & Visibility Status"/>
+          <CardBody className="grid gap-4 sm:grid-cols-2">
+            <Field label="Application Status" value={startup.user?.account_status?.replaceAll("_", " ")}/>
+            <Field label="Investor Directory" value={(startup.investor_directory_visibility || "HIDDEN").replaceAll("_", " ")}/>
+            <Field label="NDA Signing" value={startup.nda_status === "SIGNED" ? "Signed" : "Pending - separate TRACE onboarding process"}/>
+            <Field label="Investor Visibility Consent" value={startup.investor_visibility_consent ? "Given" : "Not given"}/>
           </CardBody>
         </Card>
 

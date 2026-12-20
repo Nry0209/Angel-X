@@ -3,6 +3,7 @@ const path = require("path");
 const multer = require("multer");
 
 const uploadDir = path.join(__dirname, "..", "uploads");
+const startupLogoDir = path.join(__dirname, "..", "..", "frontend", "public", "startup-logos");
 
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
@@ -10,7 +11,11 @@ if (!fs.existsSync(uploadDir)) {
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, uploadDir);
+        const destination = file.fieldname === "startup_logo" ? startupLogoDir : uploadDir;
+        if (!fs.existsSync(destination)) {
+            fs.mkdirSync(destination, { recursive: true });
+        }
+        cb(null, destination);
     },
     filename: (req, file, cb) => {
         const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
@@ -42,6 +47,20 @@ const upload = multer({
     storage,
     limits: { fileSize: 15 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
+        if (file.fieldname === "startup_logo") {
+            const extension = path.extname(file.originalname).toLowerCase();
+            const logoTypes = {
+                ".png": ["image/png"],
+                ".jpg": ["image/jpeg", "image/jpg"],
+                ".jpeg": ["image/jpeg", "image/jpg"],
+                ".webp": ["image/webp"],
+            };
+            if (!logoTypes[extension]?.includes(file.mimetype)) {
+                const error = new Error("Startup logo must be a PNG, JPG, JPEG, or WEBP image");
+                error.status = 400;
+                return cb(error);
+            }
+        }
         if (allowedTypes.includes(file.mimetype)) {
             return cb(null, true);
         }

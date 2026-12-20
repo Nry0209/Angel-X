@@ -28,6 +28,7 @@ const registrationValidation =[
 ];
 
 const startupDocuments = upload.fields([
+    { name: "startup_logo", maxCount: 1 },
     { name: "pitch_deck", maxCount: 1 },
     { name: "pitch_video", maxCount: 1 },
     { name: "product_demo", maxCount: 1 },

@@ -14,6 +14,7 @@ import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { Checkbox } from "@/components/Checkbox";
 import { StageSelector } from "@/components/StageSelector";
+import { countryOptions, industryDomains } from "@/data/registrationOptions";
 import { getAllStartups, updateStartupAdmin } from "@/api/startups";
 import { getAdminCohorts, addStartupToCohort } from "@/api/cohorts";
 import { getCohortApplications, getDashboardStats, setUserStatus } from "@/api/admin";
@@ -317,13 +318,48 @@ export const AdminStartups = () => {
         {editTarget && (<div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Startup Name" value={form.startup_name || ""} onChange={(e) => setForm((f) => ({ ...f, startup_name: e.target.value }))}/>
-              <Input label="Industry" value={form.industry || ""} onChange={(e) => setForm((f) => ({ ...f, industry: e.target.value }))}/>
+              <Input label="Registered Business / Company Name" value={form.registered_business_name || ""} onChange={(e) => setForm((f) => ({ ...f, registered_business_name: e.target.value }))}/>
+              <Input label="Founder Name" value={form.founder_name || ""} onChange={(e) => setForm((f) => ({ ...f, founder_name: e.target.value }))}/>
+              <Input label="Founder Profession / Designation" value={form.founder_designation || ""} onChange={(e) => setForm((f) => ({ ...f, founder_designation: e.target.value }))}/>
+              <Input label="Co-founder Names" value={(form.co_founders || []).join(", ")} onChange={(e) => setForm((f) => ({ ...f, co_founders: e.target.value.split(",").map((name) => name.trim()).filter(Boolean) }))}/>
+              <Input label="Company Registration Number" value={form.company_registration_number || ""} onChange={(e) => setForm((f) => ({ ...f, company_registration_number: e.target.value }))}/>
+              <div>
+                <Input label="Startup Domain" list="admin-startup-domains" value={form.industry || ""} onChange={(e) => setForm((f) => ({ ...f, industry: e.target.value }))}/>
+                <datalist id="admin-startup-domains">{industryDomains.map((domain) => <option key={domain} value={domain}/>)}</datalist>
+              </div>
+              {form.industry === "Other" && <Input label="Other Startup Domain" value={form.industry_other || ""} onChange={(e) => setForm((f) => ({ ...f, industry_other: e.target.value }))}/>}
+              <div>
+                <Input label="Country" list="admin-startup-countries" value={form.country || ""} onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}/>
+                <datalist id="admin-startup-countries">{countryOptions.map((country) => <option key={country} value={country}/>)}</datalist>
+              </div>
+              <Input label="City" value={form.city || ""} onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}/>
+              <Input label="Phone" value={form.phone || ""} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}/>
+              <Input label="Official Email" value={form.official_email || ""} onChange={(e) => setForm((f) => ({ ...f, official_email: e.target.value }))}/>
+              <Input label="Website" type="url" value={form.website || ""} onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))}/>
+              <Input label="Product / Service Name" value={form.product_service_name || ""} onChange={(e) => setForm((f) => ({ ...f, product_service_name: e.target.value }))}/>
             </div>
-            <Textarea label="Description" value={form.description || ""} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}/>
+            <Textarea label="One-Line Elevator Pitch" value={form.description || ""} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}/>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Textarea label="Problem" value={form.problem || ""} onChange={(e) => setForm((f) => ({ ...f, problem: e.target.value }))}/>
+              <Textarea label="Product / Service Description" value={form.product_service || ""} onChange={(e) => setForm((f) => ({ ...f, product_service: e.target.value }))}/>
+            </div>
             <div>
               <p className="mb-2 text-sm font-medium text-slate-700">Startup Stage</p>
               <StageSelector value={form.startup_stage} onChange={(v) => setForm((f) => ({ ...f, startup_stage: v }))}/>
             </div>
+            <Select label="Readiness Category" value={form.readiness_category || ""} onChange={(e) => setForm((f) => ({ ...f, readiness_category: e.target.value }))} options={[
+              { label: "Operating and growth-ready", value: "OPERATING_GROWTH_READY" },
+              { label: "Product/service launch-ready", value: "PRODUCT_LAUNCH_READY" },
+            ]}/>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Investment Sought (LKR)" type="number" min="0" value={form.investment_amount ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_amount: e.target.value === "" ? "" : Number(e.target.value) }))}/>
+              <Input label="Equity Offered (%)" type="number" min="0" max="100" step="0.01" value={form.equity_percentage ?? ""} onChange={(e) => setForm((f) => ({ ...f, equity_percentage: e.target.value === "" ? "" : Number(e.target.value) }))}/>
+              <Input label="Estimated Unit Cost (LKR)" type="number" min="0" value={form.estimated_unit_cost ?? ""} onChange={(e) => setForm((f) => ({ ...f, estimated_unit_cost: e.target.value === "" ? "" : Number(e.target.value) }))}/>
+              <Input label="Expected Selling Price (LKR)" type="number" min="0" value={form.expected_selling_price ?? ""} onChange={(e) => setForm((f) => ({ ...f, expected_selling_price: e.target.value === "" ? "" : Number(e.target.value) }))}/>
+              <Input label="Gross Sales Revenue YTD (LKR)" type="number" min="0" value={form.revenue_ytd ?? ""} onChange={(e) => setForm((f) => ({ ...f, revenue_ytd: e.target.value === "" ? "" : Number(e.target.value) }))}/>
+              <Input label="Previous Investment Received (LKR)" type="number" min="0" value={form.previous_investment ?? ""} onChange={(e) => setForm((f) => ({ ...f, previous_investment: e.target.value === "" ? "" : Number(e.target.value) }))}/>
+            </div>
+            <Textarea label="Intended Use of Investment" value={form.investment_use || ""} onChange={(e) => setForm((f) => ({ ...f, investment_use: e.target.value }))}/>
             <Select label="Assign to Cohort" value={assignCohortId} onChange={(e) => setAssignCohortId(e.target.value)} placeholder="Not assigned" options={cohorts.map((c) => ({ label: `${c.cohort_name} (${c.year})`, value: c._id }))}/>
             <Input
               label="Programme Sources"

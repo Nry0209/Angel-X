@@ -1,12 +1,28 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Building2, MapPin } from "lucide-react";
 import { Card } from "@/components/Card";
 import { StageBadge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { ProtectedImage } from "@/components/ProtectedImage";
+import { getCuratedStartupLogo } from "@/data/curatedStartupLogos";
 
-export const StartupCard = ({ startup, viewPath }) => startup.directory_category === "ANGEL_X_CURATED" ? (
-  <Link
+const CuratedLogo = ({ src, alt, className }) => {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return null;
+  return <img src={src} alt={alt} className={className} onError={() => setFailed(true)}/>;
+};
+
+export const StartupCard = ({ startup, viewPath }) => {
+  const curatedLogo = getCuratedStartupLogo(startup.startup_name);
+  const logoUrl = startup.logo_url || curatedLogo;
+  const isStaticLogo = startup.logo_url?.startsWith("/startup-logos/") || (!startup.logo_url && Boolean(curatedLogo));
+  const industryLabel = startup.industry === "Other" && startup.industry_other
+    ? `Other: ${startup.industry_other}`
+    : startup.industry;
+
+  if (startup.directory_category === "ANGEL_X_CURATED") {
+    return (<Link
     to={viewPath}
     className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-primary-400 hover:shadow-xl"
   >
@@ -16,13 +32,19 @@ export const StartupCard = ({ startup, viewPath }) => startup.directory_category
         <div className="absolute -bottom-24 -right-10 size-56 rounded-full bg-accent-500/20 blur-3xl"/>
         <Building2 className="size-16 text-white/25"/>
       </div>
-      {startup.logo_url && (
+      {isStaticLogo ? (
+        <CuratedLogo
+          src={logoUrl}
+          alt={`${startup.startup_name} logo`}
+          className="absolute inset-0 h-full w-full bg-white/90 object-contain p-8"
+        />
+      ) : startup.logo_url ? (
         <ProtectedImage
           src={startup.logo_url}
           alt={`${startup.startup_name} logo`}
           className="absolute inset-0 h-full w-full bg-white/90 object-contain p-8"
         />
-      )}
+      ) : null}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"/>
       <span className="absolute left-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-semibold text-white shadow-sm backdrop-blur-md">
         Angel X Curated
@@ -40,7 +62,7 @@ export const StartupCard = ({ startup, viewPath }) => startup.directory_category
     <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">
-          {startup.industry || "Industry not specified"}
+          {industryLabel || "Industry not specified"}
         </p>
         <div className="mt-1 flex items-start justify-between gap-3">
           <h3 className="text-lg font-bold tracking-tight text-slate-900 transition-colors group-hover:text-primary-700">
@@ -49,8 +71,8 @@ export const StartupCard = ({ startup, viewPath }) => startup.directory_category
           {startup.startup_stage && <StageBadge stage={startup.startup_stage}/>}
         </div>
 
-        {startup.product_service && (
-          <p className="mt-2 text-sm font-medium text-slate-600">{startup.product_service}</p>
+        {(startup.product_service_name || startup.product_service) && (
+          <p className="mt-2 text-sm font-medium text-slate-600">{startup.product_service_name || startup.product_service}</p>
         )}
         {startup.location && (
           <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-500">
@@ -76,12 +98,13 @@ export const StartupCard = ({ startup, viewPath }) => startup.directory_category
         </span>
       </div>
     </div>
-  </Link>
-) : (<Card hoverable className="flex flex-col p-5">
+  </Link>);
+  }
+  return (<Card hoverable className="flex flex-col p-5">
     <div className="flex items-start justify-between gap-3">
       <div>
         <h3 className="text-base font-semibold text-slate-900">{startup.startup_name}</h3>
-        <p className="mt-0.5 text-sm text-slate-500">{startup.industry || "Industry not specified"}</p>
+        <p className="mt-0.5 text-sm text-slate-500">{industryLabel || "Industry not specified"}</p>
       </div>
       <StageBadge stage={startup.startup_stage}/>
     </div>
@@ -94,8 +117,8 @@ export const StartupCard = ({ startup, viewPath }) => startup.directory_category
       </span>
     )}
 
-    {startup.product_service && (
-      <p className="mt-3 text-xs font-medium text-slate-600">{startup.product_service}</p>
+    {(startup.product_service_name || startup.product_service) && (
+      <p className="mt-3 text-xs font-medium text-slate-600">{startup.product_service_name || startup.product_service}</p>
     )}
 
     {startup.location && (<p className="mt-3 flex items-center gap-1.5 text-xs text-slate-400">
@@ -118,3 +141,4 @@ export const StartupCard = ({ startup, viewPath }) => startup.directory_category
       </Link>
     </div>
   </Card>);
+};

@@ -45,9 +45,14 @@ const updateInvestorAdmin = async (req, res) => {
         }
         const allowed = [
             "full_name", "organization", "designation", "official_email", "phone", "linkedin_url",
-            "location", "bio", "investment_experience", "preferred_sectors", "investment_stages",
+            "location", "country", "city", "bio", "investment_experience",
+            "has_prior_investment_experience", "investment_domains", "investment_domain_other",
+            "preferred_sectors", "preferred_sector_other", "investment_stages", "investment_stage_other",
+            "investment_ticket_size", "investment_ticket_size_other",
             "investment_range_min", "investment_range_max", "investment_capacity", "minimum_deal_amount",
-            "geographic_interests", "areas_of_expertise", "strategic_contributions", "visibility",
+            "geographic_interests", "geographic_interest_other", "areas_of_expertise", "expertise_other",
+            "strategic_contributions", "strategic_support_other", "registration_confirmations", "nda_status",
+            "visibility",
         ];
         const updates = Object.fromEntries(Object.entries(req.body).filter(([field]) => allowed.includes(field)));
         if (updates.linkedin_url !== undefined &&

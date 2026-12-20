@@ -11,7 +11,13 @@ requester: {
 target: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
-    required: true,
+    required: function () { return !this.cohort_application; },
+},
+
+cohort_application: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "CohortApplication",
+    required: function () { return !this.target; },
 },
 
 reason: {
@@ -65,6 +71,7 @@ reviewed_at: Date,
 );
 
 connectionRequestSchema.index({ requester: 1, target: 1, status: 1 });
+connectionRequestSchema.index({ requester: 1, cohort_application: 1, status: 1 });
 connectionRequestSchema.index({ source: 1, status: 1, createdAt: -1 });
 
 module.exports = mongoose.model("ConnectionRequest", connectionRequestSchema);

@@ -1,5 +1,6 @@
 const Startup = require("../models/Startup");
 const Investor = require("../models/Investor");
+const { industryDomains } = require("../config/registrationOptions");
 
 const getMyProfile = async (req, res) => {
     try{
@@ -83,31 +84,56 @@ const updateStartupProfile = async (req, res) => {
         }
 
         const editableFields = [
-            "startup_name", "founder_name", "co_founders", "company_registration_number",
+            "startup_name", "founder_name", "founder_designation", "co_founders",
+            "registered_business_name", "company_registration_number",
             "official_email", "phone", "website", "linkedin_url", "logo_url", "location",
-            "industry", "description", "problem", "solution", "product_service", "target_market",
+            "country", "city", "industry", "industry_other", "product_service_name",
+            "description", "problem", "solution", "product_service", "estimated_unit_cost",
+            "expected_selling_price", "target_market",
             "business_model", "competitors", "current_achievements", "demo_url", "startup_stage",
             "investment_seeking", "investment_amount", "equity_percentage", "equity_negotiable",
             "previous_investment", "funding_stage", "revenue_ytd", "investment_use",
             "funding_requirements", "readiness_category", "investor_visibility_consent",
         ];
-        for (const field of ["investment_amount", "equity_percentage", "previous_investment", "revenue_ytd"]) {
+        const startupMoneyFields = ["investment_amount", "equity_percentage", "previous_investment", "revenue_ytd", "estimated_unit_cost", "expected_selling_price"];
+        for (const field of startupMoneyFields) {
             if (!Object.prototype.hasOwnProperty.call(req.body, field)) continue;
             if (String(req.body[field]).trim() === "") {
                 startup[field] = undefined;
                 continue;
             }
             const value = Number(req.body[field]);
-            if (!Number.isFinite(value) || value < 0 || (field === "equity_percentage" && value > 100)) {
+            const allowsZero = ["equity_percentage", "previous_investment", "revenue_ytd"].includes(field);
+            if (!Number.isFinite(value) || value < 0 || (!allowsZero && value === 0) ||
+                (field === "equity_percentage" && value > 100)) {
                 return res.status(400).json({ success: false, message: `Invalid value for ${field.replace(/_/g, " ")}` });
             }
             startup[field] = value;
         }
         for (const field of editableFields) {
             if (Object.prototype.hasOwnProperty.call(req.body, field) &&
-                !["investment_amount", "equity_percentage", "previous_investment", "revenue_ytd"].includes(field)) {
+                !startupMoneyFields.includes(field)) {
                 startup[field] = req.body[field];
             }
+        }
+        if (req.body.industry !== undefined &&
+            !industryDomains.includes(req.body.industry) &&
+            req.body.industry !== startup.industry) {
+            return res.status(400).json({ success: false, message: "Select a valid startup domain" });
+        }
+        if (req.body.industry === "Other" && !String(req.body.industry_other || "").trim()) {
+            return res.status(400).json({ success: false, message: "Specify the other startup domain" });
+        }
+        if (req.body.industry !== undefined && req.body.industry !== "Other") startup.industry_other = undefined;
+        if (req.body.country !== undefined || req.body.city !== undefined) {
+            startup.location = [startup.city, startup.country].filter(Boolean).join(", ");
+        }
+        if (req.body.investment_seeking === false || req.body.investment_seeking === "false") {
+            startup.investment_amount = undefined;
+            startup.equity_percentage = undefined;
+            startup.equity_negotiable = false;
+            startup.investment_use = undefined;
+            startup.funding_requirements = undefined;
         }
 
         await startup.save();
@@ -174,13 +200,6 @@ const updateInvestorProfile = async (req, res) => {
                 message: "Investment capacity must meet the LKR 3,000,000 programme guideline",
             });
         }
-        if (req.body.minimum_deal_amount !== undefined && req.body.investment_capacity !== undefined &&
-            Number(req.body.minimum_deal_amount) > Number(req.body.investment_capacity)) {
-            return res.status(400).json({
-                success: false,
-                message: "Minimum deal amount cannot exceed available investment capacity",
-            });
-        }
         const investor = await Investor.findOne({
             user: req.user.id,
         });
@@ -194,9 +213,12 @@ const updateInvestorProfile = async (req, res) => {
         const effectiveCapacity = req.body.investment_capacity === undefined
             ? Number(investor.investment_capacity)
             : Number(req.body.investment_capacity);
-        const effectiveMinimumDeal = req.body.minimum_deal_amount === undefined
-            ? Number(investor.minimum_deal_amount || 0)
-            : Number(req.body.minimum_deal_amount);
+        const effectiveMinimum = req.body.investment_range_min === undefined
+            ? Number(investor.investment_range_min || 0)
+            : Number(req.body.investment_range_min || 0);
+        const effectiveMaximum = req.body.investment_range_max === undefined
+            ? Number(investor.investment_range_max || 0)
+            : Number(req.body.investment_range_max || 0);
         const effectiveLinkedIn = req.body.linkedin_url === undefined ? investor.linkedin_url : req.body.linkedin_url;
         if (!/^https?:\/\/(www\.)?linkedin\.com\/in\/[A-Za-z0-9_%/-]+\/?$/i.test(String(effectiveLinkedIn || "").trim())) {
             return res.status(400).json({ success: false, message: "A valid LinkedIn profile URL is required" });
@@ -204,35 +226,79 @@ const updateInvestorProfile = async (req, res) => {
         if (!Number.isFinite(effectiveCapacity) || effectiveCapacity < 3000000) {
             return res.status(400).json({ success: false, message: "Investment capacity must meet the LKR 3,000,000 programme guideline" });
         }
-        if (effectiveMinimumDeal > effectiveCapacity) {
+        if (effectiveMinimum && effectiveMaximum && effectiveMaximum < effectiveMinimum) {
             return res.status(400).json({
                 success: false,
-                message: "Minimum deal amount cannot exceed available investment capacity",
+                message: "Maximum investment amount cannot be lower than the minimum",
             });
         }
 
         const editableFields = [
             "full_name", "organization", "designation", "official_email", "phone",
-            "linkedin_url", "location", "bio", "investment_experience", "preferred_sectors",
-            "investment_stages", "investment_range_min", "investment_range_max",
-            "investment_capacity", "minimum_deal_amount", "geographic_interests",
-            "areas_of_expertise", "strategic_contributions",
+            "linkedin_url", "location", "country", "city", "bio", "investment_experience",
+            "has_prior_investment_experience", "investment_domains", "investment_domain_other",
+            "preferred_sectors", "preferred_sector_other", "investment_stages", "investment_stage_other",
+            "investment_ticket_size", "investment_ticket_size_other", "investment_range_min",
+            "investment_range_max", "investment_capacity", "minimum_deal_amount",
+            "geographic_interests", "geographic_interest_other", "areas_of_expertise",
+            "expertise_other", "strategic_contributions", "strategic_support_other",
         ];
-        for (const field of ["investment_range_min", "investment_range_max", "investment_capacity", "minimum_deal_amount"]) {
+        const investorMoneyFields = ["investment_range_min", "investment_range_max", "investment_capacity", "investment_ticket_size_other"];
+        for (const field of investorMoneyFields) {
             if (!Object.prototype.hasOwnProperty.call(req.body, field)) continue;
+            if (String(req.body[field]).trim() === "") {
+                if (field === "investment_capacity") {
+                    return res.status(400).json({ success: false, message: "Available investment capacity is required" });
+                }
+                investor[field] = undefined;
+                continue;
+            }
             const value = Number(req.body[field]);
-            if (!Number.isFinite(value) || value < 0 || (field === "investment_capacity" && value < 3000000)) {
+            if (!Number.isFinite(value) || value <= 0 || (field === "investment_capacity" && value < 3000000)) {
                 return res.status(400).json({ success: false, message: `Invalid value for ${field.replace(/_/g, " ")}` });
             }
+            investor[field] = value;
         }
-        if (req.body.investment_range_min !== undefined && req.body.investment_range_max !== undefined &&
-            Number(req.body.investment_range_min) > Number(req.body.investment_range_max)) {
-            return res.status(400).json({ success: false, message: "Minimum investment range cannot exceed the maximum" });
+        if (req.body.phone !== undefined && !/^\+[1-9]\d{7,14}$/.test(String(req.body.phone).replace(/[()\s.-]/g, ""))) {
+            return res.status(400).json({ success: false, message: "Enter a valid phone number including its country code" });
         }
         for (const field of editableFields) {
-            if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+            if (Object.prototype.hasOwnProperty.call(req.body, field) && !investorMoneyFields.includes(field)) {
                 investor[field] = req.body[field];
             }
+        }
+        if (investor.strategic_contributions?.includes("None – Financial Investment Only") &&
+            investor.strategic_contributions.length > 1) {
+            return res.status(400).json({ success: false, message: "Financial-only support cannot be combined with other options" });
+        }
+        const customFields = [
+            ["investment_domains", "investment_domain_other"],
+            ["preferred_sectors", "preferred_sector_other"],
+            ["investment_stages", "investment_stage_other"],
+            ["areas_of_expertise", "expertise_other"],
+            ["strategic_contributions", "strategic_support_other"],
+            ["geographic_interests", "geographic_interest_other"],
+        ];
+        for (const [selectionField, otherField] of customFields) {
+            if (!Array.isArray(investor[selectionField])) continue;
+            if (investor[selectionField].includes("Other") && !String(investor[otherField] || "").trim()) {
+                return res.status(400).json({ success: false, message: `Specify the custom value for ${otherField.replace(/_/g, " ")}` });
+            }
+            if (!investor[selectionField].includes("Other")) investor[otherField] = undefined;
+        }
+        if (req.body.investment_ticket_size !== undefined &&
+            !["LKR 3–5 Million", "LKR 5–10 Million", "LKR 10–30 Million", "Above LKR 30 Million", "Other"].includes(req.body.investment_ticket_size)) {
+            return res.status(400).json({ success: false, message: "Select a valid average investment ticket size" });
+        }
+        if (investor.investment_ticket_size === "Other" &&
+            (!investor.investment_ticket_size_other || Number(investor.investment_ticket_size_other) <= 0)) {
+            return res.status(400).json({ success: false, message: "Specify a positive other average ticket size" });
+        }
+        if (req.body.has_prior_investment_experience === false) {
+            investor.investment_experience = undefined;
+        }
+        if (req.body.country !== undefined || req.body.city !== undefined) {
+            investor.location = [investor.city, investor.country].filter(Boolean).join(", ");
         }
 
         await investor.save();

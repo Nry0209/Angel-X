@@ -21,10 +21,15 @@ const publicStartup = (startup, category, connectionStatus) => {
         startup_name: startup.startup_name,
         logo_url: startup.logo_url,
         industry: startup.industry,
+        industry_other: startup.industry_other,
         location: startup.location,
+        country: startup.country,
+        city: startup.city,
+        registered_business_name: startup.registered_business_name,
         description: startup.description,
         problem: startup.problem,
         solution: startup.solution,
+        product_service_name: startup.product_service_name,
         product_service: startup.product_service,
         target_market: startup.target_market,
         business_model: startup.business_model,
@@ -59,7 +64,7 @@ const publicStartup = (startup, category, connectionStatus) => {
     return data;
 };
 
-const publicCohortApplication = (application) => ({
+const publicCohortApplication = (application, contactAccessStatus = null) => ({
     _id: application._id,
     record_type: "COHORT_APPLICATION",
     startup_name: application.business_name,
@@ -75,7 +80,7 @@ const publicCohortApplication = (application) => ({
     cohort_year: application.cohort_year,
     directory_category: "ANGEL_X_CURATED",
     evaluation_status: "PITCHING_SELECTED",
-    contact_access_status: null,
+    contact_access_status: contactAccessStatus,
 });
 
 const visibleFilter = (category) => {
@@ -259,7 +264,14 @@ const getStartupById = async (req, res) => {
                     .select("business_name elevator_pitch website_or_social demo_video_url investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year")
                     .lean();
                 if (application) {
-                    return res.json({ success: true, data: publicCohortApplication(application) });
+                    const existingRequest = await ConnectionRequest.findOne({
+                        requester: req.user.id,
+                        cohort_application: application._id,
+                    }).sort({ createdAt: -1 }).select("status");
+                    return res.json({
+                        success: true,
+                        data: publicCohortApplication(application, existingRequest?.status),
+                    });
                 }
             }
             return res.status(404).json({ success: false, message: "Startup not found" });
@@ -304,9 +316,12 @@ const updateStartupAdmin = async (req, res) => {
         }
 
         const allowed = [
-            "startup_name", "founder_name", "co_founders", "company_registration_number",
+            "startup_name", "founder_name", "founder_designation", "co_founders",
+            "registered_business_name", "company_registration_number",
             "official_email", "phone", "website", "linkedin_url", "logo_url", "location",
-            "industry", "description", "problem", "solution", "product_service", "target_market",
+            "country", "city", "industry", "industry_other", "product_service_name",
+            "description", "problem", "solution", "product_service", "estimated_unit_cost",
+            "expected_selling_price", "target_market",
             "business_model", "competitors", "current_achievements", "demo_url", "startup_stage",
             "investment_seeking", "investment_amount", "equity_percentage", "equity_negotiable",
             "previous_investment", "funding_stage", "revenue_ytd", "investment_use",
@@ -317,6 +332,18 @@ const updateStartupAdmin = async (req, res) => {
         ];
         const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
         const visibility = updates.investor_directory_visibility;
+        if (updates.country !== undefined || updates.city !== undefined) {
+            const existing = await Startup.findById(id).select("country city");
+            if (existing) {
+                updates.location = [
+                    updates.city !== undefined ? updates.city : existing.city,
+                    updates.country !== undefined ? updates.country : existing.country,
+                ].filter(Boolean).join(", ");
+            }
+        }
+        if (updates.industry !== undefined && updates.industry !== "Other") {
+            updates.industry_other = undefined;
+        }
         const existingStartup = visibility && visibility !== "HIDDEN"
             ? await Startup.findById(id).select("investor_visibility_consent")
             : null;

@@ -31,9 +31,14 @@ export const InvestorConnections = () => {
             {connections.map((c) => {
                 const isRequester = c.requester._id === userId;
                 const other = isRequester ? c.target : c.requester;
+                const cohortTarget = isRequester ? c.cohort_application : null;
                 return (<Tr key={c._id}>
                   <Td>{isRequester ? "Sent" : "Received"}</Td>
-                  <Td>{other.email}</Td>
+                  <Td>
+                    {cohortTarget
+                      ? `${cohortTarget.business_name} (Angel X Cohort ${cohortTarget.cohort_year})`
+                      : other?.email || "TRACE startup"}
+                  </Td>
                   <Td className="max-w-[220px] truncate">{c.reason}</Td>
                   <Td>{formatDate(c.createdAt)}</Td>
                   <Td>

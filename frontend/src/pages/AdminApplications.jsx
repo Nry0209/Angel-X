@@ -145,24 +145,66 @@ export const AdminApplications = () => {
         {viewUser && viewDetail && (<div className="space-y-3 text-sm">
             <Row label="Email" value={viewUser.email}/>
             {"startup_name" in viewDetail ? (<>
-                <Row label="Startup Name" value={viewDetail.startup_name}/>
+                <Row label="Startup / Brand Name" value={viewDetail.startup_name}/>
+                <Row label="Registered Business Name" value={viewDetail.registered_business_name}/>
+                <Row label="Company Registration Number" value={viewDetail.company_registration_number}/>
                 <Row label="Founder" value={viewDetail.founder_name}/>
-                <Row label="Industry" value={viewDetail.industry}/>
-                <Row label="Description" value={viewDetail.description}/>
+                <Row label="Founder Profession / Designation" value={viewDetail.founder_designation}/>
+                <Row label="Phone" value={viewDetail.phone}/>
+                <Row label="Country / City" value={[viewDetail.city, viewDetail.country].filter(Boolean).join(", ") || viewDetail.location}/>
+                <Row label="Startup Domain" value={viewDetail.industry === "Other" && viewDetail.industry_other
+                  ? `Other: ${viewDetail.industry_other}`
+                  : viewDetail.industry}/>
+                <Row label="Website" value={viewDetail.website}/>
+                <Row label="Startup Logo" value={viewDetail.logo_url}/>
+                <Row label="Product / Service Name" value={viewDetail.product_service_name}/>
+                <Row label="One-Line Elevator Pitch" value={viewDetail.description}/>
                 <Row label="Problem" value={viewDetail.problem}/>
-                <Row label="Solution" value={viewDetail.solution}/>
-                <Row label="Product / Service" value={viewDetail.product_service}/>
+                <Row label="Product / Service Description" value={viewDetail.product_service}/>
                 <Row label="Readiness Category" value={viewDetail.readiness_category?.replace(/_/g, " ")}/>
+                <Row label="Current Startup Stage" value={viewDetail.startup_stage?.replace(/_/g, " ")}/>
+                <Row label="Seeking Investment" value={viewDetail.investment_seeking ? "Yes" : "No"}/>
+                <Row label="Investment Sought" value={viewDetail.investment_amount ? `LKR ${Number(viewDetail.investment_amount).toLocaleString("en-LK")}` : undefined}/>
+                <Row label="Equity Offered" value={viewDetail.equity_percentage !== undefined
+                  ? `${viewDetail.equity_percentage}%${viewDetail.equity_negotiable ? " (negotiable)" : ""}`
+                  : undefined}/>
+                <Row label="Intended Use of Investment" value={viewDetail.investment_use}/>
+                <Row label="Estimated Unit Cost" value={viewDetail.estimated_unit_cost ? `LKR ${Number(viewDetail.estimated_unit_cost).toLocaleString("en-LK")}` : undefined}/>
+                <Row label="Expected Selling Price" value={viewDetail.expected_selling_price ? `LKR ${Number(viewDetail.expected_selling_price).toLocaleString("en-LK")}` : undefined}/>
+                <Row label="Gross Sales Revenue YTD" value={viewDetail.revenue_ytd ? `LKR ${Number(viewDetail.revenue_ytd).toLocaleString("en-LK")}` : undefined}/>
+                <Row label="Previous Investment Received" value={viewDetail.previous_investment ? `LKR ${Number(viewDetail.previous_investment).toLocaleString("en-LK")}` : undefined}/>
                 <Row label="Investor Directory Consent" value={viewDetail.investor_visibility_consent ? "Given" : "Not given"}/>
+                <Row label="Accuracy Confirmation" value={viewDetail.registration_confirmations?.accuracy ? "Confirmed" : "Not confirmed"}/>
+                <Row label="Terms & Privacy Confirmation" value={viewDetail.registration_confirmations?.terms_privacy ? "Confirmed" : "Not confirmed"}/>
+                <Row label="Application Review Acknowledgement" value={viewDetail.registration_confirmations?.application_review_acknowledged ? "Confirmed" : "Not confirmed"}/>
+                <Row label="NDA Signing" value={viewDetail.nda_status === "SIGNED" ? "Signed" : "Pending - separate TRACE onboarding process"}/>
               </>) : (<>
                 <Row label="Full Name" value={viewDetail.full_name}/>
                 <Row label="Organization" value={viewDetail.organization}/>
                 <Row label="Designation" value={viewDetail.designation}/>
-                <Row label="Bio" value={viewDetail.bio}/>
-                <Row label="Preferred Sectors" value={viewDetail.preferred_sectors?.join(", ")}/>
+                <Row label="Phone" value={viewDetail.phone}/>
                 <Row label="LinkedIn" value={viewDetail.linkedin_url}/>
+                <Row label="Country / City" value={[viewDetail.city, viewDetail.country].filter(Boolean).join(", ") || viewDetail.location}/>
+                <Row label="Short Bio" value={viewDetail.bio}/>
+                <Row label="Industry Domains" value={[...(viewDetail.investment_domains || []), viewDetail.investment_domain_other && `Other: ${viewDetail.investment_domain_other}`].filter(Boolean).join(", ")}/>
+                <Row label="Industries / Technologies" value={[...(viewDetail.preferred_sectors || []), viewDetail.preferred_sector_other && `Other: ${viewDetail.preferred_sector_other}`].filter(Boolean).join(", ")}/>
+                <Row label="Investment Stages" value={[...(viewDetail.investment_stages || []), viewDetail.investment_stage_other && `Other: ${viewDetail.investment_stage_other}`].filter(Boolean).join(", ")}/>
+                <Row label="Average Ticket Size" value={viewDetail.investment_ticket_size === "Other"
+                  ? `Other - LKR ${Number(viewDetail.investment_ticket_size_other).toLocaleString("en-LK")}`
+                  : viewDetail.investment_ticket_size}/>
+                <Row label="Minimum per Deal" value={viewDetail.investment_range_min ? `LKR ${Number(viewDetail.investment_range_min).toLocaleString("en-LK")}` : undefined}/>
+                <Row label="Maximum per Deal" value={viewDetail.investment_range_max ? `LKR ${Number(viewDetail.investment_range_max).toLocaleString("en-LK")}` : undefined}/>
                 <Row label="Investment Capacity" value={viewDetail.investment_capacity ? `LKR ${Number(viewDetail.investment_capacity).toLocaleString("en-LK")}` : undefined}/>
-                <Row label="Minimum Deal Amount" value={viewDetail.minimum_deal_amount ? `LKR ${Number(viewDetail.minimum_deal_amount).toLocaleString("en-LK")}` : undefined}/>
+                <Row label="Areas of Expertise" value={[...(viewDetail.areas_of_expertise || []), viewDetail.expertise_other && `Other: ${viewDetail.expertise_other}`].filter(Boolean).join(", ")}/>
+                <Row label="Strategic Support" value={[...(viewDetail.strategic_contributions || []), viewDetail.strategic_support_other && `Other: ${viewDetail.strategic_support_other}`].filter(Boolean).join(", ")}/>
+                <Row label="Previously Invested" value={viewDetail.has_prior_investment_experience === undefined
+                  ? undefined
+                  : viewDetail.has_prior_investment_experience ? "Yes" : "No"}/>
+                <Row label="Previous Investment Experience" value={viewDetail.investment_experience}/>
+                <Row label="Geographic Preferences" value={[...(viewDetail.geographic_interests || []), viewDetail.geographic_interest_other && `Other: ${viewDetail.geographic_interest_other}`].filter(Boolean).join(", ")}/>
+                <Row label="Accuracy Confirmation" value={viewDetail.registration_confirmations?.accuracy ? "Confirmed" : "Not confirmed"}/>
+                <Row label="Terms & Privacy Confirmation" value={viewDetail.registration_confirmations?.terms_privacy ? "Confirmed" : "Not confirmed"}/>
+                <Row label="NDA Signing" value={viewDetail.nda_status === "SIGNED" ? "Signed" : "Pending - separate TRACE onboarding process"}/>
               </>)}
             <Row label="TRACE Request" value={viewUser.application_message}/>
             <Row label="Applicant Reply" value={viewUser.application_reply}/>

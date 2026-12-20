@@ -12,10 +12,20 @@ import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
+import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { getAllInvestors, updateInvestorAdmin } from "@/api/investors";
 import { getAdminCohorts, addInvestorToCohort } from "@/api/cohorts";
 import { getCohortInvestors, setUserStatus } from "@/api/admin";
 import { getErrorMessage } from "@/lib/api";
+import {
+    expertiseOptions,
+    geographicInterestOptions,
+    industryDomains,
+    investmentStageOptions,
+    preferredSectorOptions,
+    strategicSupportOptions,
+    ticketSizeOptions,
+} from "@/data/registrationOptions";
 
 const cohortInvestorFields = [
     ["Full Name", "full_name"],
@@ -59,12 +69,17 @@ export const AdminInvestors = () => {
         load();
     }, []);
     const sectors = useMemo(() => Array.from(new Set([
-        ...investors.flatMap((investor) => investor.preferred_sectors || []),
+        ...investors.flatMap((investor) => [
+            ...(investor.investment_domains || []),
+            ...(investor.preferred_sectors || []),
+        ]),
         ...cohortInvestors.flatMap((investor) => String(investor.investment_interests || "").split(/[;,]/).map((value) => value.trim()).filter(Boolean)),
     ])), [investors, cohortInvestors]);
     const filtered = investors.filter((i) => {
         const matchesSearch = i.full_name.toLowerCase().includes(search.toLowerCase());
-        const matchesSector = !sector || i.preferred_sectors?.includes(sector);
+        const matchesSector = !sector ||
+            i.investment_domains?.includes(sector) ||
+            i.preferred_sectors?.includes(sector);
         return !ndaFilter && matchesSearch && matchesSector;
     });
     const filteredCohortInvestors = cohortInvestors.filter((investor) => {
@@ -223,15 +238,59 @@ export const AdminInvestors = () => {
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Full Name" value={form.full_name || ""} onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}/>
               <Input label="Organization" value={form.organization || ""} onChange={(e) => setForm((f) => ({ ...f, organization: e.target.value }))}/>
+              <Input label="Designation" value={form.designation || ""} onChange={(e) => setForm((f) => ({ ...f, designation: e.target.value }))}/>
+              <Input label="Phone Number" value={form.phone || ""} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}/>
+              <Input label="Country" value={form.country || ""} onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}/>
+              <Input label="City" value={form.city || ""} onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}/>
             </div>
             <Textarea label="Bio" value={form.bio || ""} onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}/>
             <Input label="LinkedIn Profile" type="url" value={form.linkedin_url || ""} onChange={(e) => setForm((f) => ({ ...f, linkedin_url: e.target.value }))}/>
+            <MultiSelectDropdown label="Industry Domains" options={industryDomains} value={form.investment_domains || []} onChange={(value) => setForm((f) => ({ ...f, investment_domains: value }))}/>
+            {form.investment_domains?.includes("Other") && <Input label="Other Domain" value={form.investment_domain_other || ""} onChange={(e) => setForm((f) => ({ ...f, investment_domain_other: e.target.value }))}/>}
+            <MultiSelectDropdown label="Industries / Technologies" options={preferredSectorOptions} value={form.preferred_sectors || []} onChange={(value) => setForm((f) => ({ ...f, preferred_sectors: value }))}/>
+            {form.preferred_sectors?.includes("Other") && <Input label="Other Industry / Technology" value={form.preferred_sector_other || ""} onChange={(e) => setForm((f) => ({ ...f, preferred_sector_other: e.target.value }))}/>}
+            <MultiSelectDropdown label="Preferred Investment Stages" options={investmentStageOptions} value={form.investment_stages || []} onChange={(value) => setForm((f) => ({ ...f, investment_stages: value }))}/>
+            {form.investment_stages?.includes("Other") && <Input label="Other Investment Stage" value={form.investment_stage_other || ""} onChange={(e) => setForm((f) => ({ ...f, investment_stage_other: e.target.value }))}/>}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Investment Capacity (LKR)" type="number" min="3000000" value={form.investment_capacity ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_capacity: e.target.value }))}/>
-              <Input label="Minimum Deal Amount (LKR)" type="number" min="0" value={form.minimum_deal_amount ?? ""} onChange={(e) => setForm((f) => ({ ...f, minimum_deal_amount: e.target.value }))}/>
-              <Input label="Investment Range Min (LKR)" type="number" min="0" value={form.investment_range_min ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_range_min: e.target.value }))}/>
-              <Input label="Investment Range Max (LKR)" type="number" min="0" value={form.investment_range_max ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_range_max: e.target.value }))}/>
+              <Select label="Average Ticket Size" value={form.investment_ticket_size || ""} onChange={(e) => setForm((f) => ({ ...f, investment_ticket_size: e.target.value }))} placeholder="Select ticket size" options={ticketSizeOptions.map((option) => ({ label: option, value: option }))}/>
+              {form.investment_ticket_size === "Other" && <Input label="Other Average Ticket Size (LKR)" type="number" min="0.01" step="any" value={form.investment_ticket_size_other ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_ticket_size_other: e.target.value }))}/>}
+              <Input label="Available Investment Capacity (LKR)" type="number" min="3000000" value={form.investment_capacity ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_capacity: e.target.value }))}/>
+              <Input label="Minimum Investment per Deal (LKR)" type="number" min="0.01" step="any" value={form.investment_range_min ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_range_min: e.target.value }))}/>
+              <Input label="Maximum Investment per Deal (LKR)" type="number" min="0.01" step="any" value={form.investment_range_max ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_range_max: e.target.value }))}/>
             </div>
+            <MultiSelectDropdown label="Areas of Expertise" options={expertiseOptions} value={form.areas_of_expertise || []} onChange={(value) => setForm((f) => ({ ...f, areas_of_expertise: value }))}/>
+            {form.areas_of_expertise?.includes("Other") && <Input label="Other Expertise" value={form.expertise_other || ""} onChange={(e) => setForm((f) => ({ ...f, expertise_other: e.target.value }))}/>}
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium text-slate-700">Strategic Support</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {strategicSupportOptions.map((option) => (
+                  <label key={option} className="flex items-center gap-2 text-sm text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={(form.strategic_contributions || []).includes(option)}
+                      onChange={(event) => {
+                        const selected = form.strategic_contributions || [];
+                        const next = option === "None – Financial Investment Only" && event.target.checked
+                          ? [option]
+                          : event.target.checked
+                            ? [...new Set([...selected, option])]
+                            : selected.filter((item) => item !== option);
+                        setForm((f) => ({ ...f, strategic_contributions: next }));
+                      }}
+                    />
+                    {option}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {form.strategic_contributions?.includes("Other") && <Input label="Other Strategic Support" value={form.strategic_support_other || ""} onChange={(e) => setForm((f) => ({ ...f, strategic_support_other: e.target.value }))}/>}
+            <Select label="Previously Invested in Startups?" value={form.has_prior_investment_experience ? "yes" : "no"} onChange={(e) => setForm((f) => ({ ...f, has_prior_investment_experience: e.target.value === "yes" }))} options={[
+              { label: "Yes", value: "yes" },
+              { label: "No", value: "no" },
+            ]}/>
+            {form.has_prior_investment_experience && <Textarea label="Previous Investment Experience" value={form.investment_experience || ""} onChange={(e) => setForm((f) => ({ ...f, investment_experience: e.target.value }))}/>}
+            <MultiSelectDropdown label="Geographic Preferences" options={geographicInterestOptions} value={form.geographic_interests || []} onChange={(value) => setForm((f) => ({ ...f, geographic_interests: value }))}/>
+            {form.geographic_interests?.includes("Other") && <Input label="Other Geographic Market" value={form.geographic_interest_other || ""} onChange={(e) => setForm((f) => ({ ...f, geographic_interest_other: e.target.value }))}/>}
             <Select label="Assign to Cohort" value={assignCohortId} onChange={(e) => setAssignCohortId(e.target.value)} placeholder="Not assigned" options={cohorts.map((c) => ({ label: `${c.cohort_name} (${c.year})`, value: c._id }))}/>
             <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
               <Button variant="secondary" onClick={() => setEditTarget(null)}>

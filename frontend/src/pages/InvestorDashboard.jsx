@@ -14,6 +14,7 @@ import { getMyConnections } from "@/api/connections";
 export const InvestorDashboard = () => {
     const [investor, setInvestor] = useState(null);
     const [startups, setStartups] = useState([]);
+    const [availableStartupCount, setAvailableStartupCount] = useState(0);
     const [events, setEvents] = useState([]);
     const [investments, setInvestments] = useState([]);
     const [pendingRequests, setPendingRequests] = useState(0);
@@ -29,9 +30,12 @@ export const InvestorDashboard = () => {
             .then(([profileRes, startupsRes, eventsRes, investmentsRes, connectionsRes]) => {
             setInvestor(profileRes.data);
             setStartups(startupsRes.data.slice(0, 6));
+            setAvailableStartupCount(startupsRes.pagination?.total ?? startupsRes.data.length);
             setEvents(eventsRes.data);
             setInvestments(investmentsRes.data);
-            setPendingRequests(connectionsRes.data.filter((c) => c.status === "PENDING").length);
+            setPendingRequests(connectionsRes.data.filter((c) =>
+                ["PENDING", "UNDER_REVIEW", "STARTUP_CONSENT_PENDING"].includes(c.status)
+            ).length);
         })
             .finally(() => setLoading(false));
     }, []);
@@ -42,7 +46,7 @@ export const InvestorDashboard = () => {
       <PageHeader title={`Welcome, ${investor?.full_name || "Investor"}`} subtitle="Here's what's new across TRACE Angel X."/>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Available Startups" value={startups.length} icon={<Building2 className="size-5"/>}/>
+        <StatCard label="Available Startups" value={availableStartupCount} icon={<Building2 className="size-5"/>}/>
         <StatCard label="Upcoming Events" value={events.length} icon={<CalendarDays className="size-5"/>}/>
         <StatCard label="Active Investments" value={activeInvestments} icon={<Wallet className="size-5"/>}/>
         <StatCard label="Pending Requests" value={pendingRequests} icon={<Handshake className="size-5"/>}/>

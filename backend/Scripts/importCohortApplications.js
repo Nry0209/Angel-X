@@ -46,6 +46,14 @@ const parseCsv = (text) => {
 };
 
 const clean = (value) => String(value || "").trim();
+const canonicalBusinessName = (value) => {
+    const name = clean(value);
+    const normalized = name.normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+    return normalized === "highintegritycarboncreditsprojectmanagement" ? "Kirala-02" : name;
+};
 
 const getHeaderIndex = (records) => records.findIndex((record) => {
     const headers = record.map((value) => clean(value).toLowerCase());
@@ -61,7 +69,7 @@ const mapApplication = (cells) => ({
     job_title: clean(cells[3]),
     contact_email: clean(cells[4]),
     phone: clean(cells[5]),
-    business_name: clean(cells[6]),
+    business_name: canonicalBusinessName(cells[6]),
     website_or_social: clean(cells[7]),
     elevator_pitch: clean(cells[8]),
     demo_video_url: clean(cells[9]),
