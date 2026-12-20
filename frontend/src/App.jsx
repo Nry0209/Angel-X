@@ -19,17 +19,19 @@ import { StartupDashboard } from "@/pages/StartupDashboard";
 import { StartupProfile } from "@/pages/StartupProfile";
 import { StartupCohort } from "@/pages/StartupCohort";
 import { StartupEvents } from "@/pages/StartupEvents";
-import { StartupInvestorNetwork } from "@/pages/StartupInvestorNetwork";
 import { StartupInvestments } from "@/pages/StartupInvestments";
+import { InvestmentOpportunities } from "@/pages/InvestmentOpportunities";
 import { StartupDocuments } from "@/pages/StartupDocuments";
+import { StartupPitches } from "@/pages/StartupPitches";
+import { StartupEvaluationStatus } from "@/pages/StartupEvaluationStatus";
 import { StartupInquiries } from "@/pages/StartupInquiries";
 import { StartupNotifications } from "@/pages/StartupNotifications";
 import { StartupSettings } from "@/pages/StartupSettings";
+import { StartupIntroductions } from "@/pages/StartupIntroductions";
 import { InvestorDashboard } from "@/pages/InvestorDashboard";
 import { InvestorProfile } from "@/pages/InvestorProfile";
 import { StartupDirectory } from "@/pages/StartupDirectory";
 import { StartupDetail } from "@/pages/StartupDetail";
-import { InvestorNetworkPage } from "@/pages/InvestorNetworkPage";
 import { InvestorEvents } from "@/pages/InvestorEvents";
 import { InvestmentHistory } from "@/pages/InvestmentHistory";
 import { InvestorDocuments } from "@/pages/InvestorDocuments";
@@ -45,6 +47,9 @@ import { AdminCohorts } from "@/pages/AdminCohorts";
 import { AdminCohortDetail } from "@/pages/AdminCohortDetail";
 import { AdminEvents } from "@/pages/AdminEvents";
 import { AdminConnections } from "@/pages/AdminConnections";
+import { AdminEvaluations } from "@/pages/AdminEvaluations";
+import { AdminPitchSubmissions } from "@/pages/AdminPitchSubmissions";
+import { AdminOpportunities } from "@/pages/AdminOpportunities";
 import { AdminInquiries } from "@/pages/AdminInquiries";
 import { AdminInvestments } from "@/pages/AdminInvestments";
 import { AdminDocuments } from "@/pages/AdminDocuments";
@@ -89,10 +94,13 @@ function App() {
             <Route path="profile" element={<StartupProfile />}/>
             <Route path="cohort" element={<StartupCohort />}/>
             <Route path="events" element={<StartupEvents />}/>
-            <Route path="investors" element={<StartupInvestorNetwork />}/>
             <Route path="investments" element={<StartupInvestments />}/>
+            <Route path="opportunities" element={<InvestmentOpportunities role="STARTUP"/>}/>
             <Route path="documents" element={<StartupDocuments />}/>
+            <Route path="pitches" element={<StartupPitches />}/>
+            <Route path="evaluation" element={<StartupEvaluationStatus />}/>
             <Route path="inquiries" element={<StartupInquiries />}/>
+            <Route path="introductions" element={<StartupIntroductions />}/>
             <Route path="notifications" element={<StartupNotifications />}/>
             <Route path="settings" element={<StartupSettings />}/>
           </Route>
@@ -105,9 +113,9 @@ function App() {
             <Route path="profile" element={<InvestorProfile />}/>
             <Route path="startups" element={<StartupDirectory />}/>
             <Route path="startups/:id" element={<StartupDetail />}/>
-            <Route path="network" element={<InvestorNetworkPage />}/>
             <Route path="events" element={<InvestorEvents />}/>
             <Route path="investments" element={<InvestmentHistory />}/>
+            <Route path="opportunities" element={<InvestmentOpportunities role="INVESTOR"/>}/>
             <Route path="documents" element={<InvestorDocuments />}/>
             <Route path="connections" element={<InvestorConnections />}/>
             <Route path="inquiries" element={<InvestorInquiries />}/>
@@ -127,8 +135,11 @@ function App() {
             <Route path="cohorts/:id" element={<AdminCohortDetail />}/>
             <Route path="events" element={<AdminEvents />}/>
             <Route path="connections" element={<AdminConnections />}/>
+            <Route path="evaluations" element={<AdminEvaluations />}/>
+            <Route path="pitches" element={<AdminPitchSubmissions />}/>
             <Route path="inquiries" element={<AdminInquiries />}/>
             <Route path="investments" element={<AdminInvestments />}/>
+            <Route path="opportunities" element={<AdminOpportunities />}/>
             <Route path="documents" element={<AdminDocuments />}/>
             <Route path="notifications" element={<AdminNotifications />}/>
             <Route path="reports" element={<AdminReports />}/>

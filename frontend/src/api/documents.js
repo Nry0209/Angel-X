@@ -8,3 +8,5 @@ export const uploadDocument = (formData) => api
 })
     .then((r) => r.data);
 export const signDocument = (id) => api.put(`/documents/${id}/sign`).then((r) => r.data);
+export const shareDocument = (id, visible_to) => api.put(`/documents/${id}/share`, { visible_to }).then((r) => r.data);
+export const reviewDocument = (id, payload) => api.put(`/documents/${id}/review`, payload).then((r) => r.data);

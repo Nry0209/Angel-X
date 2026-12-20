@@ -1,5 +1,4 @@
 const express = require ("express");
-const path = require("path");
 const dotenv = require ("dotenv");
 const cors = require("cors");
 const helmet = require ("helmet");
@@ -7,6 +6,7 @@ const rateLimit = require("express-rate-limit");
 
 const connectDB = require("./config/db.js");
 const authRoutes = require("./routes/authRoutes");
+const { serveUpload } = require("./Controllers/documentController");
 
 dotenv.config();
 
@@ -39,7 +39,6 @@ app.use(
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -80,6 +79,8 @@ app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/inquiries", require("./routes/inquiryRoutes"));
 app.use("/api/documents", require("./routes/documentRoutes"));
 app.use("/api/investments", require("./routes/investmentRoutes"));
+app.use("/api/opportunities", require("./routes/opportunityRoutes"));
+app.get("/uploads/:filename", serveUpload);
 
 app.use((req, res) => {
     res.status(404).json({

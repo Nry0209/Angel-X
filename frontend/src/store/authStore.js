@@ -1,11 +1,13 @@
 import { create } from "zustand";
 const STORAGE_KEY = "angelx_auth";
+const normalizeUser = (user) => user ? { ...user, id: user.id || user.user_id } : null;
 const loadInitial = () => {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw)
             return { token: null, user: null };
-        return JSON.parse(raw);
+        const stored = JSON.parse(raw);
+        return { ...stored, user: normalizeUser(stored.user) };
     }
     catch {
         return { token: null, user: null };
@@ -25,8 +27,9 @@ export const useAuthStore = create((set, get) => ({
     user: initial.user,
     isAuthenticated: Boolean(initial.token),
     setAuth: (token, user) => {
-        persist(token, user);
-        set({ token, user, isAuthenticated: true });
+        const normalizedUser = normalizeUser(user);
+        persist(token, normalizedUser);
+        set({ token, user: normalizedUser, isAuthenticated: true });
     },
     updateUser: (partial) => {
         const current = get().user;

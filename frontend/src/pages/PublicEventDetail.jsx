@@ -17,8 +17,7 @@ import { Card } from "@/components/Card";
 import { PageLoader } from "@/components/Spinner";
 import { formatDate, formatLabel } from "@/lib/format";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
-import { sampleEvents } from "@/data/sampleEvents";
-import { getEvent } from "@/api/events";
+import { getPublicEvent } from "@/api/events";
 
 export const PublicEventDetail = () => {
   const { id } = useParams();
@@ -28,23 +27,11 @@ export const PublicEventDetail = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
 
-    // 1. Check if ID matches a sample event
-    const sample = sampleEvents.find((e) => e._id === id);
-    if (sample) {
-      setEvent(sample);
-      setLoading(false);
-      return;
-    }
-
-    // 2. Otherwise fetch from backend API
-    getEvent(id)
+    getPublicEvent(id)
       .then((res) => {
         setEvent(res.data);
       })
-      .catch(() => {
-        // Fallback to first sample event
-        setEvent(sampleEvents[0]);
-      })
+      .catch(() => setEvent(null))
       .finally(() => {
         setLoading(false);
       });
@@ -314,7 +301,16 @@ export const PublicEventDetail = () => {
                     Access closed-door demo days, syndicate meetings, and connect directly with vetted investors.
                   </p>
 
+                  <p className="mt-3 text-xs leading-relaxed text-slate-300">
+                    Event details are public. Registration is limited to approved TRACE Angel X startup and investor members, with access checked against the event audience and cohort.
+                  </p>
+
                   <div className="mt-5 space-y-2.5">
+                    <Link to="/login" className="block">
+                      <Button fullWidth variant="outline" className="border-white/40 text-white hover:bg-white/10 font-semibold">
+                        Member Sign In
+                      </Button>
+                    </Link>
                     <Link to="/signup/startup" className="block">
                       <Button fullWidth className="border-none bg-accent-500 font-semibold text-white shadow-sm hover:bg-accent-600">
                         Apply as a Startup

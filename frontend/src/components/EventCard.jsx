@@ -12,7 +12,7 @@ import { Badge, StatusBadge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { formatDate, formatLabel } from "@/lib/format";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
-import { fileUrl } from "@/lib/api";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { registerForEvent } from "@/api/events";
 import { EventDetailModal } from "@/components/EventDetailModal";
 
@@ -79,13 +79,10 @@ export const EventCard = ({
             onClick={handleOpenDetails}
             className="relative -mx-5 -mt-5 mb-4 h-48 w-[calc(100%+2.5rem)] overflow-hidden rounded-t-xl bg-slate-900 group cursor-pointer"
           >
-            <img
-              src={fileUrl(imageUrl)}
+            <ProtectedImage
+              src={imageUrl}
               alt={event.event_name}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              onError={(e) => {
-                e.currentTarget.parentElement.style.display = "none";
-              }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none" />
             <div className="absolute top-3 right-3 z-10">

@@ -7,9 +7,12 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { validationResult } = require("express-validator");
 const { sendEmail } = require("../services/emailService");
+const { notifyUsers } = require("../services/notificationService");
 
 const DOCUMENT_FIELD_CATEGORY = {
     pitch_deck: "PITCH_DECK",
+    pitch_video: "PITCH_VIDEO",
+    product_demo: "PRODUCT_DEMO",
     business_plan: "BUSINESS_PLAN",
     other_documents: "OTHER",
 };
@@ -63,29 +66,55 @@ const register = async (req, res) => {
             });
         }
 
+        if (role === "INVESTOR") {
+            const linkedin = String(profileData.linkedin_url || "").trim();
+            if (!/^https?:\/\/(www\.)?linkedin\.com\/in\/[A-Za-z0-9_%/-]+\/?$/i.test(linkedin)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "A valid LinkedIn profile URL is required",
+                });
+            }
+            const capacity = Number(profileData.investment_capacity);
+            if (!Number.isFinite(capacity) || capacity < 3000000) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Investor applications must meet the LKR 3,000,000 minimum investment-capacity guideline",
+                });
+            }
+            if (profileData.minimum_deal_amount !== undefined && Number(profileData.minimum_deal_amount) > capacity) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Minimum deal amount cannot exceed available investment capacity",
+                });
+            }
+        }
+
         // Clean numeric and enum fields to avoid Mongoose CastError on empty strings
-        if (profileData.investment_amount !== undefined) {
-            const cleaned = String(profileData.investment_amount).replace(/[^0-9.]/g, "");
-            profileData.investment_amount = cleaned ? Number(cleaned) : undefined;
-            if (profileData.investment_amount === undefined) delete profileData.investment_amount;
+        const numericFields = [
+            "investment_amount",
+            "previous_investment",
+            "investment_range_min",
+            "investment_range_max",
+            "investment_capacity",
+            "minimum_deal_amount",
+            "revenue_ytd",
+            "equity_percentage",
+        ];
+        for (const field of numericFields) {
+            if (profileData[field] === undefined) continue;
+            if (String(profileData[field]).trim() === "") {
+                delete profileData[field];
+                continue;
+            }
+            const value = Number(profileData[field]);
+            if (!Number.isFinite(value) || value < 0 || (field === "equity_percentage" && value > 100)) {
+                return res.status(400).json({ success: false, message: `Invalid value for ${field.replace(/_/g, " ")}` });
+            }
+            profileData[field] = value;
         }
-
-        if (profileData.previous_investment !== undefined) {
-            const cleaned = String(profileData.previous_investment).replace(/[^0-9.]/g, "");
-            profileData.previous_investment = cleaned ? Number(cleaned) : undefined;
-            if (profileData.previous_investment === undefined) delete profileData.previous_investment;
-        }
-
-        if (profileData.investment_range_min !== undefined) {
-            const cleaned = String(profileData.investment_range_min).replace(/[^0-9.]/g, "");
-            profileData.investment_range_min = cleaned ? Number(cleaned) : undefined;
-            if (profileData.investment_range_min === undefined) delete profileData.investment_range_min;
-        }
-
-        if (profileData.investment_range_max !== undefined) {
-            const cleaned = String(profileData.investment_range_max).replace(/[^0-9.]/g, "");
-            profileData.investment_range_max = cleaned ? Number(cleaned) : undefined;
-            if (profileData.investment_range_max === undefined) delete profileData.investment_range_max;
+        if (profileData.investment_range_min !== undefined && profileData.investment_range_max !== undefined &&
+            profileData.investment_range_min > profileData.investment_range_max) {
+            return res.status(400).json({ success: false, message: "Minimum investment range cannot exceed the maximum" });
         }
 
         if (!profileData.startup_stage || profileData.startup_stage === "" || profileData.startup_stage === "undefined") {
@@ -94,6 +123,9 @@ const register = async (req, res) => {
 
         if (profileData.investment_seeking !== undefined) {
             profileData.investment_seeking = profileData.investment_seeking === true || profileData.investment_seeking === "true" || profileData.investment_seeking === "yes";
+        }
+        if (role === "STARTUP" && typeof profileData.co_founders === "string") {
+            profileData.co_founders = profileData.co_founders.split(",").map((name) => name.trim()).filter(Boolean);
         }
 
         const exitingUser = await User.findOne({ email });
@@ -119,6 +151,7 @@ const register = async (req, res) => {
         if (role === "STARTUP") {
             startup = await Startup.create({
                 user: user._id,
+                programme_sources: ["ANGEL_X"],
                 ...profileData,
             });
         }
@@ -169,6 +202,7 @@ const register = async (req, res) => {
         success: true,
         message: "Registration submitted successfully. Your account is awaiting TRACE Approval",
         data: {
+            id: user._id,
             user_id: user._id,
             email: user.email,
             role: user.role,
@@ -193,6 +227,57 @@ const registerStartup = async (req, res) => {
 const registerInvestor = async (req,res) => {
     req.body.role = "INVESTOR";
     return register(req,res);
+};
+
+const getMyApplication = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id).select("account_status role application_message application_reply application_replied_at");
+        if (!user || !["STARTUP", "INVESTOR"].includes(user.role)) {
+            return res.status(404).json({ success: false, message: "Application not found" });
+        }
+        return res.json({
+            success: true,
+            data: {
+                account_status: user.account_status,
+                application_message: user.application_message,
+                application_reply: user.application_reply,
+                application_replied_at: user.application_replied_at,
+            },
+        });
+    } catch (error) {
+        console.error("Failed to retrieve application status:", error);
+        return res.status(500).json({ success: false, message: "Failed to retrieve application status" });
+    }
+};
+
+const replyToApplication = async (req, res) => {
+    try {
+        const message = String(req.body.message || "").trim();
+        if (!message || message.length > 4000) {
+            return res.status(400).json({ success: false, message: "A reply between 1 and 4000 characters is required" });
+        }
+        const user = await User.findById(req.user.id);
+        if (!user || user.account_status !== "PENDING" || !["STARTUP", "INVESTOR"].includes(user.role)) {
+            return res.status(403).json({ success: false, message: "Only pending applications can send a reply" });
+        }
+        if (!user.application_message) {
+            return res.status(409).json({ success: false, message: "TRACE has not requested additional information" });
+        }
+        user.application_reply = message;
+        user.application_replied_at = new Date();
+        await user.save();
+        const admins = await User.find({ role: "TRACE ADMIN", account_status: "APPROVED" }).distinct("_id");
+        await notifyUsers(admins, {
+            title: "Applicant Replied",
+            message: "A pending applicant responded to a request for additional information.",
+            notification_type: "APPLICATION",
+            related_id: user._id,
+        });
+        return res.json({ success: true, message: "Your reply was sent to TRACE", data: { application_reply: user.application_reply } });
+    } catch (error) {
+        console.error("Failed to submit application reply:", error);
+        return res.status(500).json({ success: false, message: "Failed to submit application reply" });
+    }
 };
 
 const login = async (req,res) => {
@@ -238,6 +323,7 @@ const login = async (req,res) => {
         message: "Login Successful",
         token,
         data: {
+            id: user._id,
             user_id: user._id,
             email: user.email,
             role: user.role,
@@ -382,4 +468,6 @@ module.exports = {
     forgotPassword,
     resetPassword,
     changePassword,
+    getMyApplication,
+    replyToApplication,
 };

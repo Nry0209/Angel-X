@@ -7,7 +7,6 @@ import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { getPublicEvents } from "@/api/events";
 import { formatDate } from "@/lib/format";
-import { sampleEvents } from "@/data/sampleEvents";
 
 const steps = [
     { icon: UserCheck, title: "Register", text: "Startups and investors submit their application through TRACE Angel X." },
@@ -17,18 +16,14 @@ const steps = [
 ];
 
 export const Landing = () => {
-    const [events, setEvents] = useState(sampleEvents);
+    const [events, setEvents] = useState(null);
 
     useEffect(() => {
         getPublicEvents()
             .then((res) => {
-              if (res.data && res.data.length > 0) {
-                setEvents(res.data);
-              } else {
-                setEvents(sampleEvents);
-              }
+              setEvents(res.data || []);
             })
-            .catch(() => setEvents(sampleEvents));
+            .catch(() => setEvents([]));
     }, []);
 
     return (
@@ -303,6 +298,24 @@ export const Landing = () => {
                           <p className="mt-2 text-sm leading-relaxed text-slate-600 line-clamp-3">
                             {event.description}
                           </p>
+                        )}
+                        {event.agenda?.length > 0 && (
+                          <div className="mt-4 rounded-lg bg-primary-50/70 p-3">
+                            <p className="text-xs font-bold uppercase tracking-wide text-primary-800">Program</p>
+                            <ul className="mt-2 space-y-1.5">
+                              {event.agenda.slice(0, 3).map((item, index) => (
+                                <li key={`${event._id}-agenda-${index}`} className="flex gap-2 text-xs leading-relaxed text-slate-700">
+                                  {item.time && <span className="shrink-0 font-semibold text-primary-700">{item.time}</span>}
+                                  <span>{item.title}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            {event.agenda.length > 3 && (
+                              <p className="mt-2 text-xs font-medium text-primary-700">
+                                +{event.agenda.length - 3} more program items
+                              </p>
+                            )}
+                          </div>
                         )}
                       </div>
 

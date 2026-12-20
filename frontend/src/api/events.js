@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 export const getPublicEvents = () => api.get("/events/public").then((r) => r.data);
+export const getPublicEvent = (id) => api.get(`/events/public/${id}`).then((r) => r.data);
 export const getEvents = (status) => api.get("/events", { params: status ? { status } : {} }).then((r) => r.data);
 export const getMyEvents = () => api.get("/events/mine").then((r) => r.data);
 export const getEvent = (id) => api.get(`/events/${id}`).then((r) => r.data);

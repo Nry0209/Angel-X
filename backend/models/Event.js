@@ -28,16 +28,28 @@ const eventSchema = new mongoose.Schema(
         },
 
         description: String,
+        full_description: String,
+        highlights: [String],
+        agenda: [{
+            _id: false,
+            time: String,
+            title: { type: String, required: true },
+        }],
         event_date: Date,
         start_time: String,
         end_time: String,
         venue: String,
+        address: String,
         meeting_link: String,
         speaker:String,
         target_audience: [{
             type: String,
             enum: ["STARTUP", "INVESTOR", "TRACE ADMIN"],
         }],
+        public_listing: {
+            type: Boolean,
+            default: false,
+        },
         image_url: String,
         photos: [String],
         materials: [{

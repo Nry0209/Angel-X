@@ -1,125 +1,104 @@
 const mongoose = require("mongoose");
 const Investor = require("../models/Investor");
 
-const PRIVATE_FIELDS = ["official_email", "phone"];
-
-const stripPrivateFields = (investor) => {
-    const obj = investor.toObject ? investor.toObject() : investor;
-    PRIVATE_FIELDS.forEach((field) => delete obj[field]);
-    return obj;
-};
-
 const getInvestors = async (req, res) => {
     try {
         const investors = await Investor.find()
             .populate("user", "email account_status role")
             .populate("cohort", "cohort_name year")
             .sort({ createdAt: -1 });
-
         return res.json({ success: true, data: investors });
     } catch (error) {
         console.error("Failed to retrieve investors:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Failed to retrieve investors",
-        });
+        return res.status(500).json({ success: false, message: "Failed to retrieve investors" });
     }
 };
 
-const getInvestorDirectory = async (req, res) => {
-    try {
-        const { sector, investment_stage, cohort, search } = req.query;
-
-        const filter = {};
-
-        if (sector) filter.preferred_sectors = sector;
-        if (investment_stage) filter.investment_stages = investment_stage;
-        if (cohort) filter.cohort = cohort;
-        if (search) filter.full_name = { $regex: search, $options: "i" };
-
-        const investors = await Investor.find(filter)
-            .populate({
-                path: "user",
-                match: { account_status: "APPROVED" },
-                select: "email account_status role",
-            })
-            .populate("cohort", "cohort_name year")
-            .sort({ createdAt: -1 });
-
-        const approvedOnly = investors.filter((i) => i.user);
-        const data = approvedOnly.map(stripPrivateFields);
-
-        return res.json({ success: true, data });
-    } catch (error) {
-        console.error("Failed to retrieve investor directory:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Failed to retrieve investor directory",
-        });
-    }
-};
+const getInvestorDirectory = async (req, res) => getInvestors(req, res);
 
 const getInvestorById = async (req, res) => {
     try {
-        const { id } = req.params;
-
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ success: false, message: "Invalid investor ID" });
         }
-
-        const investor = await Investor.findById(id)
+        const investor = await Investor.findById(req.params.id)
             .populate("user", "email account_status role")
             .populate("cohort", "cohort_name year");
+        if (!investor) return res.status(404).json({ success: false, message: "Investor not found" });
 
-        if (!investor) {
+        const isOwner = String(investor.user?._id) === String(req.user.id);
+        const isAdmin = req.user.role === "TRACE ADMIN";
+        if (!isOwner && !isAdmin) {
             return res.status(404).json({ success: false, message: "Investor not found" });
         }
-
-        const isOwner = String(investor.user._id) === String(req.user.id);
-        const isAdmin = req.user.role === "TRACE ADMIN";
-
-        const data = isOwner || isAdmin ? investor.toObject() : stripPrivateFields(investor);
-
-        return res.json({ success: true, data });
+        return res.json({ success: true, data: investor });
     } catch (error) {
         console.error("Failed to retrieve investor:", error);
-
         return res.status(500).json({ success: false, message: "Failed to retrieve investor" });
     }
 };
 
 const updateInvestorAdmin = async (req, res) => {
     try {
-        const { id } = req.params;
-
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ success: false, message: "Invalid investor ID" });
         }
-
-        const investor = await Investor.findByIdAndUpdate(id, req.body, {
+        const allowed = [
+            "full_name", "organization", "designation", "official_email", "phone", "linkedin_url",
+            "location", "bio", "investment_experience", "preferred_sectors", "investment_stages",
+            "investment_range_min", "investment_range_max", "investment_capacity", "minimum_deal_amount",
+            "geographic_interests", "areas_of_expertise", "strategic_contributions", "visibility",
+        ];
+        const updates = Object.fromEntries(Object.entries(req.body).filter(([field]) => allowed.includes(field)));
+        if (updates.linkedin_url !== undefined &&
+            !/^https?:\/\/(www\.)?linkedin\.com\/in\/[A-Za-z0-9_%/-]+\/?$/i.test(String(updates.linkedin_url).trim())) {
+            return res.status(400).json({ success: false, message: "A valid LinkedIn profile URL is required" });
+        }
+        if (updates.investment_capacity !== undefined &&
+            (!Number.isFinite(Number(updates.investment_capacity)) || Number(updates.investment_capacity) < 3000000)) {
+            return res.status(400).json({ success: false, message: "Investment capacity must meet the LKR 3,000,000 programme guideline" });
+        }
+        for (const field of ["investment_range_min", "investment_range_max", "minimum_deal_amount"]) {
+            if (updates[field] !== undefined &&
+                (!Number.isFinite(Number(updates[field])) || Number(updates[field]) < 0)) {
+                return res.status(400).json({ success: false, message: `Invalid value for ${field.replace(/_/g, " ")}` });
+            }
+        }
+        if (updates.investment_range_min !== undefined && updates.investment_range_max !== undefined &&
+            Number(updates.investment_range_min) > Number(updates.investment_range_max)) {
+            return res.status(400).json({ success: false, message: "Minimum investment range cannot exceed the maximum" });
+        }
+        if (updates.minimum_deal_amount !== undefined && updates.investment_capacity !== undefined &&
+            Number(updates.minimum_deal_amount) > Number(updates.investment_capacity)) {
+            return res.status(400).json({ success: false, message: "Minimum deal amount cannot exceed available investment capacity" });
+        }
+        const currentInvestor = await Investor.findById(req.params.id);
+        if (!currentInvestor) return res.status(404).json({ success: false, message: "Investor not found" });
+        const effectiveCapacity = updates.investment_capacity === undefined
+            ? Number(currentInvestor.investment_capacity)
+            : Number(updates.investment_capacity);
+        const effectiveMinimumDeal = updates.minimum_deal_amount === undefined
+            ? Number(currentInvestor.minimum_deal_amount || 0)
+            : Number(updates.minimum_deal_amount);
+        const effectiveLinkedIn = updates.linkedin_url === undefined ? currentInvestor.linkedin_url : updates.linkedin_url;
+        if (!/^https?:\/\/(www\.)?linkedin\.com\/in\/[A-Za-z0-9_%/-]+\/?$/i.test(String(effectiveLinkedIn || "").trim())) {
+            return res.status(400).json({ success: false, message: "A valid LinkedIn profile URL is required" });
+        }
+        if (!Number.isFinite(effectiveCapacity) || effectiveCapacity < 3000000) {
+            return res.status(400).json({ success: false, message: "Investment capacity must meet the LKR 3,000,000 programme guideline" });
+        }
+        if (effectiveMinimumDeal > effectiveCapacity) {
+            return res.status(400).json({ success: false, message: "Minimum deal amount cannot exceed available investment capacity" });
+        }
+        const investor = await Investor.findByIdAndUpdate(req.params.id, updates, {
             new: true,
             runValidators: true,
         });
-
-        if (!investor) {
-            return res.status(404).json({ success: false, message: "Investor not found" });
-        }
-
+        if (!investor) return res.status(404).json({ success: false, message: "Investor not found" });
         return res.json({ success: true, message: "Investor updated successfully", data: investor });
     } catch (error) {
-        return res.status(400).json({
-            success: false,
-            message: "Investor update failed",
-            error: error.message,
-        });
+        return res.status(400).json({ success: false, message: "Investor update failed", error: error.message });
     }
 };
 
-module.exports = {
-    getInvestors,
-    getInvestorDirectory,
-    getInvestorById,
-    updateInvestorAdmin,
-};
+module.exports = { getInvestors, getInvestorDirectory, getInvestorById, updateInvestorAdmin };

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Cohort = require("../models/Cohort");
 const Startup = require("../models/Startup");
 const Investor = require("../models/Investor");
+const User = require("../models/User");
 
 const getMyCohorts = async (req, res) => {
     try {
@@ -31,39 +32,66 @@ const getMyCohortById = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid cohort ID" });
         }
 
-        const cohort = await Cohort.findById(id)
-            .populate({
-                path: "startups",
-                populate: { path: "user", select: "account_status" },
-            })
-            .populate({
-                path: "investors",
-                populate: { path: "user", select: "account_status" },
-            });
+        const cohort = await Cohort.findById(id);
 
         if (!cohort) {
             return res.status(404).json({ success: false, message: "Cohort not found" });
         }
 
         if (req.user.role === "TRACE ADMIN") {
-            return res.json({ success: true, data: cohort });
+            const adminCohort = await cohort.populate(["startups", "investors"]);
+            return res.json({ success: true, data: adminCohort });
         }
 
         let isMember = false;
+        let currentProfileId;
 
         if (req.user.role === "STARTUP") {
             const startup = await Startup.findOne({ user: req.user.id });
-            isMember = startup && cohort.startups.some((s) => String(s._id) === String(startup._id));
+            currentProfileId = startup?._id;
+            isMember = startup && cohort.startups.some((profileId) => String(profileId) === String(startup._id));
         } else if (req.user.role === "INVESTOR") {
             const investor = await Investor.findOne({ user: req.user.id });
-            isMember = investor && cohort.investors.some((i) => String(i._id) === String(investor._id));
+            currentProfileId = investor?._id;
+            isMember = investor && cohort.investors.some((profileId) => String(profileId) === String(investor._id));
         }
 
         if (!isMember) {
             return res.status(403).json({ success: false, message: "You do not have access to this cohort" });
         }
 
-        return res.json({ success: true, data: cohort });
+        const approvedStartupUsers = await User.find({
+            role: "STARTUP",
+            account_status: "APPROVED",
+        }).distinct("_id");
+        const [startups, investorCount] = await Promise.all([
+            Startup.find({
+                _id: { $in: cohort.startups },
+                user: { $in: approvedStartupUsers },
+                ...(req.user.role === "INVESTOR" ? {
+                    investor_visibility_consent: true,
+                    investor_directory_visibility: { $in: ["ANGEL_X_CURATED", "BOTH"] },
+                    evaluation_status: "PITCHING_SELECTED",
+                    startup_name: { $exists: true, $ne: "" },
+                    industry: { $exists: true, $ne: "" },
+                    description: { $exists: true, $ne: "" },
+                    product_service: { $exists: true, $ne: "" },
+                    startup_stage: { $exists: true },
+                    readiness_category: { $in: ["OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"] },
+                } : {}),
+            }).select("startup_name industry"),
+            Investor.countDocuments({ _id: { $in: cohort.investors } }),
+        ]);
+        return res.json({
+            success: true,
+            data: {
+                ...cohort.toObject(),
+                startups,
+                investors: [],
+                investor_count: investorCount,
+                member_profile_id: currentProfileId,
+            },
+        });
     } catch (error) {
         return res.status(500).json({ success: false, message: "Failed to retrieve cohort" });
     }

@@ -10,7 +10,7 @@ const documentSchema = new mongoose.Schema(
 
         category: {
             type: String,
-            enum: ["NDA", "MOU", "PITCH_DECK", "BUSINESS_PLAN", "OTHER"],
+            enum: ["NDA", "MOU", "PITCH_DECK", "PITCH_VIDEO", "PRODUCT_DEMO", "BUSINESS_PLAN", "OTHER"],
             required: true,
         },
 
@@ -45,9 +45,26 @@ const documentSchema = new mongoose.Schema(
 
         status: {
             type: String,
-            enum: ["PENDING_SIGNATURE", "SIGNED", "ACTIVE"],
+            enum: [
+                "PENDING_SIGNATURE",
+                "SIGNED",
+                "ACTIVE",
+                "SUBMITTED",
+                "UNDER_REVIEW",
+                "VERIFIED",
+                "REJECTED",
+                "RESUBMISSION_REQUIRED",
+            ],
             default: "ACTIVE",
         },
+
+        reviewed_by: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+        },
+        reviewed_at: Date,
+        review_notes: String,
+        required_for_program: String,
 
         signed_by: [{
             type: mongoose.Schema.Types.ObjectId,

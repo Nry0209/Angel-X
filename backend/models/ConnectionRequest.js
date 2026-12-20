@@ -19,12 +19,39 @@ reason: {
     required: true,
 },
 
+source: {
+    type: String,
+    enum: ["ANGEL_X", "TRACE_NETWORK"],
+    default: "ANGEL_X",
+},
+
 status: {
     type: String,
-    enum: ["PENDING", "ACCEPTED", "REJECTED"],
+    enum: [
+        "PENDING",
+        "INTEREST_EXPRESSED",
+        "UNDER_REVIEW",
+        "STARTUP_CONSENT_PENDING",
+        "INVESTOR_CONSENT_PENDING",
+        "ACCEPTED",
+        "INTRODUCTION_COMPLETED",
+        "CLOSED",
+        "REJECTED",
+    ],
     default: "PENDING",
 },
 
+investor_consent: {
+    type: Boolean,
+    default: false,
+},
+startup_consent: {
+    type: Boolean,
+    default: false,
+},
+investor_consented_at: Date,
+startup_consented_at: Date,
+admin_notes: String,
 reviewed_by: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
@@ -36,5 +63,8 @@ reviewed_at: Date,
         timestamps: true,
     }
 );
+
+connectionRequestSchema.index({ requester: 1, target: 1, status: 1 });
+connectionRequestSchema.index({ source: 1, status: 1, createdAt: -1 });
 
 module.exports = mongoose.model("ConnectionRequest", connectionRequestSchema);

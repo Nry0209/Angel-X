@@ -31,8 +31,9 @@ export const AdminReports = () => {
         <StatCard label="Active Cohorts" value={stats.activeCohorts}/>
         <StatCard label="Total Events" value={stats.totalEvents}/>
         <StatCard label="Investment Discussions" value={stats.investmentDiscussions}/>
-        <StatCard label="Completed Investments" value={stats.completedInvestments}/>
-        <StatCard label="Total Investment Amount" value={formatCurrency(stats.totalInvestmentAmount)}/>
+        <StatCard label="Active / Completed Investments" value={stats.completedInvestments}/>
+        <StatCard label="Amount Actually Invested (LKR)" value={formatCurrency(stats.totalInvestmentAmountLKR, "LKR")}/>
+        <StatCard label="Amount Actually Invested (USD)" value={formatCurrency(stats.totalInvestmentAmountUSD, "USD")}/>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

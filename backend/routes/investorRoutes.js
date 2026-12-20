@@ -18,7 +18,7 @@ const router = express.Router();
 router.use(authenticate, requireApproved);
 
 router.get("/", authorizeRole("TRACE ADMIN"), getInvestors);
-router.get("/directory", authorizeRole("STARTUP", "TRACE ADMIN"), getInvestorDirectory);
+router.get("/directory", authorizeRole("TRACE ADMIN"), getInvestorDirectory);
 router.get("/:id", getInvestorById);
 router.put("/:id", authorizeRole("TRACE ADMIN"), updateInvestorAdmin);
 

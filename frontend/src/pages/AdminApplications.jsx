@@ -9,9 +9,11 @@ import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { Modal } from "@/components/Modal";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Textarea } from "@/components/Textarea";
+import { Button } from "@/components/Button";
 import { formatDate } from "@/lib/format";
 import { getErrorMessage } from "@/lib/api";
-import { approveApplication, getPendingApplications, rejectApplication } from "@/api/admin";
+import { approveApplication, getPendingApplications, rejectApplication, requestApplicationInformation } from "@/api/admin";
 import { getAllStartups } from "@/api/startups";
 import { getAllInvestors } from "@/api/investors";
 export const AdminApplications = () => {
@@ -22,6 +24,8 @@ export const AdminApplications = () => {
     const [loading, setLoading] = useState(true);
     const [viewUser, setViewUser] = useState(null);
     const [confirmAction, setConfirmAction] = useState(null);
+    const [requestTarget, setRequestTarget] = useState(null);
+    const [requestMessage, setRequestMessage] = useState("");
     const [processing, setProcessing] = useState(false);
     const load = () => {
         setLoading(true);
@@ -66,6 +70,24 @@ export const AdminApplications = () => {
             setProcessing(false);
         }
     };
+    const handleRequestInformation = async () => {
+        if (!requestTarget || !requestMessage.trim()) {
+            toast.error("Enter the information needed from the applicant");
+            return;
+        }
+        setProcessing(true);
+        try {
+            await requestApplicationInformation(requestTarget._id, requestMessage);
+            toast.success("Additional information requested");
+            setRequestTarget(null);
+            setRequestMessage("");
+            load();
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Failed to request information"));
+        } finally {
+            setProcessing(false);
+        }
+    };
     const viewDetail = viewUser ? detailFor(viewUser) : null;
     return (<div>
       <PageHeader title="Applications" subtitle="Review and approve startup and investor registrations."/>
@@ -104,6 +126,7 @@ export const AdminApplications = () => {
                         <button onClick={() => setViewUser(user)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">
                           <Eye className="size-3.5"/> View
                         </button>
+                        <button onClick={() => { setRequestTarget(user); setRequestMessage(""); }} className="rounded-lg px-2 py-1 text-xs font-medium text-warning-700 hover:bg-warning-50">Request info</button>
                         <button onClick={() => setConfirmAction({ user, action: "approve" })} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50">
                           <Check className="size-3.5"/> Approve
                         </button>
@@ -128,14 +151,29 @@ export const AdminApplications = () => {
                 <Row label="Description" value={viewDetail.description}/>
                 <Row label="Problem" value={viewDetail.problem}/>
                 <Row label="Solution" value={viewDetail.solution}/>
+                <Row label="Product / Service" value={viewDetail.product_service}/>
+                <Row label="Readiness Category" value={viewDetail.readiness_category?.replace(/_/g, " ")}/>
+                <Row label="Investor Directory Consent" value={viewDetail.investor_visibility_consent ? "Given" : "Not given"}/>
               </>) : (<>
                 <Row label="Full Name" value={viewDetail.full_name}/>
                 <Row label="Organization" value={viewDetail.organization}/>
                 <Row label="Designation" value={viewDetail.designation}/>
                 <Row label="Bio" value={viewDetail.bio}/>
                 <Row label="Preferred Sectors" value={viewDetail.preferred_sectors?.join(", ")}/>
+                <Row label="LinkedIn" value={viewDetail.linkedin_url}/>
+                <Row label="Investment Capacity" value={viewDetail.investment_capacity ? `LKR ${Number(viewDetail.investment_capacity).toLocaleString("en-LK")}` : undefined}/>
+                <Row label="Minimum Deal Amount" value={viewDetail.minimum_deal_amount ? `LKR ${Number(viewDetail.minimum_deal_amount).toLocaleString("en-LK")}` : undefined}/>
               </>)}
+            <Row label="TRACE Request" value={viewUser.application_message}/>
+            <Row label="Applicant Reply" value={viewUser.application_reply}/>
           </div>)}
+      </Modal>
+
+      <Modal open={Boolean(requestTarget)} onClose={() => setRequestTarget(null)} title="Request Additional Information" footer={<>
+        <Button variant="secondary" onClick={() => setRequestTarget(null)}>Cancel</Button>
+        <Button onClick={handleRequestInformation} loading={processing}>Send Request</Button>
+      </>}>
+        <Textarea label="What information is needed?" value={requestMessage} onChange={(event) => setRequestMessage(event.target.value)} />
       </Modal>
 
       <ConfirmDialog open={Boolean(confirmAction)} onClose={() => setConfirmAction(null)} onConfirm={handleConfirm} loading={processing} danger={confirmAction?.action === "reject"} title={confirmAction?.action === "approve" ? "Approve Application" : "Reject Application"} description={`Are you sure you want to ${confirmAction?.action} this application? The applicant will be notified by email.`} confirmLabel={confirmAction?.action === "approve" ? "Approve" : "Reject"}/>

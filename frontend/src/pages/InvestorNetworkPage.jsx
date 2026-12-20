@@ -28,7 +28,7 @@ export const InvestorNetworkPage = () => {
       </div>
 
       {loading ? (<PageLoader />) : filtered.length === 0 ? (<EmptyState icon={<Users className="size-6"/>} title="No investors found"/>) : (<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((inv) => (<InvestorCard key={inv._id} investor={inv}/>))}
+          {filtered.map((inv) => (<InvestorCard key={inv._id} investor={inv} viewPath={`/investor/network/${inv._id}`}/>))}
         </div>)}
     </div>);
 };

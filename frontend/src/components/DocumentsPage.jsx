@@ -12,9 +12,11 @@ import { Modal } from "@/components/Modal";
 import { Input } from "@/components/Input";
 import { Select } from "@/components/Select";
 import { FileUpload } from "@/components/FileUpload";
+import { Checkbox } from "@/components/Checkbox";
 import { getMyDocuments, signDocument, uploadDocument } from "@/api/documents";
+import { getMyConnections } from "@/api/connections";
 import { fileUrl, getErrorMessage } from "@/lib/api";
-import { downloadFile } from "@/lib/download";
+import { downloadFile, openFile } from "@/lib/download";
 import { formatDate } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
 const categories = [
@@ -28,6 +30,8 @@ const categories = [
 export const DocumentsPage = () => {
     const userId = useAuthStore((s) => s.user?.id);
     const [documents, setDocuments] = useState([]);
+    const [approvedIntroductions, setApprovedIntroductions] = useState([]);
+    const [recipients, setRecipients] = useState([]);
     const [loading, setLoading] = useState(true);
     const [tab, setTab] = useState("ALL");
     const [uploadOpen, setUploadOpen] = useState(false);
@@ -36,6 +40,20 @@ export const DocumentsPage = () => {
     const [file, setFile] = useState(null);
     const [saving, setSaving] = useState(false);
     const [signingId, setSigningId] = useState(null);
+    const handleOpen = async (doc) => {
+        try {
+            await openFile(fileUrl(doc.file_url));
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Unable to open document"));
+        }
+    };
+    const handleDownload = async (doc) => {
+        try {
+            await downloadFile(fileUrl(doc.file_url), doc.file_name);
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Unable to download document"));
+        }
+    };
     const load = () => {
         setLoading(true);
         getMyDocuments()
@@ -44,6 +62,9 @@ export const DocumentsPage = () => {
     };
     useEffect(() => {
         load();
+        getMyConnections()
+            .then((res) => setApprovedIntroductions((res.data || []).filter((connection) => connection.status === "ACCEPTED")))
+            .catch((error) => toast.error(getErrorMessage(error, "Failed to load approved introductions")));
     }, []);
     const filtered = tab === "ALL" ? documents : documents.filter((d) => d.category === tab);
     const handleUpload = async () => {
@@ -57,11 +78,13 @@ export const DocumentsPage = () => {
             formData.append("file", file);
             formData.append("title", title || file.name);
             formData.append("category", category);
+            if (recipients.length) formData.append("visible_to", recipients.join(","));
             await uploadDocument(formData);
             toast.success("Document uploaded");
             setUploadOpen(false);
             setTitle("");
             setFile(null);
+            setRecipients([]);
             load();
         }
         catch (err) {
@@ -113,13 +136,13 @@ export const DocumentsPage = () => {
                     </Td>
                     <Td>
                       <div className="flex gap-2">
-                        <button onClick={() => window.open(fileUrl(doc.file_url), "_blank")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50">
+                        <button onClick={() => handleOpen(doc)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50">
                           <Eye className="size-3.5"/> View
                         </button>
-                        <button onClick={() => downloadFile(fileUrl(doc.file_url), doc.file_name)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">
+                        <button onClick={() => handleDownload(doc)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">
                           <Download className="size-3.5"/> Download
                         </button>
-                        {(doc.category === "NDA" || doc.category === "MOU") && !alreadySigned && (<button onClick={() => handleSign(doc._id)} disabled={signingId === doc._id} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50 disabled:opacity-50">
+                        {(doc.category === "NDA" || doc.category === "MOU") && doc.status === "VERIFIED" && !alreadySigned && (<button onClick={() => handleSign(doc._id)} disabled={signingId === doc._id} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50 disabled:opacity-50">
                             <FilePenLine className="size-3.5"/> Sign
                           </button>)}
                       </div>
@@ -141,6 +164,23 @@ export const DocumentsPage = () => {
         <div className="space-y-4">
           <Input label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Signed NDA - TRACE"/>
           <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)} options={categories.filter((c) => c.value !== "ALL")}/>
+          {approvedIntroductions.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-slate-700">Share with an approved introduction (optional)</p>
+              {approvedIntroductions.map((connection) => {
+                const other = String(connection.requester?._id) === String(userId) ? connection.target : connection.requester;
+                if (!other?._id) return null;
+                return <Checkbox
+                  key={connection._id}
+                  label={`${other.role === "INVESTOR" ? "Investor" : "Startup"} (${other.email || "approved participant"})`}
+                  checked={recipients.includes(other._id)}
+                  onChange={(e) => setRecipients((current) => e.target.checked
+                    ? [...new Set([...current, other._id])]
+                    : current.filter((id) => id !== other._id))}
+                />;
+              })}
+            </div>
+          )}
           <FileUpload label="File" value={file} onChange={setFile}/>
         </div>
       </Modal>

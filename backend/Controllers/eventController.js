@@ -3,12 +3,79 @@ const Event = require("../models/Event");
 const EventParticipant = require("../models/EventsParticipant");
 const Startup = require("../models/Startup");
 const Investor = require("../models/Investor");
+const User = require("../models/User");
 const { notifyUsers, logAdminActivity } = require("../services/notificationService");
 const { sendEmail } = require("../services/emailService");
+
+const getUserCohort = async (user) => {
+    if (user.role === "STARTUP") return (await Startup.findOne({ user: user.id }).select("cohort"))?.cohort;
+    if (user.role === "INVESTOR") return (await Investor.findOne({ user: user.id }).select("cohort"))?.cohort;
+    return null;
+};
+
+const parsePublicListing = (value) => {
+    if (value === undefined) return { value: undefined };
+    if (value === true || value === "true") return { value: true };
+    if (value === false || value === "false") return { value: false };
+    return { error: "Public listing must be true or false" };
+};
+
+const parseArrayField = (value, fieldName) => {
+    if (value === undefined) return { value: undefined };
+    let parsed = value;
+    if (typeof parsed === "string") {
+        try {
+            parsed = JSON.parse(parsed);
+        } catch {
+            return { error: `${fieldName} must be a JSON array` };
+        }
+    }
+    if (!Array.isArray(parsed)) return { error: `${fieldName} must be an array` };
+    return { value: parsed };
+};
+
+const parseAgenda = (value) => {
+    const parsed = parseArrayField(value, "Agenda");
+    if (parsed.error || parsed.value === undefined) return parsed;
+    if (parsed.value.length > 100) return { error: "Agenda cannot contain more than 100 items" };
+    const agenda = [];
+    for (const item of parsed.value) {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+            return { error: "Each agenda item must include a title and optional time" };
+        }
+        const time = String(item.time || "").trim();
+        const title = String(item.title || "").trim();
+        if (!title || title.length > 500 || time.length > 50) {
+            return { error: "Agenda items need a title of 1–500 characters and a time of at most 50 characters" };
+        }
+        agenda.push({ time, title });
+    }
+    return { value: agenda };
+};
+
+const parseHighlights = (value) => {
+    const parsed = parseArrayField(value, "Highlights");
+    if (parsed.error || parsed.value === undefined) return parsed;
+    if (parsed.value.length > 30) return { error: "Highlights cannot contain more than 30 items" };
+    const highlights = parsed.value.map((highlight) => String(highlight || "").trim()).filter(Boolean);
+    if (highlights.some((highlight) => highlight.length > 500)) {
+        return { error: "Each event highlight must be at most 500 characters" };
+    }
+    return { value: highlights };
+};
 
 const createEvent = async (req, res) => {
     try {
         let { target_audience, cohort, photos, image_url, event_date, ...rest } = req.body;
+        const publicListing = parsePublicListing(rest.public_listing);
+        if (publicListing.error) return res.status(400).json({ success: false, message: publicListing.error });
+        if (publicListing.value !== undefined) rest.public_listing = publicListing.value;
+        const agenda = parseAgenda(rest.agenda);
+        if (agenda.error) return res.status(400).json({ success: false, message: agenda.error });
+        if (agenda.value !== undefined) rest.agenda = agenda.value;
+        const highlights = parseHighlights(rest.highlights);
+        if (highlights.error) return res.status(400).json({ success: false, message: highlights.error });
+        if (highlights.value !== undefined) rest.highlights = highlights.value;
 
         if (typeof target_audience === "string") {
             try {
@@ -57,7 +124,7 @@ const createEvent = async (req, res) => {
                 : undefined;
 
         // Clean empty strings on optional string fields
-        ["start_time", "end_time", "venue", "meeting_link", "speaker", "description"].forEach((f) => {
+        ["start_time", "end_time", "venue", "address", "meeting_link", "speaker", "description", "full_description"].forEach((f) => {
             if (rest[f] === "" || rest[f] === "null" || rest[f] === "undefined") {
                 delete rest[f];
             }
@@ -97,6 +164,15 @@ const updateEvent = async (req, res) => {
         }
 
         const updates = { ...req.body };
+        const publicListing = parsePublicListing(updates.public_listing);
+        if (publicListing.error) return res.status(400).json({ success: false, message: publicListing.error });
+        if (publicListing.value !== undefined) updates.public_listing = publicListing.value;
+        const agenda = parseAgenda(updates.agenda);
+        if (agenda.error) return res.status(400).json({ success: false, message: agenda.error });
+        if (agenda.value !== undefined) updates.agenda = agenda.value;
+        const highlights = parseHighlights(updates.highlights);
+        if (highlights.error) return res.status(400).json({ success: false, message: highlights.error });
+        if (highlights.value !== undefined) updates.highlights = highlights.value;
 
         if (typeof updates.target_audience === "string") {
             try {
@@ -188,14 +264,29 @@ const completeEvent = (req, res) => setEventStatus(req, res, "COMPLETED");
 
 const getPublicEvents = async (req, res) => {
     try {
-        const events = await Event.find({ status: "UPCOMING" })
-            .select("event_name event_type description event_date start_time end_time venue status")
+        const events = await Event.find({ status: "UPCOMING", public_listing: true })
+            .select("event_name event_type description full_description highlights agenda event_date start_time end_time venue address speaker status image_url public_listing")
             .sort({ event_date: 1 })
             .limit(6);
 
         return res.json({ success: true, data: events });
     } catch (error) {
         return res.status(500).json({ success: false, message: "Failed to retrieve events" });
+    }
+};
+
+const getPublicEventById = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid event ID" });
+        }
+        const event = await Event.findOne({ _id: req.params.id, status: "UPCOMING", public_listing: true })
+            .select("event_name event_type description full_description highlights agenda event_date start_time end_time venue address speaker image_url photos status");
+        if (!event) return res.status(404).json({ success: false, message: "Event not found" });
+        return res.json({ success: true, data: event });
+    } catch (error) {
+        console.error("Failed to retrieve public event:", error);
+        return res.status(500).json({ success: false, message: "Failed to retrieve event" });
     }
 };
 
@@ -208,6 +299,10 @@ const getEvents = async (req, res) => {
 
         if (req.user.role !== "TRACE ADMIN") {
             filter.target_audience = req.user.role;
+            const cohortId = await getUserCohort(req.user);
+            filter.$or = cohortId
+                ? [{ cohort: null }, { cohort: cohortId }]
+                : [{ cohort: null }];
         }
 
         const events = await Event.find(filter)
@@ -246,21 +341,28 @@ const getEvent = async (req, res) => {
         if (!event) {
             return res.status(404).json({ success: false, message: "Event not found" });
         }
-
-        const participants = await EventParticipant.find({ event: id })
-            .populate("user", "email role")
-            .sort({ registered_at: -1 });
-
-        let userParticipation = null;
-        if (req.user && req.user.id) {
-            userParticipation = participants.find((p) => String(p.user?._id || p.user) === String(req.user.id));
+        if (req.user.role !== "TRACE ADMIN" && !event.target_audience.includes(req.user.role)) {
+            return res.status(404).json({ success: false, message: "Event not found" });
         }
+        if (req.user.role !== "TRACE ADMIN" && event.cohort &&
+            String(await getUserCohort(req.user)) !== String(event.cohort._id || event.cohort)) {
+            return res.status(404).json({ success: false, message: "Event not found" });
+        }
+
+        const [participants, participantCount, userParticipation] = await Promise.all([
+            req.user.role === "TRACE ADMIN"
+                ? EventParticipant.find({ event: id }).populate("user", "email role").sort({ registered_at: -1 })
+                : Promise.resolve([]),
+            EventParticipant.countDocuments({ event: id }),
+            EventParticipant.findOne({ event: id, user: req.user.id }).select("attendece_status"),
+        ]);
 
         return res.json({
             success: true,
             data: {
                 ...event.toObject(),
                 participants,
+                participant_count: participantCount,
                 attendece_status: userParticipation ? userParticipation.attendece_status : undefined,
             },
         });
@@ -274,7 +376,15 @@ const getMyEvents = async (req, res) => {
         const participations = await EventParticipant.find({ user: req.user.id }).select("event attendece_status");
         const eventIds = participations.map((p) => p.event);
 
-        const events = await Event.find({ _id: { $in: eventIds } })
+        const eventFilter = { _id: { $in: eventIds } };
+        if (req.user.role !== "TRACE ADMIN") {
+            eventFilter.target_audience = req.user.role;
+            const cohortId = await getUserCohort(req.user);
+            eventFilter.$or = cohortId
+                ? [{ cohort: null }, { cohort: cohortId }]
+                : [{ cohort: null }];
+        }
+        const events = await Event.find(eventFilter)
             .populate("cohort", "cohort_name year")
             .sort({ event_date: 1 });
 
@@ -301,6 +411,15 @@ const registerForEvent = async (req, res) => {
 
         if (!event) {
             return res.status(404).json({ success: false, message: "Event not found" });
+        }
+        if (!event.target_audience.includes(req.user.role)) {
+            return res.status(403).json({ success: false, message: "This event is not available to your account type" });
+        }
+        if (event.cohort && String(await getUserCohort(req.user)) !== String(event.cohort)) {
+            return res.status(403).json({ success: false, message: "This event is not available to your cohort" });
+        }
+        if (["CANCELLED", "COMPLETED"].includes(event.status)) {
+            return res.status(409).json({ success: false, message: "Registration is closed for this event" });
         }
 
         let participant = await EventParticipant.findOne({ event: id, user: req.user.id });
@@ -370,15 +489,24 @@ const notifyParticipants = async (req, res) => {
         let userIds = [];
 
         if (event.target_audience && event.target_audience.length > 0) {
+            const cohortFilter = event.cohort ? { cohort: event.cohort } : {};
             const [startups, investors] = await Promise.all([
-                event.target_audience.includes("STARTUP") ? Startup.find().select("user") : [],
-                event.target_audience.includes("INVESTOR") ? Investor.find().select("user") : [],
+                event.target_audience.includes("STARTUP") ? Startup.find(cohortFilter).select("user") : [],
+                event.target_audience.includes("INVESTOR") ? Investor.find(cohortFilter).select("user") : [],
             ]);
             userIds = [...startups.map((s) => s.user), ...investors.map((i) => i.user)];
         } else {
             const participants = await EventParticipant.find({ event: id }).select("user");
             userIds = participants.map((p) => p.user);
         }
+        if (event.target_audience.includes("TRACE ADMIN")) {
+            const admins = await User.find({ role: "TRACE ADMIN", account_status: "APPROVED" }).distinct("_id");
+            userIds = [...userIds, ...admins];
+        }
+        userIds = await User.find({
+            _id: { $in: userIds },
+            account_status: "APPROVED",
+        }).distinct("_id");
 
         if (userIds.length === 0) {
             return res.status(404).json({ success: false, message: "No participants found to notify" });
@@ -407,6 +535,7 @@ module.exports = {
     cancelEvent,
     completeEvent,
     getPublicEvents,
+    getPublicEventById,
     getEvents,
     getEvent,
     getMyEvents,

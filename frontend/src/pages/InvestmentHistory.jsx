@@ -16,8 +16,8 @@ export const InvestmentHistory = () => {
     if (!investments)
         return <PageLoader />;
     const total = investments.length;
-    const active = investments.filter((i) => i.investment_stage === "ACTIVE").length;
-    const completed = investments.filter((i) => i.investment_stage === "COMPLETED").length;
+    const active = investments.filter((i) => ["COMMITTED", "PARTIALLY_INVESTED"].includes(i.investment_status) || i.investment_stage === "ACTIVE").length;
+    const completed = investments.filter((i) => i.investment_status === "COMPLETED" || i.investment_stage === "COMPLETED").length;
     return (<div>
       <PageHeader title="My Investment History" subtitle="A record of your investment activity through TRACE Angel X."/>
 
@@ -31,18 +31,18 @@ export const InvestmentHistory = () => {
           <Thead>
             <Th>Startup</Th>
             <Th>Investment Date</Th>
-            <Th>Stage</Th>
-            <Th>Amount</Th>
+            <Th>Round</Th>
+            <Th>Amount Invested</Th>
             <Th>Status</Th>
           </Thead>
           <Tbody>
             {investments.map((inv) => (<Tr key={inv._id}>
                 <Td>{typeof inv.startup === "string" ? inv.startup : inv.startup.startup_name}</Td>
                 <Td>{formatDate(inv.investment_date)}</Td>
-                <Td>{inv.investment_stage}</Td>
-                <Td>{formatCurrency(inv.amount)}</Td>
+                <Td>{inv.round_stage || inv.investment_stage}</Td>
+                <Td>{formatCurrency(inv.amount_invested || inv.amount, inv.currency || "LKR")}</Td>
                 <Td>
-                  <StatusBadge status={inv.investment_stage}/>
+                  <StatusBadge status={inv.investment_status || inv.investment_stage}/>
                 </Td>
               </Tr>))}
           </Tbody>

@@ -17,7 +17,9 @@ import { StatusBadge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { formatDate, formatLabel } from "@/lib/format";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
-import { fileUrl } from "@/lib/api";
+import { fileUrl, getErrorMessage, SERVER_BASE_URL } from "@/lib/api";
+import { openFile } from "@/lib/download";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { registerForEvent } from "@/api/events";
 
 export const EventDetailModal = ({
@@ -29,6 +31,17 @@ export const EventDetailModal = ({
   const [attendeceStatus, setAttendeceStatus] = useState(event?.attendece_status);
   const [isJoining, setIsJoining] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
+  const openMaterial = async (url) => {
+    if (/^https?:\/\//i.test(url) && !url.startsWith(`${SERVER_BASE_URL}/uploads/`)) {
+      window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    try {
+      await openFile(fileUrl(url));
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to open session material"));
+    }
+  };
 
   useEffect(() => {
     setAttendeceStatus(event?.attendece_status);
@@ -117,8 +130,8 @@ export const EventDetailModal = ({
         {/* Cover Photo Header */}
         {imageUrl ? (
           <div className="relative h-52 sm:h-60 w-full overflow-hidden bg-slate-900">
-            <img
-              src={fileUrl(imageUrl)}
+            <ProtectedImage
+              src={imageUrl}
               alt={event.event_name}
               className="h-full w-full object-cover"
             />
@@ -270,16 +283,15 @@ export const EventDetailModal = ({
               </h4>
               <div className="space-y-2">
                 {event.materials.map((mat, i) => (
-                  <a
+                  <button
                     key={i}
-                    href={fileUrl(mat.url)}
-                    target="_blank"
-                    rel="noreferrer"
+                    type="button"
+                    onClick={() => openMaterial(mat.url)}
                     className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-sm font-medium text-slate-800 hover:border-primary-400 hover:bg-primary-50/40 transition-colors"
                   >
                     <span className="truncate">{mat.title || "Material Document"}</span>
                     <ExternalLink className="size-4 text-slate-400 shrink-0" />
-                  </a>
+                  </button>
                 ))}
               </div>
             </div>

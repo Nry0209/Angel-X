@@ -27,6 +27,8 @@ export const InvestorProfile = () => {
                 _sectors: inv.preferred_sectors?.join(", "),
                 _stages: inv.investment_stages?.join(", "),
                 _expertise: inv.areas_of_expertise?.join(", "),
+                _countries: inv.geographic_interests?.join(", "),
+                _contributions: inv.strategic_contributions?.join(", "),
             });
             setLoading(false);
         });
@@ -47,9 +49,13 @@ export const InvestorProfile = () => {
                 investment_experience: form.investment_experience,
                 investment_range_min: form.investment_range_min,
                 investment_range_max: form.investment_range_max,
+                investment_capacity: form.investment_capacity,
+                minimum_deal_amount: form.minimum_deal_amount,
                 preferred_sectors: toList(form._sectors || ""),
                 investment_stages: toList(form._stages || ""),
                 areas_of_expertise: toList(form._expertise || ""),
+                geographic_interests: toList(form._countries || ""),
+                strategic_contributions: toList(form._contributions || ""),
             };
             const res = await updateInvestorProfile(payload);
             setInvestor(res.data);
@@ -80,7 +86,7 @@ export const InvestorProfile = () => {
               <Input label="Organization" value={form.organization || ""} onChange={(e) => update("organization", e.target.value)}/>
               <Input label="Designation" value={form.designation || ""} onChange={(e) => update("designation", e.target.value)}/>
               <Input label="Phone" value={form.phone || ""} onChange={(e) => update("phone", e.target.value)}/>
-              <Input label="LinkedIn" value={form.linkedin_url || ""} onChange={(e) => update("linkedin_url", e.target.value)}/>
+              <Input label="LinkedIn" type="url" required value={form.linkedin_url || ""} onChange={(e) => update("linkedin_url", e.target.value)}/>
               <Input label="Location" value={form.location || ""} onChange={(e) => update("location", e.target.value)}/>
               <Textarea label="Short Bio" className="sm:col-span-2" value={form.bio || ""} onChange={(e) => update("bio", e.target.value)}/>
             </CardBody>
@@ -91,9 +97,13 @@ export const InvestorProfile = () => {
             <CardBody className="grid gap-4 sm:grid-cols-2">
               <Input label="Areas of Interest / Preferred Sectors" hint="Comma-separated" value={form._sectors || ""} onChange={(e) => update("_sectors", e.target.value)}/>
               <Input label="Preferred Investment Stage" hint="Comma-separated" value={form._stages || ""} onChange={(e) => update("_stages", e.target.value)}/>
-              <Input label="Investment Range Min (USD)" type="number" value={form.investment_range_min ?? ""} onChange={(e) => update("investment_range_min", Number(e.target.value))}/>
-              <Input label="Investment Range Max (USD)" type="number" value={form.investment_range_max ?? ""} onChange={(e) => update("investment_range_max", Number(e.target.value))}/>
+              <Input label="Investment Range Min (LKR)" type="number" min="0" value={form.investment_range_min ?? ""} onChange={(e) => update("investment_range_min", Number(e.target.value))}/>
+              <Input label="Investment Range Max (LKR)" type="number" min="0" value={form.investment_range_max ?? ""} onChange={(e) => update("investment_range_max", Number(e.target.value))}/>
+              <Input label="Available Investment Capacity (LKR)" type="number" min="3000000" required value={form.investment_capacity ?? ""} onChange={(e) => update("investment_capacity", Number(e.target.value))}/>
+              <Input label="Minimum Deal Amount (LKR)" type="number" min="0" value={form.minimum_deal_amount ?? ""} onChange={(e) => update("minimum_deal_amount", Number(e.target.value))}/>
               <Input label="Areas of Expertise" hint="Comma-separated" className="sm:col-span-2" value={form._expertise || ""} onChange={(e) => update("_expertise", e.target.value)}/>
+              <Input label="Preferred Countries / Geographies" hint="Comma-separated" value={form._countries || ""} onChange={(e) => update("_countries", e.target.value)}/>
+              <Input label="Strategic Support You Can Offer" hint="Comma-separated" value={form._contributions || ""} onChange={(e) => update("_contributions", e.target.value)}/>
               <Textarea label="Previous Investment Experience" className="sm:col-span-2" value={form.investment_experience || ""} onChange={(e) => update("investment_experience", e.target.value)}/>
             </CardBody>
           </Card>
@@ -147,7 +157,11 @@ export const InvestorProfile = () => {
               <Field label="Investment Range" value={investor.investment_range_min || investor.investment_range_max
             ? `${formatCurrency(investor.investment_range_min)} – ${formatCurrency(investor.investment_range_max)}`
             : undefined}/>
+              <Field label="Investment Capacity" value={investor.investment_capacity ? formatCurrency(investor.investment_capacity) : undefined}/>
+              <Field label="Minimum Deal Amount" value={investor.minimum_deal_amount ? formatCurrency(investor.minimum_deal_amount) : undefined}/>
               <Field label="Areas of Expertise" value={investor.areas_of_expertise?.join(", ")}/>
+              <Field label="Preferred Geographies" value={investor.geographic_interests?.join(", ")}/>
+              <Field label="Strategic Contributions" value={investor.strategic_contributions?.join(", ")}/>
             </div>
             <Field label="Previous Investment Experience" value={investor.investment_experience}/>
           </CardBody>

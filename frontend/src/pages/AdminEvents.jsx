@@ -18,11 +18,12 @@ import { Input } from "@/components/Input";
 import { Textarea } from "@/components/Textarea";
 import { Select } from "@/components/Select";
 import { Checkbox } from "@/components/Checkbox";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { Modal } from "@/components/Modal";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { formatDate } from "@/lib/format";
-import { fileUrl, getErrorMessage } from "@/lib/api";
+import { getErrorMessage } from "@/lib/api";
 import {
   cancelEvent,
   completeEvent,
@@ -52,11 +53,16 @@ const emptyForm = {
   start_time: "",
   end_time: "",
   venue: "",
+  address: "",
   meeting_link: "",
   speaker: "",
   description: "",
+  full_description: "",
+  agenda: "",
+  highlights: "",
   cohort: "",
   target_audience: ["STARTUP", "INVESTOR"],
+  public_listing: false,
   image: null,
   image_url: "",
 };
@@ -103,14 +109,19 @@ export const AdminEvents = () => {
       start_time: event.start_time || "",
       end_time: event.end_time || "",
       venue: event.venue || "",
+      address: event.address || "",
       meeting_link: event.meeting_link || "",
       speaker: event.speaker || "",
       description: event.description || "",
+      full_description: event.full_description || "",
+      agenda: (event.agenda || []).map((item) => item.time ? `${item.time} | ${item.title}` : item.title).join("\n"),
+      highlights: (event.highlights || []).join("\n"),
       cohort:
         typeof event.cohort === "string"
           ? event.cohort
           : event.cohort?._id || "",
       target_audience: event.target_audience || ["STARTUP", "INVESTOR"],
+      public_listing: Boolean(event.public_listing),
       image: null,
       image_url: img,
     });
@@ -148,6 +159,13 @@ export const AdminEvents = () => {
       return;
     }
     setSaving(true);
+    const agenda = form.agenda.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+      const separator = line.indexOf("|");
+      return separator < 0
+        ? { time: "", title: line }
+        : { time: line.slice(0, separator).trim(), title: line.slice(separator + 1).trim() };
+    });
+    const highlights = form.highlights.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     try {
       if (form.image instanceof File) {
         const formData = new FormData();
@@ -158,11 +176,16 @@ export const AdminEvents = () => {
         if (form.start_time) formData.append("start_time", form.start_time);
         if (form.end_time) formData.append("end_time", form.end_time);
         if (form.venue) formData.append("venue", form.venue);
+        formData.append("address", form.address);
         if (form.meeting_link) formData.append("meeting_link", form.meeting_link);
         if (form.speaker) formData.append("speaker", form.speaker);
         if (form.description) formData.append("description", form.description);
+        formData.append("full_description", form.full_description);
+        formData.append("agenda", JSON.stringify(agenda));
+        formData.append("highlights", JSON.stringify(highlights));
         if (form.cohort) formData.append("cohort", form.cohort);
         formData.append("target_audience", JSON.stringify(form.target_audience));
+        formData.append("public_listing", String(form.public_listing));
 
         if (editing) {
           await updateEvent(editing._id, formData);
@@ -176,6 +199,8 @@ export const AdminEvents = () => {
           ...form,
           cohort: form.cohort || undefined,
           event_date: form.event_date || undefined,
+          agenda,
+          highlights,
         };
         delete payload.image;
         if (!payload.image_url) delete payload.image_url;
@@ -262,8 +287,8 @@ export const AdminEvents = () => {
                 <Tr key={event._id}>
                   <Td>
                     {coverImg ? (
-                      <img
-                        src={fileUrl(coverImg)}
+                      <ProtectedImage
+                        src={coverImg}
                         alt={event.event_name}
                         className="size-11 rounded-lg object-cover border border-slate-200 shadow-xs"
                       />
@@ -337,13 +362,8 @@ export const AdminEvents = () => {
 
             {previewUrl ? (
               <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 group">
-                <img
-                  src={
-                    previewUrl.startsWith("blob:") ||
-                    previewUrl.startsWith("http")
-                      ? previewUrl
-                      : fileUrl(previewUrl)
-                  }
+                <ProtectedImage
+                  src={previewUrl}
                   alt="Event cover preview"
                   className="h-44 w-full object-cover"
                 />
@@ -456,6 +476,13 @@ export const AdminEvents = () => {
               }
             />
             <Input
+              label="Address"
+              value={form.address}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, address: e.target.value }))
+              }
+            />
+            <Input
               label="Meeting Link"
               value={form.meeting_link}
               onChange={(e) =>
@@ -481,6 +508,32 @@ export const AdminEvents = () => {
             }
           />
 
+          <Textarea
+            label="Full Event Description"
+            value={form.full_description}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, full_description: e.target.value }))
+            }
+          />
+
+          <Textarea
+            label="Program / Agenda"
+            value={form.agenda}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, agenda: e.target.value }))
+            }
+            hint="One item per line. Use “time | activity” to include a time."
+          />
+
+          <Textarea
+            label="Event Highlights"
+            value={form.highlights}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, highlights: e.target.value }))
+            }
+            hint="Enter one highlight per line."
+          />
+
           <div>
             <p className="mb-2 text-sm font-medium text-slate-700">
               Target Audience
@@ -502,6 +555,14 @@ export const AdminEvents = () => {
                 onChange={() => toggleAudience("TRACE ADMIN")}
               />
             </div>
+          </div>
+          <div className="rounded-lg border border-slate-200 p-3">
+            <Checkbox
+              label="List this event publicly on the TRACE website"
+              checked={form.public_listing}
+              onChange={(e) => setForm((f) => ({ ...f, public_listing: e.target.checked }))}
+            />
+            <p className="mt-1 text-xs text-slate-500">Private programme sessions remain visible only to approved members in the selected audience.</p>
           </div>
 
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">

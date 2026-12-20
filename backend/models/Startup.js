@@ -16,17 +16,24 @@ const startupSchema = new mongoose.Schema(
         },
 
         founder_name: String,
+        co_founders: [String],
+        company_registration_number: String,
         official_email: String,
         phone: String,
         website: String,
         linkedin_url: String,
+        logo_url: String,
         location: String,
         industry: String,
         description: String,
         problem: String,
         solution: String,
+        product_service: String,
         target_market: String,
         business_model: String,
+        competitors: String,
+        current_achievements: String,
+        demo_url: String,
         startup_stage: {
             type: String,
             enum: [
@@ -46,8 +53,65 @@ const startupSchema = new mongoose.Schema(
         },
 
         investment_amount: Number,
+        equity_percentage: Number,
+        equity_negotiable: {
+            type: Boolean,
+            default: false,
+        },
         previous_investment: Number,
         funding_stage: String,
+        revenue_ytd: Number,
+        investment_use: String,
+        funding_requirements: String,
+        readiness_category: {
+            type: String,
+            enum: ["OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"],
+        },
+        programme_sources: {
+            type: [String],
+            default: ["ANGEL_X"],
+        },
+        investor_directory_visibility: {
+            type: String,
+            enum: ["HIDDEN", "TRACE_NETWORK", "ANGEL_X_CURATED", "BOTH"],
+            default: "HIDDEN",
+        },
+        investor_visibility_consent: {
+            type: Boolean,
+            default: false,
+        },
+        equity_visibility_approved: {
+            type: Boolean,
+            default: false,
+        },
+        investment_amount_visibility_approved: {
+            type: Boolean,
+            default: false,
+        },
+        pitch_visibility_approved: {
+            type: Boolean,
+            default: false,
+        },
+        approved_pitch_deck: String,
+        evaluation_status: {
+            type: String,
+            enum: [
+                "APPLICATION_RECEIVED",
+                "UNDER_REVIEW",
+                "ADDITIONAL_INFORMATION_REQUIRED",
+                "EVALUATION_COMPLETED",
+                "SHORTLISTED",
+                "ADDITIONAL_PITCH_INVITED",
+                "PITCHING_SELECTED",
+                "NOT_SELECTED",
+            ],
+            default: "APPLICATION_RECEIVED",
+        },
+        pitch_status: {
+            type: String,
+            enum: ["NOT_SUBMITTED", "SUBMITTED", "REVISION_REQUIRED", "APPROVED"],
+            default: "NOT_SUBMITTED",
+        },
         cohort: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Cohort",
@@ -57,5 +121,8 @@ const startupSchema = new mongoose.Schema(
        timestamps: true,
     }
 );
+
+startupSchema.index({ investor_directory_visibility: 1, evaluation_status: 1, industry: 1 });
+startupSchema.index({ programme_sources: 1, investor_directory_visibility: 1 });
 
 module.exports = mongoose.model("Startup", startupSchema);

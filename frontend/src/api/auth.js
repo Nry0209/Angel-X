@@ -10,3 +10,5 @@ export const forgotPassword = (email) => api.post("/auth/forgot-password", { ema
 export const resetPassword = (token, password) => api.post("/auth/reset-password", { token, password }).then((r) => r.data);
 export const getMe = () => api.get("/me").then((r) => r.data);
 export const changePassword = (currentPassword, newPassword) => api.put("/auth/change-password", { currentPassword, newPassword }).then((r) => r.data);
+export const getMyApplication = () => api.get("/auth/application").then((r) => r.data);
+export const replyToApplication = (message) => api.put("/auth/application", { message }).then((r) => r.data);

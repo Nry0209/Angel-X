@@ -29,12 +29,12 @@ export const timeAgo = (value) => {
         return "";
     }
 };
-export const formatCurrency = (amount) => {
+export const formatCurrency = (amount, currency = "LKR") => {
     if (amount === undefined || amount === null)
         return "—";
     return new Intl.NumberFormat("en-US", {
         style: "currency",
-        currency: "USD",
+        currency,
         maximumFractionDigits: 0,
     }).format(amount);
 };

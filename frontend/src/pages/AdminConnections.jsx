@@ -47,6 +47,8 @@ export const AdminConnections = () => {
 
       <div className="mb-6 max-w-xs">
         <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} placeholder="All statuses" options={[
+            { label: "Under TRACE Review", value: "UNDER_REVIEW" },
+            { label: "Startup Consent Pending", value: "STARTUP_CONSENT_PENDING" },
             { label: "Pending", value: "PENDING" },
             { label: "Accepted", value: "ACCEPTED" },
             { label: "Rejected", value: "REJECTED" },
@@ -76,7 +78,7 @@ export const AdminConnections = () => {
                   <StatusBadge status={c.status}/>
                 </Td>
                 <Td>
-                  {c.status === "PENDING" ? (<div className="flex gap-2">
+                  {["UNDER_REVIEW", "PENDING", "INTEREST_EXPRESSED"].includes(c.status) ? (<div className="flex gap-2">
                       <button onClick={() => handleAction(c._id, "approve")} disabled={processingId === c._id} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50 disabled:opacity-50">
                         <Check className="size-3.5"/> Approve
                       </button>

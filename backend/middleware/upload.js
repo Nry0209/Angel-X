@@ -33,6 +33,9 @@ const allowedTypes = [
     "image/gif",
     "image/svg+xml",
     "image/avif",
+    "video/mp4",
+    "video/webm",
+    "video/quicktime",
 ];
 
 const upload = multer({

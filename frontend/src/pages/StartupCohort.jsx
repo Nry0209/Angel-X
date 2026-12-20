@@ -67,13 +67,11 @@ export const StartupCohort = () => {
         </Card>
 
         <Card>
-          <CardHeader title="Investor Network" subtitle={`${cohort.investors.length} investors in this cohort`}/>
+          <CardHeader title="Investor Participation" subtitle={`${cohort.investor_count || cohort.investors.length} investors in this cohort`}/>
           <CardBody className="space-y-3">
-            {cohort.investors.length === 0 && <p className="text-sm text-slate-400">No investors listed yet.</p>}
-            {cohort.investors.map((inv) => (<div key={inv._id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2">
-                <span className="text-sm font-medium text-slate-800">{inv.full_name}</span>
-                <span className="text-xs text-slate-400">{inv.organization}</span>
-              </div>))}
+            <p className="text-sm text-slate-500">
+              Investor identities are private. TRACE coordinates introductions through the approved consent process.
+            </p>
           </CardBody>
         </Card>
       </div>

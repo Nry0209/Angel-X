@@ -52,8 +52,16 @@ export const StartupDashboard = () => {
   if (loading) return <PageLoader />;
 
   const totalInvestment = investments
-    .filter((i) => ["ACTIVE", "COMPLETED"].includes(i.investment_stage))
-    .reduce((sum, i) => sum + (i.amount || 0), 0);
+    .filter((i) => ["COMPLETED", "PARTIALLY_INVESTED"].includes(i.investment_status) || ["ACTIVE", "COMPLETED"].includes(i.investment_stage))
+    .reduce((sum, i) => {
+      const currency = i.currency || "LKR";
+      sum[currency] = (sum[currency] || 0) + (i.amount_invested || i.amount || 0);
+      return sum;
+    }, {});
+  const totalInvestmentDisplay = [
+    totalInvestment.LKR ? formatCurrency(totalInvestment.LKR, "LKR") : null,
+    totalInvestment.USD ? formatCurrency(totalInvestment.USD, "USD") : null,
+  ].filter(Boolean).join(" · ") || formatCurrency(0, "LKR");
 
   const uniqueInvestors = new Set(
     investments.map((i) =>
@@ -174,7 +182,7 @@ export const StartupDashboard = () => {
                   Investment Raised
                 </span>
                 <span className="text-sm sm:text-base font-bold text-emerald-400 mt-1 block truncate">
-                  {formatCurrency(totalInvestment)}
+                  {totalInvestmentDisplay}
                 </span>
               </div>
             </div>
@@ -282,10 +290,10 @@ export const StartupDashboard = () => {
                   <TrendingUp className="size-4 text-emerald-600" />
                 </div>
                 <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">
-                  {formatCurrency(totalInvestment)}
+                  {totalInvestmentDisplay}
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
-                  {totalInvestment > 0 ? "Active funding secured" : "No capital recorded"}
+                  {Object.values(totalInvestment).some((amount) => amount > 0) ? "Active funding secured" : "No capital recorded"}
                 </p>
               </div>
 

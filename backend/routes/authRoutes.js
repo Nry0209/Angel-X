@@ -11,6 +11,8 @@ const{
     forgotPassword,
     resetPassword,
     changePassword,
+    getMyApplication,
+    replyToApplication,
 } = require("../Controllers/authController");
 
 const router = express.Router();
@@ -27,6 +29,8 @@ const registrationValidation =[
 
 const startupDocuments = upload.fields([
     { name: "pitch_deck", maxCount: 1 },
+    { name: "pitch_video", maxCount: 1 },
+    { name: "product_demo", maxCount: 1 },
     { name: "business_plan", maxCount: 1 },
     { name: "other_documents", maxCount: 5 },
 ]);
@@ -54,5 +58,7 @@ router.post("/login",
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
 router.put("/change-password", authenticate, changePassword);
+router.get("/application", authenticate, getMyApplication);
+router.put("/application", authenticate, replyToApplication);
 
 module.exports = router;

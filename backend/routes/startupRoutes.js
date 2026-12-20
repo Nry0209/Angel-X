@@ -12,13 +12,24 @@ const {
     getStartupById,
     updateStartupAdmin,
 } = require("../Controllers/startupController");
+const upload = require("../middleware/upload");
+const {
+    getMyPitches,
+    submitPitch,
+    getMyEvaluation,
+    replyToEvaluation,
+} = require("../Controllers/startupProgrammeController");
 
 const router = express.Router();
 
 router.use(authenticate, requireApproved);
 
 router.get("/", authorizeRole("TRACE ADMIN"), getStartups);
-router.get("/directory", authorizeRole("INVESTOR", "TRACE ADMIN"), getStartupDirectory);
+router.get("/directory", authorizeRole("INVESTOR"), getStartupDirectory);
+router.get("/pitches/mine", authorizeRole("STARTUP"), getMyPitches);
+router.post("/pitches", authorizeRole("STARTUP"), upload.single("file"), submitPitch);
+router.get("/evaluation/mine", authorizeRole("STARTUP"), getMyEvaluation);
+router.put("/evaluation/reply", authorizeRole("STARTUP"), replyToEvaluation);
 router.get("/:id", getStartupById);
 router.put("/:id", authorizeRole("TRACE ADMIN"), updateStartupAdmin);
 

@@ -7,8 +7,6 @@ import { cn } from "@/lib/cn";
 const navLinks = [
     { label: "Home", to: "/" },
     { label: "About Angel X", to: "/#about" },
-    { label: "Startups", to: "/#startups" },
-    { label: "Investors", to: "/#investors" },
     { label: "Events", to: "/#events" },
     { label: "How It Works", to: "/#how-it-works" },
 ];

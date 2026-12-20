@@ -4,11 +4,15 @@ const User = require("../models/User");
 const Cohort = require("../models/Cohort");
 const Startup = require("../models/Startup");
 const Investor = require("../models/Investor");
+const CohortInvestor = require("../models/CohortInvestor");
 const Notification = require("../models/Notification");
 const Event = require("../models/Event");
 const Inquiry = require("../models/Inquiry");
 const ConnectionRequest = require("../models/ConnectionRequest");
 const Investment = require("../models/Investment");
+const InvestmentOpportunity = require("../models/InvestmentOpportunity");
+const CohortApplication = require("../models/CohortApplication");
+const CohortSelectionSummary = require("../models/CohortSelectionSummary");
 const AdminActivity = require("../models/AdminActivity");
 const { sendEmail } = require("../services/emailService");
 
@@ -162,6 +166,92 @@ const getPendingApplications = async (req, res) => {
             success: false,
             message: "Failed to retrieve applications",
         });
+    }
+};
+
+const getCohortApplications = async (req, res) => {
+    try {
+        const filter = {};
+        if (req.query.year !== undefined) {
+            const cohortYear = Number(req.query.year);
+            if (!Number.isInteger(cohortYear) || cohortYear < 2000 || cohortYear > 2100) {
+                return res.status(400).json({ success: false, message: "Invalid cohort year" });
+            }
+            filter.cohort_year = cohortYear;
+        }
+        const applications = await CohortApplication.find(filter)
+            .sort({ source_record_number: 1 })
+            .lean();
+        return res.json({ success: true, data: applications });
+    } catch (error) {
+        console.error("Failed to retrieve cohort applications:", error);
+        return res.status(500).json({ success: false, message: "Failed to retrieve cohort applications" });
+    }
+};
+
+const getCohortInvestors = async (req, res) => {
+    try {
+        const filter = {};
+        if (req.query.year !== undefined) {
+            const cohortYear = Number(req.query.year);
+            if (!Number.isInteger(cohortYear) || cohortYear < 2000 || cohortYear > 2100) {
+                return res.status(400).json({ success: false, message: "Invalid cohort year" });
+            }
+            filter.cohort_year = cohortYear;
+        }
+        const investors = await CohortInvestor.find(filter)
+            .sort({ nda_signed: -1, full_name: 1 })
+            .lean();
+        return res.json({ success: true, data: investors });
+    } catch (error) {
+        console.error("Failed to retrieve cohort investors:", error);
+        return res.status(500).json({ success: false, message: "Failed to retrieve cohort investors" });
+    }
+};
+
+const requestApplicationInformation = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid application ID" });
+        }
+        const message = String(req.body.message || "").trim();
+        if (!message || message.length > 2000) {
+            return res.status(400).json({ success: false, message: "A request message between 1 and 2000 characters is required" });
+        }
+        const user = await User.findById(req.params.id);
+        if (!user || user.account_status !== "PENDING" || !["STARTUP", "INVESTOR"].includes(user.role)) {
+            return res.status(404).json({ success: false, message: "Pending application not found" });
+        }
+        user.application_message = message;
+        user.application_reply = undefined;
+        user.application_replied_at = undefined;
+        await user.save();
+        await Notification.create({
+            user: user._id,
+            title: "Additional Information Requested",
+            message,
+            notification_type: "APPLICATION",
+            related_id: user._id,
+        });
+        try {
+            await sendEmail({
+                to: user.email,
+                subject: "Additional information requested - TRACE Angel X",
+                html: `<p>TRACE has requested additional information about your application.</p><p>${message.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p><p>Please sign in to your application status page to reply.</p>`,
+            });
+        } catch (emailError) {
+            console.error("Failed to send application information request email:", emailError);
+        }
+        await AdminActivity.create({
+            admin: req.user.id,
+            action: "REQUESTED_APPLICATION_INFORMATION",
+            details: user.email,
+            related_id: user._id,
+        });
+        return res.json({ success: true, message: "Additional information requested" });
+    } catch (error) {
+        console.error("Failed to request application information:", error);
+        return res.status(500).json({ success: false, message: "Failed to request additional information" });
     }
 };
 
@@ -385,33 +475,43 @@ const createAdminAccount = async (req, res) => {
 const getDashboardStats = async (req, res) => {
     try {
         const [
-            totalStartups,
-            totalInvestors,
+            registeredStartupProfiles,
+            importedStartupApplications,
+            registeredInvestorProfiles,
+            importedCohortInvestors,
             pendingApplications,
             activeCohort,
             upcomingEvents,
             pendingInquiries,
             pendingConnections,
+            cohortSelectionSummary,
         ] = await Promise.all([
             Startup.countDocuments(),
+            CohortApplication.countDocuments(),
             Investor.countDocuments(),
+            CohortInvestor.countDocuments(),
             User.countDocuments({ account_status: "PENDING", role: { $in: ["STARTUP", "INVESTOR"] } }),
             Cohort.findOne({ status: "ACTIVE" }).sort({ year: -1 }),
             Event.countDocuments({ status: "UPCOMING" }),
             Inquiry.countDocuments({ status: "PENDING" }),
-            ConnectionRequest.countDocuments({ status: "PENDING" }),
+            ConnectionRequest.countDocuments({ status: { $in: ["UNDER_REVIEW", "PENDING"] } }),
+            CohortSelectionSummary.findOne({ cohort_year: 2026 }).lean(),
         ]);
 
         return res.json({
             success: true,
             data: {
-                totalStartups,
-                totalInvestors,
+                totalStartups: registeredStartupProfiles + importedStartupApplications,
+                totalInvestors: registeredInvestorProfiles + importedCohortInvestors,
                 pendingApplications,
                 activeCohort,
                 upcomingEvents,
                 pendingInquiries,
                 pendingConnections,
+                roundOneSelected: cohortSelectionSummary?.round_1_count || 0,
+                roundTwoSelected: cohortSelectionSummary?.round_2_count || 0,
+                miniPitchParticipants: cohortSelectionSummary?.mini_pitch_count || 0,
+                finalInvestorPitchParticipants: cohortSelectionSummary?.final_investor_pitch_count || 0,
             },
         });
     } catch (error) {
@@ -438,13 +538,23 @@ const getReports = async (req, res) => {
             User.countDocuments({ role: "INVESTOR", account_status: "APPROVED" }),
             Cohort.countDocuments({ status: "ACTIVE" }),
             Event.countDocuments(),
-            Investment.countDocuments({ investment_stage: { $in: ["DISCUSSION", "NEGOTIATION"] } }),
-            Investment.countDocuments({ investment_stage: { $in: ["COMPLETED", "ACTIVE"] } }),
+            InvestmentOpportunity.countDocuments({ status: { $in: ["INITIAL_DISCUSSION", "DUE_DILIGENCE", "NEGOTIATION"] } }),
+            Investment.countDocuments({ $or: [
+                { investment_status: { $in: ["COMPLETED", "PARTIALLY_INVESTED"] } },
+                { investment_stage: { $in: ["COMPLETED", "ACTIVE"] } },
+            ] }),
             Investment.aggregate([
-                { $match: { investment_stage: { $in: ["COMPLETED", "ACTIVE"] } } },
-                { $group: { _id: null, total: { $sum: "$amount" } } },
+                { $match: { $or: [
+                    { investment_status: { $in: ["COMPLETED", "PARTIALLY_INVESTED"] } },
+                    { investment_stage: { $in: ["COMPLETED", "ACTIVE"] } },
+                ] } },
+                { $group: {
+                    _id: "$currency",
+                    total: { $sum: { $cond: [{ $gt: ["$amount_invested", 0] }, "$amount_invested", "$amount"] } },
+                } },
             ]),
         ]);
+        const amountsByCurrency = Object.fromEntries(completedAmountAgg.map((item) => [item._id || "LKR", item.total]));
 
         return res.json({
             success: true,
@@ -457,7 +567,8 @@ const getReports = async (req, res) => {
                 totalEvents,
                 investmentDiscussions,
                 completedInvestments,
-                totalInvestmentAmount: completedAmountAgg[0]?.total || 0,
+                totalInvestmentAmountLKR: amountsByCurrency.LKR || 0,
+                totalInvestmentAmountUSD: amountsByCurrency.USD || 0,
             },
         });
     } catch (error) {
@@ -486,6 +597,9 @@ module.exports = {
     addStartupToCohort,
     addInvestorToCohort,
     getPendingApplications,
+    getCohortApplications,
+    getCohortInvestors,
+    requestApplicationInformation,
     approveUser,
     rejectUser,
     setUserStatus,

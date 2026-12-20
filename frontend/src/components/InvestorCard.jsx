@@ -1,8 +1,9 @@
+import { Link } from "react-router-dom";
 import { Building2 } from "lucide-react";
 import { Card } from "@/components/Card";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
-export const InvestorCard = ({ investor, onRequestIntro }) => (<Card hoverable className="flex flex-col p-5">
+export const InvestorCard = ({ investor, onRequestIntro, viewPath }) => (<Card hoverable className="flex flex-col p-5">
     <div className="flex items-center gap-3">
       <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-800">
         {investor.full_name?.charAt(0).toUpperCase()}
@@ -30,7 +31,15 @@ export const InvestorCard = ({ investor, onRequestIntro }) => (<Card hoverable c
 
     {(investor.investment_stages?.length || 0) > 0 && (<p className="mt-1 text-xs text-slate-500">Stage focus: {investor.investment_stages.join(", ")}</p>)}
 
-    {onRequestIntro && (<div className="mt-4 border-t border-slate-100 pt-4">
+      {viewPath && (<div className="mt-4 border-t border-slate-100 pt-4">
+        <Link to={viewPath}>
+          <Button variant="secondary" size="sm" fullWidth>
+            View Full Profile
+          </Button>
+        </Link>
+      </div>)}
+
+      {onRequestIntro && (<div className={viewPath ? "mt-2" : "mt-4 border-t border-slate-100 pt-4"}>
         <Button variant="secondary" size="sm" fullWidth onClick={onRequestIntro}>
           Request Introduction
         </Button>

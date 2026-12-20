@@ -26,7 +26,16 @@ const investorSchema = new mongoose.Schema(
         investment_stages: [String],
         investment_range_min: Number,
         investment_range_max: Number,
+        investment_capacity: Number,
+        minimum_deal_amount: Number,
+        geographic_interests: [String],
         areas_of_expertise: [String],
+        strategic_contributions: [String],
+        visibility: {
+            type: String,
+            enum: ["PRIVATE", "INTRODUCTION", "PROGRAMME"],
+            default: "PRIVATE",
+        },
         cohort: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Cohort",

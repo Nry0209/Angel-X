@@ -21,7 +21,7 @@ export const InvestorDashboard = () => {
     useEffect(() => {
         Promise.all([
             getMyProfile(),
-            getStartupDirectory(),
+            getStartupDirectory({ category: "ANGEL_X_CURATED" }),
             getEvents("UPCOMING"),
             getMyInvestments(),
             getMyConnections(),
@@ -56,7 +56,7 @@ export const InvestorDashboard = () => {
           </Link>
         </div>
         {startups.length === 0 ? (<EmptyState icon={<Building2 className="size-6"/>} title="No startups available yet"/>) : (<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {startups.map((s) => (<StartupCard key={s._id} startup={s} viewPath={`/investor/startups/${s._id}`}/>))}
+            {startups.map((s) => (<StartupCard key={s._id} startup={s} viewPath={`/investor/startups/${s._id}?category=ANGEL_X_CURATED`}/>))}
           </div>)}
       </div>
     </div>);

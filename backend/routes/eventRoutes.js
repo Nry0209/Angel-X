@@ -14,6 +14,7 @@ const {
     cancelEvent,
     completeEvent,
     getPublicEvents,
+    getPublicEventById,
     getEvents,
     getEvent,
     getMyEvents,
@@ -25,6 +26,7 @@ const {
 const router = express.Router();
 
 router.get("/public", getPublicEvents);
+router.get("/public/:id", getPublicEventById);
 router.get("/", authenticate, requireApproved, getEvents);
 router.get("/mine", authenticate, requireApproved, getMyEvents);
 router.post("/", authenticate, requireApproved, authorizeRole("TRACE ADMIN"), upload.single("image"), createEvent);

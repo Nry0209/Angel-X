@@ -8,6 +8,7 @@ import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
 import { Textarea } from "@/components/Textarea";
 import { Select } from "@/components/Select";
+import { Checkbox } from "@/components/Checkbox";
 import { PageLoader } from "@/components/Spinner";
 import { StageSelector } from "@/components/StageSelector";
 import { getMyProfile, updateStartupProfile } from "@/api/profile";
@@ -32,7 +33,12 @@ export const StartupProfile = () => {
         e.preventDefault();
         setSaving(true);
         try {
-            const res = await updateStartupProfile(form);
+            const res = await updateStartupProfile({
+                ...form,
+                co_founders: typeof form.co_founders === "string"
+                    ? form.co_founders.split(",").map((name) => name.trim()).filter(Boolean)
+                    : form.co_founders,
+            });
             setStartup(res.data);
             setEditing(false);
             toast.success("Profile updated successfully");
@@ -59,6 +65,8 @@ export const StartupProfile = () => {
             <CardBody className="grid gap-4 sm:grid-cols-2">
               <Input label="Startup Name" required value={form.startup_name || ""} onChange={(e) => update("startup_name", e.target.value)}/>
               <Input label="Founder Name" value={form.founder_name || ""} onChange={(e) => update("founder_name", e.target.value)}/>
+              <Input label="Co-founder Names" value={Array.isArray(form.co_founders) ? form.co_founders.join(", ") : form.co_founders || ""} onChange={(e) => update("co_founders", e.target.value)}/>
+              <Input label="Company Registration Number" value={form.company_registration_number || ""} onChange={(e) => update("company_registration_number", e.target.value)}/>
               <Input label="Industry" value={form.industry || ""} onChange={(e) => update("industry", e.target.value)}/>
               <Input label="Location" value={form.location || ""} onChange={(e) => update("location", e.target.value)}/>
               <Input label="Website" value={form.website || ""} onChange={(e) => update("website", e.target.value)}/>
@@ -76,6 +84,10 @@ export const StartupProfile = () => {
               <Textarea label="Solution" value={form.solution || ""} onChange={(e) => update("solution", e.target.value)}/>
               <Textarea label="Target Market" value={form.target_market || ""} onChange={(e) => update("target_market", e.target.value)}/>
               <Textarea label="Business Model" value={form.business_model || ""} onChange={(e) => update("business_model", e.target.value)}/>
+              <Textarea label="Product / Service" value={form.product_service || ""} onChange={(e) => update("product_service", e.target.value)}/>
+              <Textarea label="Competitors" value={form.competitors || ""} onChange={(e) => update("competitors", e.target.value)}/>
+              <Textarea label="Current Achievements" value={form.current_achievements || ""} onChange={(e) => update("current_achievements", e.target.value)}/>
+              <Input label="Product / Demo Link" type="url" value={form.demo_url || ""} onChange={(e) => update("demo_url", e.target.value)}/>
             </CardBody>
           </Card>
 
@@ -87,6 +99,23 @@ export const StartupProfile = () => {
           </Card>
 
           <Card>
+            <CardHeader title="TRACE Network Visibility"/>
+            <CardBody className="space-y-4">
+              <Select label="Readiness Category" value={form.readiness_category || ""} onChange={(e) => update("readiness_category", e.target.value)} options={[
+                { label: "Not selected", value: "" },
+                { label: "Operating and growth-ready", value: "OPERATING_GROWTH_READY" },
+                { label: "Product/service launch-ready", value: "PRODUCT_LAUNCH_READY" },
+              ]}/>
+              <Checkbox
+                label="I consent to TRACE sharing my marked profile information with authorised investors."
+                checked={Boolean(form.investor_visibility_consent)}
+                onChange={(e) => update("investor_visibility_consent", e.target.checked)}
+              />
+              <p className="text-xs text-slate-500">Consent does not automatically publish your profile. TRACE also needs to enable a directory category.</p>
+            </CardBody>
+          </Card>
+
+          <Card>
             <CardHeader title="Investment"/>
             <CardBody className="grid gap-4 sm:grid-cols-2">
               <Select label="Seeking Investment?" value={form.investment_seeking ? "yes" : "no"} onChange={(e) => update("investment_seeking", e.target.value === "yes")} options={[
@@ -94,8 +123,13 @@ export const StartupProfile = () => {
                 { label: "No", value: "no" },
             ]}/>
               <Input label="Funding Stage" value={form.funding_stage || ""} onChange={(e) => update("funding_stage", e.target.value)}/>
-              <Input label="Investment Amount Seeking (USD)" type="number" value={form.investment_amount ?? ""} onChange={(e) => update("investment_amount", Number(e.target.value))}/>
-              <Input label="Previous Investment Received (USD)" type="number" value={form.previous_investment ?? ""} onChange={(e) => update("previous_investment", Number(e.target.value))}/>
+              <Input label="Investment Amount Seeking (LKR)" type="number" min="0" value={form.investment_amount ?? ""} onChange={(e) => update("investment_amount", e.target.value === "" ? "" : Number(e.target.value))}/>
+              <Input label="Equity Offered (%)" type="number" min="0" max="100" step="0.01" value={form.equity_percentage ?? ""} onChange={(e) => update("equity_percentage", e.target.value === "" ? "" : Number(e.target.value))}/>
+              <Checkbox label="Equity percentage is negotiable" checked={Boolean(form.equity_negotiable)} onChange={(e) => update("equity_negotiable", e.target.checked)}/>
+              <Input label="Gross Sales Revenue Year-to-Date (LKR)" type="number" min="0" value={form.revenue_ytd ?? ""} onChange={(e) => update("revenue_ytd", e.target.value === "" ? "" : Number(e.target.value))}/>
+              <Input label="Previous Investment Received (LKR)" type="number" min="0" value={form.previous_investment ?? ""} onChange={(e) => update("previous_investment", e.target.value === "" ? "" : Number(e.target.value))}/>
+              <Textarea label="Intended Use of Investment" value={form.investment_use || ""} onChange={(e) => update("investment_use", e.target.value)}/>
+              <Textarea label="Funding Requirements" value={form.funding_requirements || ""} onChange={(e) => update("funding_requirements", e.target.value)}/>
             </CardBody>
           </Card>
 
@@ -123,6 +157,8 @@ export const StartupProfile = () => {
             <Field label="Industry" value={startup.industry}/>
             <Field label="Location" value={startup.location}/>
             <Field label="Founder" value={startup.founder_name}/>
+            <Field label="Co-founders" value={startup.co_founders?.join(", ")}/>
+            <Field label="Company Registration Number" value={startup.company_registration_number}/>
             <Field label="Website" value={startup.website}/>
             <Field label="LinkedIn" value={startup.linkedin_url}/>
             <div className="sm:col-span-2">
@@ -138,6 +174,10 @@ export const StartupProfile = () => {
             <Field label="Solution" value={startup.solution}/>
             <Field label="Target Market" value={startup.target_market}/>
             <Field label="Business Model" value={startup.business_model}/>
+            <Field label="Product / Service" value={startup.product_service}/>
+            <Field label="Competitors" value={startup.competitors}/>
+            <Field label="Current Achievements" value={startup.current_achievements}/>
+            <Field label="Product / Demo Link" value={startup.demo_url}/>
           </CardBody>
         </Card>
 
@@ -145,6 +185,7 @@ export const StartupProfile = () => {
           <CardHeader title="Startup Stage"/>
           <CardBody>
             <StageBadge stage={startup.startup_stage}/>
+            <Field label="Readiness Category" value={startup.readiness_category?.replaceAll("_", " ")}/>
           </CardBody>
         </Card>
 
@@ -155,6 +196,10 @@ export const StartupProfile = () => {
             <Field label="Funding Stage" value={startup.funding_stage}/>
             <Field label="Investment Sought" value={startup.investment_amount ? formatCurrency(startup.investment_amount) : undefined}/>
             <Field label="Previous Investment" value={startup.previous_investment ? formatCurrency(startup.previous_investment) : undefined}/>
+            <Field label="Gross Sales Revenue Year-to-Date" value={startup.revenue_ytd ? formatCurrency(startup.revenue_ytd) : undefined}/>
+            <Field label="Equity Offered" value={startup.equity_percentage ? `${startup.equity_percentage}%${startup.equity_negotiable ? " (negotiable)" : ""}` : undefined}/>
+            <Field label="Intended Use of Investment" value={startup.investment_use}/>
+            <Field label="Funding Requirements" value={startup.funding_requirements}/>
           </CardBody>
         </Card>
       </div>
