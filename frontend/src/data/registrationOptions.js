@@ -1,3 +1,5 @@
+import { getCountryCallingCode } from "libphonenumber-js";
+
 export const industryDomains = [
   "IT & Computer Science",
   "Engineering & Technology",
@@ -101,3 +103,23 @@ const regionNames = typeof Intl.DisplayNames === "function"
 export const countryOptions = countryCodes
   .map((code) => regionNames?.of(code) || code)
   .sort((a, b) => a.localeCompare(b));
+
+export const countryCallingCode = (countryName) => {
+  const code = countryCodes.find((countryCode) => (
+    (regionNames?.of(countryCode) || countryCode) === countryName
+  ));
+  if (!code) return "";
+  try {
+    return `+${getCountryCallingCode(code)}`;
+  } catch {
+    return "";
+  }
+};
+
+export const applyCountryCallingCode = (countryName, phone) => {
+  const callingCode = countryCallingCode(countryName);
+  if (!callingCode) return phone;
+  const localNumber = String(phone || "").trim()
+    .replace(/^\+\d{1,4}[\s.-]*/, "");
+  return `${callingCode}${localNumber ? ` ${localNumber}` : " "}`;
+};

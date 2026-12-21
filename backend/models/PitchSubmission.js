@@ -17,6 +17,10 @@ const pitchSubmissionSchema = new mongoose.Schema(
             enum: ["INITIAL", "REVISED", "MINI_PITCH", "INVESTOR_PITCH"],
             default: "INITIAL",
         },
+        media_type: {
+            type: String,
+            enum: ["PITCH_DECK", "PITCH_VIDEO"],
+        },
         file_url: { type: String, required: true },
         file_name: String,
         notes: String,

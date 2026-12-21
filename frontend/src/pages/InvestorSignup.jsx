@@ -20,6 +20,7 @@ import {
   preferredSectorOptions,
   strategicSupportOptions,
   ticketSizeOptions,
+  applyCountryCallingCode,
 } from "@/data/registrationOptions";
 
 const initialForm = {
@@ -285,13 +286,16 @@ export const InvestorSignup = () => {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input label="Organization" value={form.organization} onChange={(event) => update("organization", event.target.value)}/>
                 <Input label="Designation" value={form.designation} onChange={(event) => update("designation", event.target.value)}/>
-                <Input label="Phone Number" type="tel" required autoComplete="tel" placeholder="+94 77 123 4567" value={form.phone} onChange={(event) => update("phone", event.target.value)}/>
-                <Input label="LinkedIn Profile" type="url" required placeholder="https://www.linkedin.com/in/your-profile" value={form.linkedin_url} onChange={(event) => update("linkedin_url", event.target.value)}/>
                 <div>
-                  <Input label="Country" list="investor-country-options" required autoComplete="country-name" value={form.country} onChange={(event) => update("country", event.target.value)}/>
+                  <Input label="Country" list="investor-country-options" required autoComplete="country-name" value={form.country} onChange={(event) => {
+                    update("country", event.target.value);
+                    update("phone", applyCountryCallingCode(event.target.value, form.phone));
+                  }}/>
                   <datalist id="investor-country-options">{countryOptions.map((country) => <option key={country} value={country}/>)}</datalist>
                 </div>
                 <Input label="City" value={form.city} onChange={(event) => update("city", event.target.value)}/>
+                <Input label="Phone Number" type="tel" required autoComplete="tel" placeholder="+94 77 123 4567" value={form.phone} onChange={(event) => update("phone", event.target.value)}/>
+                <Input label="LinkedIn Profile" type="url" required placeholder="https://www.linkedin.com/in/your-profile" value={form.linkedin_url} onChange={(event) => update("linkedin_url", event.target.value)}/>
               </div>
               <Textarea label="Short Bio" value={form.bio} onChange={(event) => update("bio", event.target.value)}/>
             </section>
@@ -387,7 +391,7 @@ export const InvestorSignup = () => {
               <Checkbox required label="I agree to TRACE's Terms & Conditions and Privacy Policy." checked={confirmations.terms_privacy} onChange={(event) => setConfirmations((current) => ({ ...current, terms_privacy: event.target.checked }))}/>
               <div>
                 <Checkbox required label="I agree to sign and comply with the TRACE Angel X Non-Disclosure Agreement (NDA)." checked={confirmations.nda_acknowledged} onChange={(event) => setConfirmations((current) => ({ ...current, nda_acknowledged: event.target.checked }))}/>
-                <p className="ml-7 mt-1 text-xs text-slate-500">This acknowledgement is not a signed NDA. TRACE will arrange the required NDA signing separately.</p>
+                <p className="ml-7 mt-1 text-xs text-slate-500">This acknowledgement is not a signed NDA. TRACE will share any required NDA through Documents for you to review and sign.</p>
               </div>
             </section>
 
@@ -413,7 +417,7 @@ export const InvestorSignup = () => {
               <Checkbox required label="I agree to TRACE's Terms & Conditions and Privacy Policy." checked={confirmations.terms_privacy} onChange={(event) => setConfirmations((current) => ({ ...current, terms_privacy: event.target.checked }))}/>
               <div>
                 <Checkbox required label="I agree to sign and comply with the TRACE Angel X Non-Disclosure Agreement (NDA)." checked={confirmations.nda_acknowledged} onChange={(event) => setConfirmations((current) => ({ ...current, nda_acknowledged: event.target.checked }))}/>
-                <p className="ml-7 mt-1 text-xs text-slate-500">This acknowledgement is not a signed NDA. TRACE will arrange the required NDA signing separately.</p>
+                <p className="ml-7 mt-1 text-xs text-slate-500">This acknowledgement is not a signed NDA. TRACE will share any required NDA through Documents for you to review and sign.</p>
               </div>
             </section>
             <div className="flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row">

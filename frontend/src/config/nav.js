@@ -32,7 +32,6 @@ export const investorNav = [
   { label: "TRACE Startup Network", path: "/investor/startups", icon: Building2 },
   { label: "Events & Sessions", path: "/investor/events", icon: CalendarDays },
   { label: "Investment History", path: "/investor/investments", icon: History },
-  { label: "Opportunities", path: "/investor/opportunities", icon: Handshake },
   { label: "Documents", path: "/investor/documents", icon: FileText },
   { label: "Connection Requests", path: "/investor/connections", icon: Handshake },
   { label: "Inquiries", path: "/investor/inquiries", icon: MessageCircleQuestion },

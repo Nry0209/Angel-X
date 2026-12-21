@@ -16,6 +16,13 @@ const sameId = (left, right) => String(left?._id || left) === String(right?._id 
 
 const canAccessDocument = (doc, userId, role) => {
     if (role === "TRACE ADMIN") return true;
+    if (["NDA", "MOU"].includes(doc.category)) {
+        return doc.uploaded_by?.role === "TRACE ADMIN" &&
+            (doc.visible_to || []).some((id) => sameId(id, userId));
+    }
+    if (role === "INVESTOR") {
+        return false;
+    }
     if (sameId(doc.owner, userId) || sameId(doc.uploaded_by, userId)) return true;
     return (doc.visible_to || []).some((id) => sameId(id, userId));
 };
@@ -25,6 +32,7 @@ const memberDocumentView = (document, userId, role) => {
     if (role === "TRACE ADMIN" || sameId(document.owner, userId) || sameId(document.uploaded_by, userId)) {
         return data;
     }
+    data.uploaded_by = data.uploaded_by?._id || data.uploaded_by;
     data.visible_to = [];
     data.signed_by = (data.signed_by || []).filter((id) => sameId(id, userId));
     data.related_startup = null;
@@ -47,8 +55,15 @@ const validateRecipients = async (userId, role, recipientIds) => {
     const approvedUsers = await User.find({
         _id: { $in: uniqueIds },
         account_status: "APPROVED",
+        ...(role === "TRACE ADMIN" ? { role: "INVESTOR" } : {}),
     }).select("_id");
-    if (approvedUsers.length !== uniqueIds.length) return { error: "All recipients must be approved platform members" };
+    if (approvedUsers.length !== uniqueIds.length) {
+        return {
+            error: role === "TRACE ADMIN"
+                ? "All recipients must be approved investors"
+                : "All recipients must be approved platform members",
+        };
+    }
     if (role === "TRACE ADMIN") return { recipients: uniqueIds };
 
     for (const recipient of uniqueIds) {
@@ -125,20 +140,21 @@ const validateDocumentLinks = async (userId, role, relatedStartupId, relatedInve
 
 const uploadDocument = async (req, res) => {
     try {
+        if (req.user.role !== "TRACE ADMIN") {
+            return res.status(403).json({ success: false, message: "Only TRACE admins can upload documents" });
+        }
         if (!req.file) return res.status(400).json({ success: false, message: "A file is required" });
         const { title, category, related_startup, related_investor, visible_to } = req.body;
-        if (!["NDA", "MOU", "PITCH_DECK", "PITCH_VIDEO", "PRODUCT_DEMO", "BUSINESS_PLAN", "OTHER"].includes(category)) {
-            return res.status(400).json({ success: false, message: "A valid document category is required" });
+        if (!["NDA", "MOU"].includes(category)) {
+            return res.status(400).json({ success: false, message: "Only NDAs and MOUs can be uploaded here" });
         }
         const links = await validateDocumentLinks(req.user.id, req.user.role, related_startup, related_investor);
         if (links.error) return res.status(400).json({ success: false, message: links.error });
         const recipients = await validateRecipients(req.user.id, req.user.role, parseRecipients(visible_to));
         if (recipients.error) return res.status(400).json({ success: false, message: recipients.error });
-
-        const isNdaOrMou = category === "NDA" || category === "MOU";
-        const status = isNdaOrMou
-            ? req.user.role === "TRACE ADMIN" ? "VERIFIED" : "SUBMITTED"
-            : "ACTIVE";
+        if (!recipients.recipients.length) {
+            return res.status(400).json({ success: false, message: "Select at least one investor to share this document with" });
+        }
         const document = await Document.create({
             title: title || req.file.originalname,
             category,
@@ -150,21 +166,12 @@ const uploadDocument = async (req, res) => {
             related_startup: related_startup || undefined,
             related_investor: related_investor || undefined,
             visible_to: recipients.recipients,
-            status,
+            status: "VERIFIED",
         });
         if (recipients.recipients.length) {
             await notifyUsers(recipients.recipients, {
                 title: "New Document Available",
                 message: `A new ${category || "document"} has been shared with you.`,
-                notification_type: "DOCUMENT",
-                related_id: document._id,
-            });
-        }
-        if (isNdaOrMou && req.user.role !== "TRACE ADMIN") {
-            const admins = await User.find({ role: "TRACE ADMIN", account_status: "APPROVED" }).select("_id");
-            await notifyUsers(admins.map((admin) => admin._id), {
-                title: "New Confidential Document Submission",
-                message: "A member submitted a document for TRACE review.",
                 notification_type: "DOCUMENT",
                 related_id: document._id,
             });
@@ -181,14 +188,26 @@ const shareDocument = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ success: false, message: "Invalid document ID" });
         }
-        const document = await Document.findById(req.params.id);
+        const document = await Document.findById(req.params.id).populate("uploaded_by", "role");
         if (!document) return res.status(404).json({ success: false, message: "Document not found" });
-        if (req.user.role !== "TRACE ADMIN" && !sameId(document.owner, req.user.id)) {
+        if (req.user.role !== "TRACE ADMIN") {
             return res.status(404).json({ success: false, message: "Document not found" });
+        }
+        if (!["NDA", "MOU"].includes(document.category) || document.uploaded_by?.role !== "TRACE ADMIN") {
+            return res.status(400).json({ success: false, message: "Only NDAs and MOUs can be shared here" });
         }
         const recipients = await validateRecipients(req.user.id, req.user.role, parseRecipients(req.body.visible_to));
         if (recipients.error) return res.status(400).json({ success: false, message: recipients.error });
         document.visible_to = recipients.recipients;
+        document.signed_by = document.signed_by.filter((id) =>
+            recipients.recipients.some((recipient) => sameId(recipient, id))
+        );
+        document.status = recipients.recipients.length &&
+            recipients.recipients.every((recipient) =>
+                document.signed_by.some((signedBy) => sameId(signedBy, recipient))
+            )
+            ? "SIGNED"
+            : "VERIFIED";
         await document.save();
         if (recipients.recipients.length) {
             await notifyUsers(recipients.recipients, {
@@ -210,15 +229,25 @@ const getMyDocuments = async (req, res) => {
         const filter = {
             $or: [{ owner: req.user.id }, { uploaded_by: req.user.id }, { visible_to: req.user.id }],
         };
-        if (req.query.category) filter.category = req.query.category;
+        if (req.user.role === "INVESTOR") {
+            filter.category = req.query.category
+                ? req.query.category
+                : { $in: ["NDA", "MOU"] };
+        } else if (req.query.category) {
+            filter.category = req.query.category;
+        }
         const documents = await Document.find(filter)
             .populate("owner", "email role")
+            .populate("uploaded_by", "role")
             .populate("related_startup", "startup_name")
             .populate("related_investor", "full_name")
             .sort({ createdAt: -1 });
-        return res.json({ success: true, data: documents.map((document) =>
-            memberDocumentView(document, req.user.id, req.user.role)
-        ) });
+        return res.json({
+            success: true,
+            data: documents
+                .filter((document) => canAccessDocument(document, req.user.id, req.user.role))
+                .map((document) => memberDocumentView(document, req.user.id, req.user.role)),
+        });
     } catch (error) {
         console.error("Failed to retrieve member documents:", error);
         return res.status(500).json({ success: false, message: "Failed to retrieve documents" });
@@ -245,7 +274,7 @@ const getDocument = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ success: false, message: "Invalid document ID" });
         }
-        const document = await Document.findById(req.params.id);
+        const document = await Document.findById(req.params.id).populate("uploaded_by", "role");
         if (!document) return res.status(404).json({ success: false, message: "Document not found" });
         if (!canAccessDocument(document, req.user.id, req.user.role)) {
             return res.status(404).json({ success: false, message: "Document not found" });
@@ -265,7 +294,7 @@ const signDocument = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ success: false, message: "Invalid document ID" });
         }
-        const document = await Document.findById(req.params.id);
+        const document = await Document.findById(req.params.id).populate("uploaded_by", "role");
         if (!document || !canAccessDocument(document, req.user.id, req.user.role)) {
             return res.status(404).json({ success: false, message: "Document not found" });
         }
@@ -292,6 +321,12 @@ const signDocument = async (req, res) => {
             document.signed_by.some((signedBy) => sameId(signedBy, id))
         ) ? "SIGNED" : "VERIFIED";
         await document.save();
+        if (document.category === "NDA" && document.status === "SIGNED") {
+            await Investor.updateMany(
+                { user: { $in: document.visible_to } },
+                { $set: { nda_status: "SIGNED" } }
+            );
+        }
         return res.json({
             success: true,
             message: "Signature recorded",
@@ -360,7 +395,7 @@ const serveUpload = async (req, res) => {
             }
         }
 
-        const document = await Document.findOne({ file_url: fileUrl });
+        const document = await Document.findOne({ file_url: fileUrl }).populate("uploaded_by", "role");
         if (document) {
             if (!user || !canAccessDocument(document, user._id, user.role)) {
                 return res.status(user ? 404 : 401).end();
@@ -372,13 +407,7 @@ const serveUpload = async (req, res) => {
         if (pitch) {
             const isOwner = user && sameId(pitch.startup?.user, user._id);
             const isAdmin = user?.role === "TRACE ADMIN";
-            const isInvestorAllowed = user?.role === "INVESTOR" &&
-                pitch.status === "APPROVED" &&
-                pitch.startup?.pitch_visibility_approved &&
-                pitch.startup?.investor_visibility_consent &&
-                ["ANGEL_X_CURATED", "BOTH"].includes(pitch.startup?.investor_directory_visibility) &&
-                pitch.startup?.evaluation_status === "PITCHING_SELECTED";
-            if (!isOwner && !isAdmin && !isInvestorAllowed) return res.status(user ? 404 : 401).end();
+            if (!isOwner && !isAdmin) return res.status(user ? 404 : 401).end();
             return res.download(filePath, pitch.file_name || filename);
         }
 
@@ -391,7 +420,7 @@ const serveUpload = async (req, res) => {
         });
         if (event) {
             const isEventImage = event.image_url === fileUrl || (event.photos || []).includes(fileUrl);
-            const publicEventImage = event.status === "UPCOMING" && event.public_listing && isEventImage;
+            const publicEventImage = event.public_listing && isEventImage;
             let memberCanView = Boolean(user && (
                 user.role === "TRACE ADMIN" || event.target_audience.includes(user.role)
             ));

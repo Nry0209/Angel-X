@@ -115,7 +115,6 @@ function App() {
             <Route path="startups/:id" element={<StartupDetail />}/>
             <Route path="events" element={<InvestorEvents />}/>
             <Route path="investments" element={<InvestmentHistory />}/>
-            <Route path="opportunities" element={<InvestmentOpportunities role="INVESTOR"/>}/>
             <Route path="documents" element={<InvestorDocuments />}/>
             <Route path="connections" element={<InvestorConnections />}/>
             <Route path="inquiries" element={<InvestorInquiries />}/>

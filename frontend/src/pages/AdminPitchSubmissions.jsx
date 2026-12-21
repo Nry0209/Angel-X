@@ -51,12 +51,13 @@ export const AdminPitchSubmissions = () => {
     };
     if (loading) return <PageLoader />;
     return <div>
-      <PageHeader title="Pitch Submissions" subtitle="Review startup pitch materials before investor-directory visibility."/>
+      <PageHeader title="Pitch Submissions" subtitle="Review startup pitch decks and videos. Only the submitting startup and TRACE admins can view these files; share any investor-requested video manually."/>
       {pitches.length === 0 ? <EmptyState icon={<FileText className="size-6"/>} title="No pitch submissions"/> : (
         <Table>
-          <Thead><Th>Startup</Th><Th>Pitch Type</Th><Th>File</Th><Th>Submitted</Th><Th>Status</Th><Th>Actions</Th></Thead>
+          <Thead><Th>Startup</Th><Th>Media</Th><Th>Pitch Type</Th><Th>File</Th><Th>Submitted</Th><Th>Status</Th><Th>Actions</Th></Thead>
           <Tbody>{pitches.map((pitch) => <Tr key={pitch._id}>
             <Td className="font-medium text-slate-800">{pitch.startup?.startup_name || "Unknown startup"}</Td>
+            <Td>{pitch.media_type ? pitch.media_type.replace("PITCH_", "").replace(/_/g, " ") : "Legacy submission"}</Td>
             <Td>{pitch.pitch_type.replace(/_/g, " ")}</Td>
             <Td className="max-w-[200px] truncate">{pitch.file_name}</Td>
             <Td>{formatDate(pitch.createdAt)}</Td>

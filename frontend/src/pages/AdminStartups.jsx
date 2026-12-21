@@ -63,6 +63,7 @@ export const AdminStartups = () => {
     const [search, setSearch] = useState("");
     const [industry, setIndustry] = useState("");
     const [stage, setStage] = useState("");
+    const [readiness, setReadiness] = useState("");
     const [selectionStage, setSelectionStage] = useState("");
     const [cohortYear, setCohortYear] = useState("");
     const [intakeDetail, setIntakeDetail] = useState(null);
@@ -129,9 +130,13 @@ export const AdminStartups = () => {
             .some((value) => String(value || "").toLowerCase().includes(searchTerm));
         const matchesIndustry = !industry || s.industry === industry;
         const matchesStage = !stage || s.startup_stage === stage;
+        const matchesReadiness = !readiness ||
+            s.readiness_category === readiness ||
+            (readiness === "PRODUCT_SERVICE_READY" && s.readiness_category === "PRODUCT_LAUNCH_READY") ||
+            (readiness === "BUSINESS_READY" && s.readiness_category === "OPERATING_GROWTH_READY");
         const startupCohortYear = typeof s.cohort === "string" ? null : s.cohort?.year;
         const matchesCohortYear = !cohortYear || String(startupCohortYear) === cohortYear;
-        return !selectionStage && matchesSearch && matchesIndustry && matchesStage && matchesCohortYear;
+        return !selectionStage && matchesSearch && matchesIndustry && matchesStage && matchesReadiness && matchesCohortYear;
     });
     const filteredIntakeApplications = intakeApplications.filter((application) => {
         const searchTerm = search.trim().toLowerCase();
@@ -202,6 +207,10 @@ export const AdminStartups = () => {
             { label: `Not yet classified (${selectionStageCounts.UNCLASSIFIED})`, value: "UNCLASSIFIED" },
         ]} className="sm:max-w-xs"/>
         <Select value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="All industries" options={industries.map((i) => ({ label: i, value: i }))} className="sm:max-w-xs"/>
+        <Select value={readiness} onChange={(e) => setReadiness(e.target.value)} placeholder="All readiness categories" options={[
+            { label: "Product / Service Ready", value: "PRODUCT_SERVICE_READY" },
+            { label: "Business Ready", value: "BUSINESS_READY" },
+        ]} className="sm:max-w-xs"/>
         <Select value={stage} onChange={(e) => setStage(e.target.value)} placeholder="All stages" options={[
             { label: "Idea", value: "IDEA" },
             { label: "POC Ready", value: "POC_READY" },
@@ -348,8 +357,8 @@ export const AdminStartups = () => {
               <StageSelector value={form.startup_stage} onChange={(v) => setForm((f) => ({ ...f, startup_stage: v }))}/>
             </div>
             <Select label="Readiness Category" value={form.readiness_category || ""} onChange={(e) => setForm((f) => ({ ...f, readiness_category: e.target.value }))} options={[
-              { label: "Operating and growth-ready", value: "OPERATING_GROWTH_READY" },
-              { label: "Product/service launch-ready", value: "PRODUCT_LAUNCH_READY" },
+              { label: "Business ready - investment to grow", value: "BUSINESS_READY" },
+              { label: "Product/service ready - investment to launch", value: "PRODUCT_SERVICE_READY" },
             ]}/>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Investment Sought (LKR)" type="number" min="0" value={form.investment_amount ?? ""} onChange={(e) => setForm((f) => ({ ...f, investment_amount: e.target.value === "" ? "" : Number(e.target.value) }))}/>
@@ -390,7 +399,6 @@ export const AdminStartups = () => {
               <div className="mt-3 space-y-2">
                 <Checkbox label="Approve equity visibility" checked={Boolean(form.equity_visibility_approved)} onChange={(e) => setForm((f) => ({ ...f, equity_visibility_approved: e.target.checked }))}/>
                 <Checkbox label="Approve investment amount visibility" checked={Boolean(form.investment_amount_visibility_approved)} onChange={(e) => setForm((f) => ({ ...f, investment_amount_visibility_approved: e.target.checked }))}/>
-                <Checkbox label="Approve pitch material visibility" checked={Boolean(form.pitch_visibility_approved)} onChange={(e) => setForm((f) => ({ ...f, pitch_visibility_approved: e.target.checked }))}/>
               </div>
             </div>
             <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">

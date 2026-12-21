@@ -10,6 +10,37 @@ const normalizeStartupName = (value) => String(value || "")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
+const investmentRanges = {
+    UNDER_3M: { min: null, max: 3_000_000, maxInclusive: false },
+    "3_5M": { min: 3_000_000, minInclusive: true, max: 5_000_000, maxInclusive: false },
+    "5_10M": { min: 5_000_000, minInclusive: true, max: 10_000_000, maxInclusive: false },
+    "10_30M": { min: 10_000_000, minInclusive: true, max: 30_000_000, maxInclusive: true },
+    ABOVE_30M: { min: 30_000_000, minInclusive: false, max: null },
+};
+const investmentAmountFilters = {
+    UNDER_3M: { $gte: 0, $lt: 3_000_000 },
+    "3_5M": { $gte: 3_000_000, $lt: 5_000_000 },
+    "5_10M": { $gte: 5_000_000, $lt: 10_000_000 },
+    "10_30M": { $gte: 10_000_000, $lte: 30_000_000 },
+    ABOVE_30M: { $gt: 30_000_000 },
+};
+const investmentAmountMatchesRange = (value, rangeKey) => {
+    if (!Object.prototype.hasOwnProperty.call(investmentRanges, rangeKey)) return false;
+    const range = investmentRanges[rangeKey];
+    const text = String(value ?? "").replace(/,/g, "").trim().toLowerCase();
+    const numbers = text.match(/\d+(?:\.\d+)?/g)?.map(Number) || [];
+    if (!numbers.length || numbers.some((amount) => !Number.isFinite(amount))) return false;
+    const multiplier = /million|mn|\d\s*m\b/i.test(text)
+        ? 1_000_000
+        : /thousand|\d\s*k\b/i.test(text) ? 1_000 : 1;
+    const amountMin = Math.min(...numbers) * multiplier;
+    const amountMax = Math.max(...numbers) * multiplier;
+    const matchesLowerBound = range.min === null ||
+        (range.minInclusive ? amountMax >= range.min : amountMax > range.min);
+    const matchesUpperBound = range.max === null ||
+        (range.maxInclusive ? amountMin <= range.max : amountMin < range.max);
+    return matchesLowerBound && matchesUpperBound;
+};
 const safeExternalUrl = (value) => /^https?:\/\/\S+$/i.test(String(value || "").trim())
     ? String(value).trim()
     : undefined;
@@ -35,7 +66,8 @@ const publicStartup = (startup, category, connectionStatus) => {
         business_model: startup.business_model,
         competitors: startup.competitors,
         current_achievements: startup.current_achievements,
-        demo_url: startup.demo_url,
+        product_status: startup.product_status,
+        business_operating_duration: startup.business_operating_duration,
         startup_stage: startup.startup_stage,
         readiness_category: startup.readiness_category,
         investment_seeking: startup.investment_seeking,
@@ -53,9 +85,6 @@ const publicStartup = (startup, category, connectionStatus) => {
     if (startup.investment_amount_visibility_approved) {
         data.investment_amount = startup.investment_amount;
     }
-    if (category === "ANGEL_X_CURATED" && startup.pitch_visibility_approved) {
-        data.approved_pitch_deck = startup.approved_pitch_deck;
-    }
     if (connectionStatus === "ACCEPTED") {
         data.official_email = startup.official_email;
         data.phone = startup.phone;
@@ -70,7 +99,6 @@ const publicCohortApplication = (application, contactAccessStatus = null) => ({
     startup_name: application.business_name,
     description: application.elevator_pitch,
     website_or_social: safeExternalUrl(application.website_or_social),
-    demo_video_url: safeExternalUrl(application.demo_video_url),
     investment_sought_lkr: application.investment_sought_lkr,
     equity_offered_percent: application.equity_offered_percent,
     gross_sales_revenue_ytd_a: application.gross_sales_revenue_ytd_a,
@@ -106,7 +134,7 @@ const isEligible = async (startup, category) => {
         !startup.description?.trim() ||
         !startup.product_service?.trim() ||
         !startup.startup_stage ||
-        !["OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"].includes(startup.readiness_category)
+        !["PRODUCT_SERVICE_READY", "BUSINESS_READY", "OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"].includes(startup.readiness_category)
     ) return false;
     if (category === "ANGEL_X_CURATED") {
         return (
@@ -133,9 +161,12 @@ const getStartups = async (req, res) => {
 const getStartupDirectory = async (req, res) => {
     try {
         const category = req.query.category === "ANGEL_X_CURATED" ? "ANGEL_X_CURATED" : "TRACE_NETWORK";
-        const { industry, startup_stage, source, location, readiness_category, search } = req.query;
+        const { industry, startup_stage, source, location, readiness_category, search, investment_range: investmentRange } = req.query;
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
+        if (investmentRange && !Object.prototype.hasOwnProperty.call(investmentRanges, investmentRange)) {
+            return res.status(400).json({ success: false, message: "Invalid investment range" });
+        }
         const approvedUsers = await User.find({ role: "STARTUP", account_status: "APPROVED" }).distinct("_id");
         const filter = {
             user: { $in: approvedUsers },
@@ -145,14 +176,20 @@ const getStartupDirectory = async (req, res) => {
             description: { $exists: true, $ne: "" },
             product_service: { $exists: true, $ne: "" },
             startup_stage: { $exists: true, $ne: "" },
-            readiness_category: { $in: ["OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"] },
+            readiness_category: { $in: ["PRODUCT_SERVICE_READY", "BUSINESS_READY", "OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"] },
         };
+        const curatedProfileFilter = { ...filter };
 
         if (industry) filter.industry = industry;
         if (startup_stage) filter.startup_stage = startup_stage;
         if (source) filter.programme_sources = source;
         if (location) filter.location = new RegExp(escapeRegex(location), "i");
         if (readiness_category) filter.readiness_category = readiness_category;
+        if (investmentRange) {
+            filter.investment_seeking = true;
+            filter.investment_amount_visibility_approved = true;
+            filter.investment_amount = investmentAmountFilters[investmentRange];
+        }
         if (search) {
             const searchPattern = new RegExp(escapeRegex(search), "i");
             filter.$or = [
@@ -169,26 +206,44 @@ const getStartupDirectory = async (req, res) => {
                 !readiness_category &&
                 (!source || source === "ANGEL_X");
             const applicationFilter = { selection_stages: "ANGEL_X_FINALIST" };
+            const searchPattern = search ? new RegExp(escapeRegex(search), "i") : null;
+            const locationPattern = location ? new RegExp(escapeRegex(location), "i") : null;
             if (search) {
-                const searchPattern = new RegExp(escapeRegex(search), "i");
                 applicationFilter.$or = [
                     { business_name: searchPattern },
                     { elevator_pitch: searchPattern },
                 ];
             }
             const [startupProfiles, cohortApplications] = await Promise.all([
-                Startup.find(filter).populate("cohort", "cohort_name year").sort({ startup_name: 1 }).lean(),
+                Startup.find(curatedProfileFilter).populate("cohort", "cohort_name year").sort({ startup_name: 1 }).lean(),
                 canIncludeCohortApplications
                     ? CohortApplication.find(applicationFilter)
-                        .select("business_name elevator_pitch website_or_social demo_video_url investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year")
+                        .select("business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year")
                         .sort({ business_name: 1 })
                         .lean()
                     : [],
             ]);
+            const matchingStartupProfiles = startupProfiles.filter((startup) => {
+                if (industry && startup.industry !== industry) return false;
+                if (startup_stage && startup.startup_stage !== startup_stage) return false;
+                if (source && !(startup.programme_sources || []).includes(source)) return false;
+                if (locationPattern && !locationPattern.test(startup.location || "")) return false;
+                if (readiness_category && startup.readiness_category !== readiness_category) return false;
+                if (searchPattern && ![
+                    startup.startup_name,
+                    startup.industry,
+                    startup.product_service,
+                ].some((value) => searchPattern.test(value || ""))) return false;
+                if (investmentRange && (
+                    !startup.investment_seeking ||
+                    !startup.investment_amount_visibility_approved ||
+                    !investmentAmountMatchesRange(startup.investment_amount, investmentRange)
+                )) return false;
+                return true;
+            });
             const applicationDetails = [
                 "elevator_pitch",
                 "website_or_social",
-                "demo_video_url",
                 "investment_sought_lkr",
                 "equity_offered_percent",
                 "gross_sales_revenue_ytd_a",
@@ -209,11 +264,14 @@ const getStartupDirectory = async (req, res) => {
                 `${startup.cohort?.year || ""}:${normalizeStartupName(startup.startup_name)}`
             ));
             const curatedEntries = [
-                ...startupProfiles.map((startup) => publicStartup(startup, category)),
+                ...matchingStartupProfiles.map((startup) => publicStartup(startup, category)),
                 ...Array.from(applicationsByStartup.values())
                     .filter((application) => !profileKeys.has(
                         `${application.cohort_year}:${normalizeStartupName(application.business_name)}`
                     ))
+                    .filter((application) =>
+                        !investmentRange || investmentAmountMatchesRange(application.investment_sought_lkr, investmentRange)
+                    )
                     .map(publicCohortApplication),
             ].sort((a, b) => {
                 const cohortDifference = Number(b.cohort_year || 0) - Number(a.cohort_year || 0);
@@ -261,7 +319,7 @@ const getStartupById = async (req, res) => {
                     _id: id,
                     selection_stages: "ANGEL_X_FINALIST",
                 })
-                    .select("business_name elevator_pitch website_or_social demo_video_url investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year")
+                    .select("business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year")
                     .lean();
                 if (application) {
                     const existingRequest = await ConnectionRequest.findOne({
@@ -326,9 +384,12 @@ const updateStartupAdmin = async (req, res) => {
             "investment_seeking", "investment_amount", "equity_percentage", "equity_negotiable",
             "previous_investment", "funding_stage", "revenue_ytd", "investment_use",
             "funding_requirements", "readiness_category", "programme_sources",
+            "product_status", "business_operating_duration", "detailed_business_description",
+            "intellectual_property_status", "current_challenges", "future_business_plans",
+            "business_plan_url", "supporting_document_urls",
             "investor_directory_visibility",
             "equity_visibility_approved", "investment_amount_visibility_approved",
-            "pitch_visibility_approved", "evaluation_status", "pitch_status",
+            "evaluation_status", "pitch_status",
         ];
         const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
         const visibility = updates.investor_directory_visibility;

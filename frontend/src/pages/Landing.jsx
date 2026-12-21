@@ -237,17 +237,17 @@ export const Landing = () => {
               <CalendarDays className="size-3.5"/> Networking & Investment
             </span>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Upcoming TRACE Angel X Events
+              TRACE Angel X Events
             </h2>
             <p className="mt-2.5 max-w-xl text-base text-slate-600">
-              Join exclusive pitch sessions, founder-investor roundtables, and cohort demo days.
+              Explore upcoming and past pitch sessions, founder-investor roundtables, and cohort events.
             </p>
           </div>
 
           <div className="mt-12">
             {events === null && <PageLoader />}
             {events && events.length === 0 && (
-              <EmptyState icon={<CalendarDays className="size-6"/>} title="No upcoming events yet" description="TRACE Angel X events will be listed here as they are scheduled."/>
+              <EmptyState icon={<CalendarDays className="size-6"/>} title="No events listed yet" description="TRACE Angel X events will be listed here as they are scheduled."/>
             )}
             {events && events.length > 0 && (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -275,11 +275,9 @@ export const Landing = () => {
                       </span>
 
                       {/* Top Right Status Badge */}
-                      {event.badge && (
-                        <span className="absolute top-3 right-3 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
-                          {event.badge}
-                        </span>
-                      )}
+                      <span className="absolute top-3 right-3 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+                        {event.status?.replace(/_/g, " ") || "EVENT"}
+                      </span>
 
                       {/* Date Badge over image */}
                       <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-sm backdrop-blur-xs">

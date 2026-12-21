@@ -24,10 +24,10 @@ router.use(authenticate, requireApproved);
 
 router.get("/mine", getMyDocuments);
 router.get("/all", authorizeRole("TRACE ADMIN"), getAllDocuments);
-router.post("/", upload.single("file"), uploadDocument);
+router.post("/", authorizeRole("TRACE ADMIN"), upload.single("file"), uploadDocument);
 router.get("/:id", getDocument);
 router.put("/:id/sign", signDocument);
-router.put("/:id/share", shareDocument);
+router.put("/:id/share", authorizeRole("TRACE ADMIN"), shareDocument);
 router.put("/:id/review", authorizeRole("TRACE ADMIN"), reviewDocument);
 
 module.exports = router;

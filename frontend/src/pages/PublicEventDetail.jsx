@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { StatusBadge } from "@/components/Badge";
 import { PageLoader } from "@/components/Spinner";
 import { formatDate, formatLabel } from "@/lib/format";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
@@ -109,12 +110,7 @@ export const PublicEventDetail = () => {
             <span className="rounded-full bg-primary-500/20 px-3.5 py-1 text-xs font-semibold text-primary-200 ring-1 ring-primary-400/40 backdrop-blur-md">
               {formatLabel(event.event_type) !== "—" ? formatLabel(event.event_type) : "TRACE Angel X"}
             </span>
-
-            {event.badge && (
-              <span className="rounded-full bg-accent-500 px-3.5 py-1 text-xs font-semibold text-white shadow-sm">
-                {event.badge}
-              </span>
-            )}
+            <StatusBadge status={event.status}/>
           </div>
 
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
@@ -279,14 +275,16 @@ export const PublicEventDetail = () => {
                 </div>
 
                 {/* Add to Google Calendar Button */}
-                <div className="mt-6 border-t border-slate-100 pt-5">
-                  <a href={calendarUrl} target="_blank" rel="noreferrer" className="block w-full">
-                    <Button variant="outline" fullWidth className="gap-2">
-                      <ExternalLink className="size-4" />
-                      <span>Add to Google Calendar</span>
-                    </Button>
-                  </a>
-                </div>
+                {["UPCOMING", "ONGOING"].includes(event.status) && (
+                  <div className="mt-6 border-t border-slate-100 pt-5">
+                    <a href={calendarUrl} target="_blank" rel="noreferrer" className="block w-full">
+                      <Button variant="outline" fullWidth className="gap-2">
+                        <ExternalLink className="size-4" />
+                        <span>Add to Google Calendar</span>
+                      </Button>
+                    </a>
+                  </div>
+                )}
               </Card>
 
               {/* Registration / Application CTA Card */}

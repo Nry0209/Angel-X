@@ -192,11 +192,24 @@ const register = async (req, res) => {
             if (profileData.industry === "Other" && !String(profileData.industry_other || "").trim()) {
                 return res.status(400).json({ success: false, message: "Specify the other startup domain" });
             }
-            if (!["PRODUCT_LAUNCH_READY", "OPERATING_GROWTH_READY"].includes(profileData.readiness_category)) {
+            if (!["PRODUCT_SERVICE_READY", "BUSINESS_READY", "PRODUCT_LAUNCH_READY", "OPERATING_GROWTH_READY"].includes(profileData.readiness_category)) {
                 return res.status(400).json({ success: false, message: "Select a valid business-readiness option" });
             }
             if (!["IDEA", "POC_READY", "MVP_READY", "PRODUCT_READY", "MARKET_READY", "UP_AND_RUNNING", "SCALING"].includes(profileData.startup_stage)) {
                 return res.status(400).json({ success: false, message: "Select a valid startup stage" });
+            }
+            const isProductReady = ["PRODUCT_SERVICE_READY", "PRODUCT_LAUNCH_READY"].includes(profileData.readiness_category);
+            if (isProductReady) {
+                if (!["IDEA", "POC_READY", "MVP_READY", "PRODUCT_READY", "MARKET_READY"].includes(profileData.startup_stage)) {
+                    return res.status(400).json({ success: false, message: "Select a valid product readiness stage" });
+                }
+            } else {
+                if (!["UP_AND_RUNNING", "SCALING"].includes(profileData.startup_stage)) {
+                    return res.status(400).json({ success: false, message: "Select a valid operating business stage" });
+                }
+                if (!String(profileData.business_operating_duration || "").trim()) {
+                    return res.status(400).json({ success: false, message: "Select how long the business has been operating" });
+                }
             }
             const seekingInvestment = parseBoolean(profileData.investment_seeking);
             if (seekingInvestment === undefined) {
@@ -239,12 +252,15 @@ const register = async (req, res) => {
             profileData.industry_other = profileData.industry === "Other"
                 ? String(profileData.industry_other).trim()
                 : undefined;
-            if (profileData.readiness_category === "PRODUCT_LAUNCH_READY") {
+            if (isProductReady) {
                 delete profileData.revenue_ytd;
                 delete profileData.previous_investment;
+                delete profileData.business_operating_duration;
+                delete profileData.current_achievements;
             } else {
                 delete profileData.estimated_unit_cost;
                 delete profileData.expected_selling_price;
+                delete profileData.product_status;
             }
         }
 
@@ -257,7 +273,12 @@ const register = async (req, res) => {
             return res.status(400).json({ success: false, message: "Country is required" });
         }
         for (const field of ["website", "linkedin_url"]) {
-            if (!hasValidHttpUrl(String(profileData[field] || "").trim())) {
+            const fieldValue = String(profileData[field] || "").trim();
+            if (!fieldValue) {
+                delete profileData[field];
+                continue;
+            }
+            if (!hasValidHttpUrl(fieldValue)) {
                 return res.status(400).json({ success: false, message: `Enter a valid ${field.replace(/_/g, " ")}` });
             }
         }

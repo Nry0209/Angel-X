@@ -120,15 +120,11 @@ export const StartupDetail = () => {
               <CardHeader title="Startup Pitch"/>
               <CardBody>
                 <p className="whitespace-pre-wrap text-sm text-slate-600">{startup.description || "No pitch description provided."}</p>
+                <p className="mt-3 text-xs text-slate-500">Pitch decks and videos are not displayed here. Contact TRACE to request pitch materials; videos are shared manually by email.</p>
                 <div className="mt-4 flex flex-wrap gap-4 text-sm">
                   {startup.website_or_social && (
                     <a href={startup.website_or_social} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-primary-700 hover:text-primary-800">
                       <Globe className="size-4"/> Website / Social
-                    </a>
-                  )}
-                  {startup.demo_video_url && (
-                    <a href={startup.demo_video_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-primary-700 hover:text-primary-800">
-                      <ExternalLink className="size-4"/> Demo video
                     </a>
                   )}
                 </div>
@@ -333,6 +329,7 @@ export const StartupDetail = () => {
                 ? "Contact access has been approved by TRACE."
                 : "TRACE reviews investor interest and coordinates consent before sharing contact details."}
           </p>
+          <p className="mt-2 text-xs text-primary-100">Pitch decks and videos are not available in the directory. Contact TRACE to request them; videos are shared manually by email.</p>
           <Button
             variant="secondary"
             className="mt-4"

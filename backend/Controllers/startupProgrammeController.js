@@ -237,12 +237,31 @@ const getMyPitches = async (req, res) => {
 const submitPitch = async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ success: false, message: "A pitch file is required" });
+        const mediaType = req.body.media_type;
+        if (!["PITCH_DECK", "PITCH_VIDEO"].includes(mediaType)) {
+            return res.status(400).json({ success: false, message: "Select whether this file is a pitch deck or pitch video" });
+        }
+        const videoMimeTypes = ["video/mp4", "video/webm", "video/quicktime"];
+        const deckMimeTypes = [
+            "application/pdf",
+            "application/vnd.ms-powerpoint",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        ];
+        if (!(mediaType === "PITCH_VIDEO" ? videoMimeTypes : deckMimeTypes).includes(req.file.mimetype)) {
+            return res.status(400).json({
+                success: false,
+                message: mediaType === "PITCH_VIDEO"
+                    ? "Upload an MP4, WebM, or QuickTime video"
+                    : "Upload a PDF or PowerPoint pitch deck",
+            });
+        }
         const startup = await Startup.findOne({ user: req.user.id });
         if (!startup) return res.status(404).json({ success: false, message: "Startup profile not found" });
         const pitch = await PitchSubmission.create({
             startup: startup._id,
             submitted_by: req.user.id,
             pitch_type: req.body.pitch_type || "INITIAL",
+            media_type: mediaType,
             file_url: `/uploads/${req.file.filename}`,
             file_name: req.file.originalname,
             notes: String(req.body.notes || "").slice(0, 2000),
@@ -292,7 +311,6 @@ const reviewPitch = async (req, res) => {
         await pitch.save();
         pitch.startup.pitch_status = status === "APPROVED" ? "APPROVED" :
             status === "REVISION_REQUIRED" ? "REVISION_REQUIRED" : "NOT_SUBMITTED";
-        if (status === "APPROVED") pitch.startup.approved_pitch_deck = pitch.file_url;
         await pitch.startup.save();
         await notifyUser({
             user: pitch.submitted_by,

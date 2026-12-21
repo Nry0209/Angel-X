@@ -68,7 +68,7 @@ export const PublicFooter = () => {
               </li>
               <li>
                 <Link to="/#events" className="transition-colors hover:text-white">
-                  Upcoming Events
+                  All Events
                 </Link>
               </li>
               <li>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, Eye, FileText, ClipboardCheck } from "lucide-react";
+import { Download, Eye, FileText, ClipboardCheck, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import { PageHeader } from "@/components/PageHeader";
 import { Tabs } from "@/components/Tabs";
@@ -8,9 +8,14 @@ import { StatusBadge } from "@/components/Badge";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { Modal } from "@/components/Modal";
+import { Button } from "@/components/Button";
+import { Input } from "@/components/Input";
 import { Select } from "@/components/Select";
 import { Textarea } from "@/components/Textarea";
-import { getAllDocuments } from "@/api/documents";
+import { Checkbox } from "@/components/Checkbox";
+import { FileUpload } from "@/components/FileUpload";
+import { getAllDocuments, uploadDocument } from "@/api/documents";
+import { getAllInvestors } from "@/api/investors";
 import { fileUrl } from "@/lib/api";
 import { getErrorMessage } from "@/lib/api";
 import { downloadFile, openFile } from "@/lib/download";
@@ -20,14 +25,20 @@ const categories = [
     { label: "All", value: "ALL" },
     { label: "NDA", value: "NDA" },
     { label: "MOU", value: "MOU" },
-    { label: "Pitch Deck", value: "PITCH_DECK" },
     { label: "Business Documents", value: "BUSINESS_PLAN" },
     { label: "Other", value: "OTHER" },
 ];
 export const AdminDocuments = () => {
     const [documents, setDocuments] = useState([]);
+    const [investors, setInvestors] = useState([]);
     const [loading, setLoading] = useState(true);
     const [tab, setTab] = useState("ALL");
+    const [uploadOpen, setUploadOpen] = useState(false);
+    const [title, setTitle] = useState("");
+    const [category, setCategory] = useState("NDA");
+    const [file, setFile] = useState(null);
+    const [recipients, setRecipients] = useState([]);
+    const [uploading, setUploading] = useState(false);
     const [reviewing, setReviewing] = useState(null);
     const [reviewStatus, setReviewStatus] = useState("UNDER_REVIEW");
     const [reviewNotes, setReviewNotes] = useState("");
@@ -37,6 +48,9 @@ export const AdminDocuments = () => {
         .catch((error) => toast.error(getErrorMessage(error, "Failed to load documents")));
     useEffect(() => {
         load().finally(() => setLoading(false));
+        getAllInvestors()
+            .then((response) => setInvestors((response.data || []).filter((investor) => investor.user?.account_status === "APPROVED")))
+            .catch((error) => toast.error(getErrorMessage(error, "Failed to load investors")));
     }, []);
     const handleOpen = async (doc) => {
         try {
@@ -66,9 +80,43 @@ export const AdminDocuments = () => {
             setSaving(false);
         }
     };
+    const handleUpload = async () => {
+        if (!file) {
+            toast.error("Choose an NDA or MOU to upload");
+            return;
+        }
+        if (!recipients.length) {
+            toast.error("Select at least one investor");
+            return;
+        }
+        setUploading(true);
+        try {
+            const formData = new FormData();
+            formData.append("file", file);
+            formData.append("title", title || file.name);
+            formData.append("category", category);
+            formData.append("visible_to", recipients.join(","));
+            await uploadDocument(formData);
+            toast.success("Document uploaded and shared");
+            setUploadOpen(false);
+            setTitle("");
+            setCategory("NDA");
+            setFile(null);
+            setRecipients([]);
+            load();
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Failed to upload document"));
+        } finally {
+            setUploading(false);
+        }
+    };
     const filtered = tab === "ALL" ? documents : documents.filter((d) => d.category === tab);
     return (<div>
-      <PageHeader title="Documents" subtitle="All documents uploaded across the TRACE Angel X platform."/>
+      <PageHeader
+        title="Documents"
+        subtitle="Manage NDA and MOU files. Select the investors who can view and sign each document."
+        action={<Button onClick={() => setUploadOpen(true)}><Upload className="size-4"/> Upload NDA / MOU</Button>}
+      />
 
       <Tabs tabs={categories} value={tab} onChange={(v) => setTab(v)}/>
 
@@ -114,6 +162,36 @@ export const AdminDocuments = () => {
             </Tbody>
           </Table>)}
       </div>
+      <Modal open={uploadOpen} onClose={() => setUploadOpen(false)} title="Upload NDA or MOU" footer={<>
+        <Button variant="secondary" onClick={() => setUploadOpen(false)}>Cancel</Button>
+        <Button onClick={handleUpload} loading={uploading}>Upload and Share</Button>
+      </>}>
+        <div className="space-y-4">
+          <Input label="Title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Investor NDA"/>
+          <Select label="Document type" value={category} onChange={(event) => setCategory(event.target.value)} options={[
+            { label: "NDA", value: "NDA" },
+            { label: "MOU", value: "MOU" },
+          ]}/>
+          <FileUpload label="NDA / MOU file" value={file} onChange={setFile}/>
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-slate-700">Share with investors</p>
+            {investors.length === 0 ? <p className="text-sm text-slate-500">No approved investors found.</p> : investors.map((investor) => {
+                const userId = investor.user?._id;
+                if (!userId) return null;
+                const label = [investor.full_name, investor.organization, investor.user?.email].filter(Boolean).join(" · ");
+                return <Checkbox
+                  key={userId}
+                  label={label}
+                  checked={recipients.includes(userId)}
+                  onChange={(event) => setRecipients((current) => event.target.checked
+                    ? [...new Set([...current, userId])]
+                    : current.filter((id) => id !== userId))}
+                />;
+            })}
+          </div>
+          <p className="text-xs text-slate-500">Selected investors can view and sign this document online. Other members cannot access it.</p>
+        </div>
+      </Modal>
       <Modal open={Boolean(reviewing)} onClose={() => setReviewing(null)} title="Review Confidential Document" footer={<>
         <button type="button" onClick={() => setReviewing(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm">Cancel</button>
         <button type="button" onClick={handleReview} disabled={saving} className="rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">{saving ? "Saving..." : "Save Review"}</button>

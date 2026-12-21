@@ -77,7 +77,7 @@ const getMyCohortById = async (req, res) => {
                     description: { $exists: true, $ne: "" },
                     product_service: { $exists: true, $ne: "" },
                     startup_stage: { $exists: true },
-                    readiness_category: { $in: ["OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"] },
+                    readiness_category: { $in: ["PRODUCT_SERVICE_READY", "BUSINESS_READY", "OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"] },
                 } : {}),
             }).select("startup_name industry"),
             Investor.countDocuments({ _id: { $in: cohort.investors } }),

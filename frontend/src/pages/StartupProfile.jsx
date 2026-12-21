@@ -15,7 +15,7 @@ import { ProtectedImage } from "@/components/ProtectedImage";
 import { getMyProfile, updateStartupProfile } from "@/api/profile";
 import { getErrorMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
-import { countryOptions, industryDomains } from "@/data/registrationOptions";
+import { applyCountryCallingCode, countryOptions, industryDomains } from "@/data/registrationOptions";
 export const StartupProfile = () => {
     const [startup, setStartup] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -65,7 +65,13 @@ export const StartupProfile = () => {
           <Card>
             <CardHeader title="Overview"/>
             <CardBody className="grid gap-4 sm:grid-cols-2">
-              <Input label="Startup Name" required value={form.startup_name || ""} onChange={(e) => update("startup_name", e.target.value)}/>
+              <Input
+                label="Startup / Business Name"
+                required
+                hint="Enter the name your startup or business is commonly known by. If you have not established a separate brand, enter the name you currently use for your venture."
+                value={form.startup_name || ""}
+                onChange={(e) => update("startup_name", e.target.value)}
+              />
               <Input label="Registered Business / Company Name" value={form.registered_business_name || ""} onChange={(e) => update("registered_business_name", e.target.value)}/>
               <Input label="Founder Name" value={form.founder_name || ""} onChange={(e) => update("founder_name", e.target.value)}/>
               <Input label="Founder Profession / Designation" value={form.founder_designation || ""} onChange={(e) => update("founder_designation", e.target.value)}/>
@@ -77,15 +83,23 @@ export const StartupProfile = () => {
               </div>
               {form.industry === "Other" && <Input label="Other Startup Domain" required value={form.industry_other || ""} onChange={(e) => update("industry_other", e.target.value)}/>}
               <div>
-                <Input label="Country" list="startup-profile-countries" required value={form.country || ""} onChange={(e) => update("country", e.target.value)}/>
+                <Input label="Country" list="startup-profile-countries" required value={form.country || ""} onChange={(e) => {
+                  update("country", e.target.value);
+                  update("phone", applyCountryCallingCode(e.target.value, form.phone));
+                }}/>
                 <datalist id="startup-profile-countries">{countryOptions.map((country) => <option key={country} value={country}/>)}</datalist>
               </div>
               <Input label="City" value={form.city || ""} onChange={(e) => update("city", e.target.value)}/>
-              <Input label="Website" value={form.website || ""} onChange={(e) => update("website", e.target.value)}/>
+              <Input label="Phone" value={form.phone || ""} onChange={(e) => update("phone", e.target.value)}/>
+              <Input label="Website (Optional)" type="url" placeholder="https://" hint="Leave blank if you do not have a website or official social page." value={form.website || ""} onChange={(e) => update("website", e.target.value)}/>
               <Input label="LinkedIn" value={form.linkedin_url || ""} onChange={(e) => update("linkedin_url", e.target.value)}/>
               <Input label="Official Email" value={form.official_email || ""} onChange={(e) => update("official_email", e.target.value)}/>
-              <Input label="Phone" value={form.phone || ""} onChange={(e) => update("phone", e.target.value)}/>
-              <Input label="Product / Service Name" value={form.product_service_name || ""} onChange={(e) => update("product_service_name", e.target.value)}/>
+              <Input
+                label="Product / Service Name"
+                hint="Enter the specific product, service or solution for which you are seeking investment. If it has the same name as your startup, you can enter the same name."
+                value={form.product_service_name || ""}
+                onChange={(e) => update("product_service_name", e.target.value)}
+              />
               <Textarea label="Short Description" className="sm:col-span-2" value={form.description || ""} onChange={(e) => update("description", e.target.value)}/>
             </CardBody>
           </Card>
@@ -100,7 +114,12 @@ export const StartupProfile = () => {
               <Textarea label="Product / Service Description" value={form.product_service || ""} onChange={(e) => update("product_service", e.target.value)}/>
               <Textarea label="Competitors" value={form.competitors || ""} onChange={(e) => update("competitors", e.target.value)}/>
               <Textarea label="Current Achievements" value={form.current_achievements || ""} onChange={(e) => update("current_achievements", e.target.value)}/>
+              <Textarea label="Detailed Business Description" value={form.detailed_business_description || ""} onChange={(e) => update("detailed_business_description", e.target.value)}/>
+              <Textarea label="Intellectual Property Status" value={form.intellectual_property_status || ""} onChange={(e) => update("intellectual_property_status", e.target.value)}/>
+              <Textarea label="Current Challenges" value={form.current_challenges || ""} onChange={(e) => update("current_challenges", e.target.value)}/>
+              <Textarea label="Future Business Plans" value={form.future_business_plans || ""} onChange={(e) => update("future_business_plans", e.target.value)}/>
               <Input label="Product / Demo Link" type="url" value={form.demo_url || ""} onChange={(e) => update("demo_url", e.target.value)}/>
+              <Input label="Business Plan URL" type="url" value={form.business_plan_url || ""} onChange={(e) => update("business_plan_url", e.target.value)}/>
               <Input label="Estimated Unit Cost (LKR)" type="number" min="0.01" step="any" value={form.estimated_unit_cost ?? ""} onChange={(e) => update("estimated_unit_cost", e.target.value === "" ? "" : Number(e.target.value))}/>
               <Input label="Expected Selling Price (LKR)" type="number" min="0.01" step="any" value={form.expected_selling_price ?? ""} onChange={(e) => update("expected_selling_price", e.target.value === "" ? "" : Number(e.target.value))}/>
             </CardBody>
@@ -118,14 +137,26 @@ export const StartupProfile = () => {
             <CardBody className="space-y-4">
               <Select label="Readiness Category" value={form.readiness_category || ""} onChange={(e) => update("readiness_category", e.target.value)} options={[
                 { label: "Not selected", value: "" },
-                { label: "Operating and growth-ready", value: "OPERATING_GROWTH_READY" },
-                { label: "Product/service launch-ready", value: "PRODUCT_LAUNCH_READY" },
+                { label: "Business ready - investment to grow", value: "BUSINESS_READY" },
+                { label: "Product/service ready - investment to launch", value: "PRODUCT_SERVICE_READY" },
               ]}/>
               <Checkbox
                 label="I consent to TRACE sharing my marked profile information with authorised investors."
                 checked={Boolean(form.investor_visibility_consent)}
                 onChange={(e) => update("investor_visibility_consent", e.target.checked)}
               />
+              {["BUSINESS_READY", "OPERATING_GROWTH_READY"].includes(form.readiness_category) && (
+                <>
+                  <Select label="How long has the business been operating?" value={form.business_operating_duration || ""} onChange={(e) => update("business_operating_duration", e.target.value)} options={[
+                    { label: "Less than 6 months", value: "Less than 6 months" },
+                    { label: "6-12 months", value: "6-12 months" },
+                    { label: "1-2 years", value: "1-2 years" },
+                    { label: "2-5 years", value: "2-5 years" },
+                    { label: "More than 5 years", value: "More than 5 years" },
+                  ]}/>
+                  <Textarea label="Current Business Achievements / Traction" value={form.current_achievements || ""} onChange={(e) => update("current_achievements", e.target.value)}/>
+                </>
+              )}
               <p className="text-xs text-slate-500">Consent does not automatically publish your profile. TRACE also needs to enable a directory category.</p>
             </CardBody>
           </Card>
@@ -208,7 +239,12 @@ export const StartupProfile = () => {
             <Field label="Product / Service Description" value={startup.product_service}/>
             <Field label="Competitors" value={startup.competitors}/>
             <Field label="Current Achievements" value={startup.current_achievements}/>
+            <Field label="Detailed Business Description" value={startup.detailed_business_description}/>
+            <Field label="Intellectual Property Status" value={startup.intellectual_property_status}/>
+            <Field label="Current Challenges" value={startup.current_challenges}/>
+            <Field label="Future Business Plans" value={startup.future_business_plans}/>
             <Field label="Product / Demo Link" value={startup.demo_url}/>
+            <Field label="Business Plan" value={startup.business_plan_url}/>
             <Field label="Estimated Unit Cost" value={startup.estimated_unit_cost ? formatCurrency(startup.estimated_unit_cost) : undefined}/>
             <Field label="Expected Selling Price" value={startup.expected_selling_price ? formatCurrency(startup.expected_selling_price) : undefined}/>
           </CardBody>
@@ -219,6 +255,12 @@ export const StartupProfile = () => {
           <CardBody>
             <StageBadge stage={startup.startup_stage}/>
             <Field label="Readiness Category" value={startup.readiness_category?.replaceAll("_", " ")}/>
+            {["BUSINESS_READY", "OPERATING_GROWTH_READY"].includes(startup.readiness_category) && (
+              <>
+                <Field label="Operating Duration" value={startup.business_operating_duration}/>
+                <Field label="Current Business Achievements / Traction" value={startup.current_achievements}/>
+              </>
+            )}
           </CardBody>
         </Card>
 

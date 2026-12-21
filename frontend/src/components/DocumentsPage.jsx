@@ -1,45 +1,38 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Download, Eye, FilePenLine, FileText, Upload } from "lucide-react";
+import { Download, Eye, FilePenLine, FileText } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Tabs } from "@/components/Tabs";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { StatusBadge } from "@/components/Badge";
-import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
-import { Modal } from "@/components/Modal";
-import { Input } from "@/components/Input";
-import { Select } from "@/components/Select";
-import { FileUpload } from "@/components/FileUpload";
-import { Checkbox } from "@/components/Checkbox";
-import { getMyDocuments, signDocument, uploadDocument } from "@/api/documents";
-import { getMyConnections } from "@/api/connections";
+import { getMyDocuments, signDocument } from "@/api/documents";
 import { fileUrl, getErrorMessage } from "@/lib/api";
 import { downloadFile, openFile } from "@/lib/download";
 import { formatDate } from "@/lib/format";
 import { useAuthStore } from "@/store/authStore";
-const categories = [
+const commonCategories = [
     { label: "All", value: "ALL" },
     { label: "NDA", value: "NDA" },
     { label: "MOU", value: "MOU" },
+];
+const startupCategories = [
+    ...commonCategories,
     { label: "Pitch Deck", value: "PITCH_DECK" },
+    { label: "Pitch Video", value: "PITCH_VIDEO" },
     { label: "Business Documents", value: "BUSINESS_PLAN" },
     { label: "Other", value: "OTHER" },
 ];
 export const DocumentsPage = () => {
     const userId = useAuthStore((s) => s.user?.id);
+    const userRole = useAuthStore((s) => s.user?.role);
     const [documents, setDocuments] = useState([]);
-    const [approvedIntroductions, setApprovedIntroductions] = useState([]);
-    const [recipients, setRecipients] = useState([]);
     const [loading, setLoading] = useState(true);
     const [tab, setTab] = useState("ALL");
-    const [uploadOpen, setUploadOpen] = useState(false);
-    const [title, setTitle] = useState("");
-    const [category, setCategory] = useState("OTHER");
-    const [file, setFile] = useState(null);
-    const [saving, setSaving] = useState(false);
     const [signingId, setSigningId] = useState(null);
+    const isInvestor = userRole === "INVESTOR";
+    const categories = isInvestor ? commonCategories : startupCategories;
     const handleOpen = async (doc) => {
         try {
             await openFile(fileUrl(doc.file_url));
@@ -55,45 +48,15 @@ export const DocumentsPage = () => {
         }
     };
     const load = () => {
-        setLoading(true);
         getMyDocuments()
             .then((res) => setDocuments(res.data))
+            .catch((error) => toast.error(getErrorMessage(error, "Failed to load documents")))
             .finally(() => setLoading(false));
     };
     useEffect(() => {
         load();
-        getMyConnections()
-            .then((res) => setApprovedIntroductions((res.data || []).filter((connection) => connection.status === "ACCEPTED")))
-            .catch((error) => toast.error(getErrorMessage(error, "Failed to load approved introductions")));
     }, []);
     const filtered = tab === "ALL" ? documents : documents.filter((d) => d.category === tab);
-    const handleUpload = async () => {
-        if (!file) {
-            toast.error("Please choose a file to upload");
-            return;
-        }
-        setSaving(true);
-        try {
-            const formData = new FormData();
-            formData.append("file", file);
-            formData.append("title", title || file.name);
-            formData.append("category", category);
-            if (recipients.length) formData.append("visible_to", recipients.join(","));
-            await uploadDocument(formData);
-            toast.success("Document uploaded");
-            setUploadOpen(false);
-            setTitle("");
-            setFile(null);
-            setRecipients([]);
-            load();
-        }
-        catch (err) {
-            toast.error(getErrorMessage(err, "Failed to upload document"));
-        }
-        finally {
-            setSaving(false);
-        }
-    };
     const handleSign = async (id) => {
         setSigningId(id);
         try {
@@ -109,9 +72,12 @@ export const DocumentsPage = () => {
         }
     };
     return (<div>
-      <PageHeader title="Documents" subtitle="NDAs, MOUs and shared files, visible only to those with permission." action={<Button onClick={() => setUploadOpen(true)}>
-            <Upload className="size-4"/> Upload Document
-          </Button>}/>
+      <PageHeader
+        title="Documents"
+        subtitle={isInvestor
+            ? "NDAs and MOUs shared with you by TRACE. Contact TRACE for other documents."
+            : "Documents available to your startup. Submit pitch decks and videos from Pitch Submissions."}
+      />
 
       <Tabs tabs={categories} value={tab} onChange={(v) => setTab(v)}/>
 
@@ -152,37 +118,5 @@ export const DocumentsPage = () => {
             </Tbody>
           </Table>)}
       </div>
-
-      <Modal open={uploadOpen} onClose={() => setUploadOpen(false)} title="Upload Document" footer={<>
-            <Button variant="secondary" onClick={() => setUploadOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleUpload} loading={saving}>
-              Upload
-            </Button>
-          </>}>
-        <div className="space-y-4">
-          <Input label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Signed NDA - TRACE"/>
-          <Select label="Category" value={category} onChange={(e) => setCategory(e.target.value)} options={categories.filter((c) => c.value !== "ALL")}/>
-          {approvedIntroductions.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-slate-700">Share with an approved introduction (optional)</p>
-              {approvedIntroductions.map((connection) => {
-                const other = String(connection.requester?._id) === String(userId) ? connection.target : connection.requester;
-                if (!other?._id) return null;
-                return <Checkbox
-                  key={connection._id}
-                  label={`${other.role === "INVESTOR" ? "Investor" : "Startup"} (${other.email || "approved participant"})`}
-                  checked={recipients.includes(other._id)}
-                  onChange={(e) => setRecipients((current) => e.target.checked
-                    ? [...new Set([...current, other._id])]
-                    : current.filter((id) => id !== other._id))}
-                />;
-              })}
-            </div>
-          )}
-          <FileUpload label="File" value={file} onChange={setFile}/>
-        </div>
-      </Modal>
     </div>);
 };

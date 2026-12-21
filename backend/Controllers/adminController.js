@@ -475,9 +475,9 @@ const createAdminAccount = async (req, res) => {
 const getDashboardStats = async (req, res) => {
     try {
         const [
-            registeredStartupProfiles,
+            approvedStartupUsers,
+            approvedInvestorUsers,
             importedStartupApplications,
-            registeredInvestorProfiles,
             importedCohortInvestors,
             pendingApplications,
             activeCohort,
@@ -486,9 +486,9 @@ const getDashboardStats = async (req, res) => {
             pendingConnections,
             cohortSelectionSummary,
         ] = await Promise.all([
-            Startup.countDocuments(),
+            User.find({ role: "STARTUP", account_status: "APPROVED" }).distinct("_id"),
+            User.find({ role: "INVESTOR", account_status: "APPROVED" }).distinct("_id"),
             CohortApplication.countDocuments(),
-            Investor.countDocuments(),
             CohortInvestor.countDocuments(),
             User.countDocuments({ account_status: "PENDING", role: { $in: ["STARTUP", "INVESTOR"] } }),
             Cohort.findOne({ status: "ACTIVE" }).sort({ year: -1 }),
@@ -496,6 +496,10 @@ const getDashboardStats = async (req, res) => {
             Inquiry.countDocuments({ status: "PENDING" }),
             ConnectionRequest.countDocuments({ status: { $in: ["UNDER_REVIEW", "PENDING"] } }),
             CohortSelectionSummary.findOne({ cohort_year: 2026 }).lean(),
+        ]);
+        const [registeredStartupProfiles, registeredInvestorProfiles] = await Promise.all([
+            Startup.countDocuments({ user: { $in: approvedStartupUsers } }),
+            Investor.countDocuments({ user: { $in: approvedInvestorUsers } }),
         ]);
 
         return res.json({
@@ -521,6 +525,10 @@ const getDashboardStats = async (req, res) => {
 
 const getReports = async (req, res) => {
     try {
+        const [approvedStartupUsers, approvedInvestorUsers] = await Promise.all([
+            User.find({ role: "STARTUP", account_status: "APPROVED" }).distinct("_id"),
+            User.find({ role: "INVESTOR", account_status: "APPROVED" }).distinct("_id"),
+        ]);
         const [
             registeredStartups,
             approvedStartups,
@@ -533,9 +541,9 @@ const getReports = async (req, res) => {
             completedAmountAgg,
         ] = await Promise.all([
             Startup.countDocuments(),
-            User.countDocuments({ role: "STARTUP", account_status: "APPROVED" }),
+            Startup.countDocuments({ user: { $in: approvedStartupUsers } }),
             Investor.countDocuments(),
-            User.countDocuments({ role: "INVESTOR", account_status: "APPROVED" }),
+            Investor.countDocuments({ user: { $in: approvedInvestorUsers } }),
             Cohort.countDocuments({ status: "ACTIVE" }),
             Event.countDocuments(),
             InvestmentOpportunity.countDocuments({ status: { $in: ["INITIAL_DISCUSSION", "DUE_DILIGENCE", "NEGOTIATION"] } }),

@@ -7,12 +7,24 @@ import { PageLoader } from "@/components/Spinner";
 import { StartupCard } from "@/components/StartupCard";
 import { getStartupDirectory } from "@/api/startups";
 import { Button } from "@/components/Button";
+import { Select } from "@/components/Select";
+import { industryDomains } from "@/data/registrationOptions";
+
+const investmentRanges = [
+    { label: "Under LKR 3 million", value: "UNDER_3M" },
+    { label: "LKR 3–5 million", value: "3_5M" },
+    { label: "LKR 5–10 million", value: "5_10M" },
+    { label: "LKR 10–30 million", value: "10_30M" },
+    { label: "Above LKR 30 million", value: "ABOVE_30M" },
+];
 
 export const StartupDirectory = () => {
     const [startups, setStartups] = useState([]);
     const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
+    const [industry, setIndustry] = useState("");
+    const [investmentRange, setInvestmentRange] = useState("");
 
     useEffect(() => {
         let cancelled = false;
@@ -20,6 +32,8 @@ export const StartupDirectory = () => {
         getStartupDirectory({
             category: "ANGEL_X_CURATED",
             search: search || undefined,
+            industry: industry || undefined,
+            investment_range: investmentRange || undefined,
             page: pagination.page,
             limit: 12,
         })
@@ -35,7 +49,7 @@ export const StartupDirectory = () => {
                 if (!cancelled) setLoading(false);
             });
         return () => { cancelled = true; };
-    }, [search, pagination.page]);
+    }, [search, industry, investmentRange, pagination.page]);
 
     return (
       <div>
@@ -70,17 +84,42 @@ export const StartupDirectory = () => {
           Final investor-pitch participants across Angel X cohorts. Selection does not mean an investment has been made.
         </p>
 
-        <div className="mb-6">
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(190px,0.8fr)_minmax(190px,0.8fr)]">
           <SearchInput
             value={search}
             onChange={(value) => { setSearch(value); setPagination((current) => ({ ...current, page: 1 })); }}
             placeholder="Search name or product"
-            className="max-w-sm"
+            className="w-full max-w-none"
+          />
+          <Select
+            label="Domain"
+            value={industry}
+            onChange={(event) => {
+              setIndustry(event.target.value);
+              setPagination((current) => ({ ...current, page: 1 }));
+            }}
+            options={[
+              { label: "All domains", value: "" },
+              ...industryDomains.map((domain) => ({ label: domain, value: domain })),
+            ]}
+          />
+          <Select
+            label="Investment sought"
+            value={investmentRange}
+            hint="Amounts use LKR; filtered results require a disclosed investment amount."
+            onChange={(event) => {
+              setInvestmentRange(event.target.value);
+              setPagination((current) => ({ ...current, page: 1 }));
+            }}
+            options={[
+              { label: "Any amount", value: "" },
+              ...investmentRanges,
+            ]}
           />
         </div>
 
         {loading ? <PageLoader/> : startups.length === 0 ? (
-          <EmptyState icon={<Building2 className="size-6"/>} title="No authorised startups found" description="Try different filters, or check back as TRACE authorises more profiles."/>
+          <EmptyState icon={<Building2 className="size-6"/>} title="No authorised startups found" description="Try another search or filter, or check back as TRACE authorises more profiles."/>
         ) : (
           <>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

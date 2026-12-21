@@ -264,10 +264,9 @@ const completeEvent = (req, res) => setEventStatus(req, res, "COMPLETED");
 
 const getPublicEvents = async (req, res) => {
     try {
-        const events = await Event.find({ status: "UPCOMING", public_listing: true })
+        const events = await Event.find({ public_listing: true })
             .select("event_name event_type description full_description highlights agenda event_date start_time end_time venue address speaker status image_url public_listing")
             .sort({ event_date: 1 })
-            .limit(6);
 
         return res.json({ success: true, data: events });
     } catch (error) {
@@ -280,7 +279,7 @@ const getPublicEventById = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ success: false, message: "Invalid event ID" });
         }
-        const event = await Event.findOne({ _id: req.params.id, status: "UPCOMING", public_listing: true })
+        const event = await Event.findOne({ _id: req.params.id, public_listing: true })
             .select("event_name event_type description full_description highlights agenda event_date start_time end_time venue address speaker image_url photos status");
         if (!event) return res.status(404).json({ success: false, message: "Event not found" });
         return res.json({ success: true, data: event });

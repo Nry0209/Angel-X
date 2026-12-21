@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import {
   countryOptions,
+  applyCountryCallingCode,
   expertiseOptions,
   geographicInterestOptions,
   investmentStageOptions,
@@ -142,13 +143,16 @@ export const InvestorProfile = () => {
               <Input label="Full Name" required value={form.full_name || ""} onChange={(event) => update("full_name", event.target.value)}/>
               <Input label="Organization" value={form.organization || ""} onChange={(event) => update("organization", event.target.value)}/>
               <Input label="Designation" value={form.designation || ""} onChange={(event) => update("designation", event.target.value)}/>
-              <Input label="Phone Number" type="tel" required placeholder="+94 77 123 4567" value={form.phone || ""} onChange={(event) => update("phone", event.target.value)}/>
-              <Input label="LinkedIn Profile" type="url" required value={form.linkedin_url || ""} onChange={(event) => update("linkedin_url", event.target.value)}/>
               <div>
-                <Input label="Country" list="investor-profile-countries" required value={form.country || ""} onChange={(event) => update("country", event.target.value)}/>
+                <Input label="Country" list="investor-profile-countries" required value={form.country || ""} onChange={(event) => {
+                  update("country", event.target.value);
+                  update("phone", applyCountryCallingCode(event.target.value, form.phone));
+                }}/>
                 <datalist id="investor-profile-countries">{countryOptions.map((country) => <option key={country} value={country}/>)}</datalist>
               </div>
               <Input label="City" value={form.city || ""} onChange={(event) => update("city", event.target.value)}/>
+              <Input label="Phone Number" type="tel" required placeholder="+94 77 123 4567" value={form.phone || ""} onChange={(event) => update("phone", event.target.value)}/>
+              <Input label="LinkedIn Profile" type="url" required value={form.linkedin_url || ""} onChange={(event) => update("linkedin_url", event.target.value)}/>
               <Textarea label="Short Bio" className="sm:col-span-2" value={form.bio || ""} onChange={(event) => update("bio", event.target.value)}/>
             </CardBody>
           </Card>
@@ -275,7 +279,7 @@ export const InvestorProfile = () => {
             <Field label="Experience Details" value={investor.investment_experience}/>
             <Field label="Preferred Markets" value={displaySelections(investor.geographic_interests, investor.geographic_interest_other)}/>
             <Field label="Application Status" value={investor.user?.account_status?.replaceAll("_", " ")}/>
-            <Field label="NDA Signing Status" value={investor.nda_status === "SIGNED" ? "Signed" : "Pending - TRACE onboarding required"}/>
+            <Field label="NDA Signing Status" value={investor.nda_status === "SIGNED" ? "Signed" : "Pending - check Documents for an NDA to sign"}/>
           </CardBody>
         </Card>
       </div>

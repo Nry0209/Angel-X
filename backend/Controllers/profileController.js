@@ -89,7 +89,11 @@ const updateStartupProfile = async (req, res) => {
             "official_email", "phone", "website", "linkedin_url", "logo_url", "location",
             "country", "city", "industry", "industry_other", "product_service_name",
             "description", "problem", "solution", "product_service", "estimated_unit_cost",
-            "expected_selling_price", "target_market",
+            "expected_selling_price", "product_status", "business_operating_duration",
+            "detailed_business_description", "intellectual_property_status",
+            "current_challenges", "future_business_plans", "business_plan_url",
+            "supporting_document_urls",
+            "target_market",
             "business_model", "competitors", "current_achievements", "demo_url", "startup_stage",
             "investment_seeking", "investment_amount", "equity_percentage", "equity_negotiable",
             "previous_investment", "funding_stage", "revenue_ytd", "investment_use",
@@ -125,6 +129,9 @@ const updateStartupProfile = async (req, res) => {
             return res.status(400).json({ success: false, message: "Specify the other startup domain" });
         }
         if (req.body.industry !== undefined && req.body.industry !== "Other") startup.industry_other = undefined;
+        if (Object.prototype.hasOwnProperty.call(req.body, "website")) {
+            startup.website = String(req.body.website || "").trim() || undefined;
+        }
         if (req.body.country !== undefined || req.body.city !== undefined) {
             startup.location = [startup.city, startup.country].filter(Boolean).join(", ");
         }
@@ -134,6 +141,15 @@ const updateStartupProfile = async (req, res) => {
             startup.equity_negotiable = false;
             startup.investment_use = undefined;
             startup.funding_requirements = undefined;
+        }
+        if (["PRODUCT_SERVICE_READY", "PRODUCT_LAUNCH_READY"].includes(startup.readiness_category)) {
+            startup.revenue_ytd = undefined;
+            startup.previous_investment = undefined;
+            startup.business_operating_duration = undefined;
+        } else if (["BUSINESS_READY", "OPERATING_GROWTH_READY"].includes(startup.readiness_category)) {
+            startup.estimated_unit_cost = undefined;
+            startup.expected_selling_price = undefined;
+            startup.product_status = undefined;
         }
 
         await startup.save();
