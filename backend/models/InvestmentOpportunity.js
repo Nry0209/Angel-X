@@ -4,7 +4,11 @@ const progressUpdateSchema = new mongoose.Schema(
     {
         author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
         meeting_date: Date,
+        meeting_time: String,
+        meeting_method: { type: String, enum: ["PHYSICAL", "VIRTUAL"] },
+        venue: String,
         meeting_occurred: Boolean,
+        continuity: { type: String, enum: ["CONTINUING", "NOT_CONTINUING"] },
         discussion_status: String,
         summary: String,
         next_steps: String,

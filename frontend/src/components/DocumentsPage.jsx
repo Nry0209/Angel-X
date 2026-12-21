@@ -18,9 +18,8 @@ const commonCategories = [
     { label: "MOU", value: "MOU" },
 ];
 const startupCategories = [
-    ...commonCategories,
-    { label: "Pitch Deck", value: "PITCH_DECK" },
-    { label: "Pitch Video", value: "PITCH_VIDEO" },
+    { label: "All", value: "ALL" },
+    { label: "NDA", value: "NDA" },
     { label: "Business Documents", value: "BUSINESS_PLAN" },
     { label: "Other", value: "OTHER" },
 ];
@@ -56,7 +55,10 @@ export const DocumentsPage = () => {
     useEffect(() => {
         load();
     }, []);
-    const filtered = tab === "ALL" ? documents : documents.filter((d) => d.category === tab);
+    const startupDocuments = isInvestor
+        ? documents
+        : documents.filter((document) => !["MOU", "PITCH_DECK", "PITCH_VIDEO"].includes(document.category));
+    const filtered = tab === "ALL" ? startupDocuments : startupDocuments.filter((document) => document.category === tab);
     const handleSign = async (id) => {
         setSigningId(id);
         try {
@@ -76,7 +78,7 @@ export const DocumentsPage = () => {
         title="Documents"
         subtitle={isInvestor
             ? "NDAs and MOUs shared with you by TRACE. Contact TRACE for other documents."
-            : "Documents available to your startup. Submit pitch decks and videos from Pitch Submissions."}
+            : "Documents available to your startup. Upload and view pitch decks and videos from Pitch Decks & Videos."}
       />
 
       <Tabs tabs={categories} value={tab} onChange={(v) => setTab(v)}/>

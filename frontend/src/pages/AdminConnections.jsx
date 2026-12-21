@@ -43,7 +43,7 @@ export const AdminConnections = () => {
         }
     };
     return (<div>
-      <PageHeader title="Connection Requests" subtitle="Review investor interest. Imported finalist requests include startup contact details for TRACE-admin follow-up."/>
+      <PageHeader title="Connection Requests" subtitle="Review investor interest and follow up on startup requests for investor contact details. Imported finalist requests include startup contact details for TRACE-admin follow-up."/>
 
       <div className="mb-6 max-w-xs">
         <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} placeholder="All statuses" options={[
@@ -63,6 +63,7 @@ export const AdminConnections = () => {
             <Th>Reason</Th>
             <Th>Date</Th>
             <Th>Status</Th>
+            <Th>Investor Contact Request</Th>
             <Th>Actions</Th>
           </Thead>
           <Tbody>
@@ -95,6 +96,7 @@ export const AdminConnections = () => {
                 <Td>
                   <StatusBadge status={c.status}/>
                 </Td>
+                <Td>{c.contact_requested_at ? `Requested ${formatDate(c.contact_requested_at)}` : "—"}</Td>
                 <Td>
                   {["UNDER_REVIEW", "PENDING", "INTEREST_EXPRESSED"].includes(c.status) ? (<div className="flex gap-2">
                       <button onClick={() => handleAction(c._id, "approve")} disabled={processingId === c._id} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50 disabled:opacity-50">

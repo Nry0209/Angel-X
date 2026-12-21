@@ -7,15 +7,26 @@ import { StatusBadge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
-import { formatDate } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { getErrorMessage } from "@/lib/api";
-import { getMyConnections, recordStartupConsent } from "@/api/connections";
+import { getMyConnections, recordStartupConsent, requestInvestorContact } from "@/api/connections";
 import { useAuthStore } from "@/store/authStore";
+
+const selectionText = (values, other) =>
+    [...(Array.isArray(values) ? values : []), ...(other ? [`Other: ${other}`] : [])].join(", ");
+
+const InvestorField = ({ label, value }) => (
+    <div>
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</dt>
+      <dd className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{value || "—"}</dd>
+    </div>
+);
 
 export const StartupIntroductions = () => {
     const userId = useAuthStore((state) => state.user?.id);
     const [connections, setConnections] = useState(null);
     const [savingId, setSavingId] = useState(null);
+    const [contactRequestingId, setContactRequestingId] = useState(null);
     const load = () => getMyConnections().then((response) => setConnections(response.data));
 
     useEffect(() => {
@@ -35,6 +46,19 @@ export const StartupIntroductions = () => {
         }
     };
 
+    const requestContact = async (id) => {
+        setContactRequestingId(id);
+        try {
+            await requestInvestorContact(id);
+            toast.success("TRACE has been asked to coordinate the contact manually");
+            await load();
+        } catch (error) {
+            toast.error(getErrorMessage(error, "Unable to request investor contact"));
+        } finally {
+            setContactRequestingId(null);
+        }
+    };
+
     if (!connections) return <PageLoader/>;
     const requests = connections.filter((item) =>
         String(item.target?._id) === String(userId) || item.status === "ACCEPTED"
@@ -50,22 +74,64 @@ export const StartupIntroductions = () => {
             {requests.map((item) => (
               <Card key={item._id}>
                 <CardHeader
-                  title={item.requester?.email || "An investor"}
+                  title={item.investor_profile?.full_name || item.requester?.email || "An investor"}
                   subtitle={`${item.source === "TRACE_NETWORK" ? "TRACE Startup Network" : "Angel X Curated"} · ${formatDate(item.createdAt)}`}
                   action={<StatusBadge status={item.status}/>}
                 />
                 <CardBody className="space-y-3">
                   {item.reason && <p className="text-sm text-slate-600">{item.reason}</p>}
+                  {item.investor_profile && (
+                    <section className="rounded-lg border border-slate-200 p-4">
+                      <h3 className="mb-3 text-sm font-semibold text-slate-800">Investor Profile</h3>
+                      <dl className="grid gap-3 sm:grid-cols-2">
+                        <InvestorField label="Organization" value={item.investor_profile.organization}/>
+                        <InvestorField label="Designation" value={item.investor_profile.designation}/>
+                        <InvestorField label="Location" value={[item.investor_profile.city, item.investor_profile.country].filter(Boolean).join(", ") || item.investor_profile.location}/>
+                        <InvestorField label="Investment Domains" value={selectionText(item.investor_profile.investment_domains, item.investor_profile.investment_domain_other)}/>
+                        <InvestorField label="Preferred Sectors" value={selectionText(item.investor_profile.preferred_sectors, item.investor_profile.preferred_sector_other)}/>
+                        <InvestorField label="Preferred Investment Stages" value={selectionText(item.investor_profile.investment_stages, item.investor_profile.investment_stage_other)}/>
+                        <InvestorField label="Average Ticket Size" value={item.investor_profile.investment_ticket_size === "Other" && item.investor_profile.investment_ticket_size_other
+                            ? `Other - ${formatCurrency(item.investor_profile.investment_ticket_size_other)}`
+                            : item.investor_profile.investment_ticket_size}/>
+                        <InvestorField label="Investment Range" value={item.investor_profile.investment_range_min || item.investor_profile.investment_range_max
+                            ? `${formatCurrency(item.investor_profile.investment_range_min)} - ${formatCurrency(item.investor_profile.investment_range_max)}`
+                            : undefined}/>
+                        <InvestorField label="Investment Capacity" value={item.investor_profile.investment_capacity
+                            ? formatCurrency(item.investor_profile.investment_capacity)
+                            : undefined}/>
+                        <InvestorField label="Areas of Expertise" value={selectionText(item.investor_profile.areas_of_expertise, item.investor_profile.expertise_other)}/>
+                        <InvestorField label="Strategic Support" value={selectionText(item.investor_profile.strategic_contributions, item.investor_profile.strategic_support_other)}/>
+                        <InvestorField label="Geographic Interests" value={selectionText(item.investor_profile.geographic_interests, item.investor_profile.geographic_interest_other)}/>
+                        <InvestorField label="Prior Investment Experience" value={item.investor_profile.has_prior_investment_experience === true
+                            ? item.investor_profile.investment_experience || "Yes"
+                            : item.investor_profile.has_prior_investment_experience === false ? "No" : undefined}/>
+                        <div className="sm:col-span-2"><InvestorField label="About" value={item.investor_profile.bio}/></div>
+                      </dl>
+                    </section>
+                  )}
                   {item.status === "STARTUP_CONSENT_PENDING" && (
                     <>
-                      <p className="text-sm text-slate-600">TRACE reviewed this interest. If you consent, TRACE may facilitate the introduction and share your approved contact details with this investor.</p>
+                      <p className="text-sm text-slate-600">TRACE reviewed this interest. Review the investor profile above and decide whether to proceed with the introduction. Contact details remain private.</p>
                       <div className="flex flex-wrap gap-2">
                         <Button loading={savingId === item._id} onClick={() => decide(item._id, true)}>Consent to Introduction</Button>
                         <Button variant="secondary" disabled={savingId === item._id} onClick={() => decide(item._id, false)}>Decline</Button>
                       </div>
                     </>
                   )}
-                  {item.status === "ACCEPTED" && (
+                  {item.status === "ACCEPTED" && item.source === "ANGEL_X" && (
+                    <div className="space-y-3 rounded-lg bg-primary-50 p-4">
+                      <p className="text-sm text-slate-700">TRACE has approved the introduction. Investor email and phone are hidden; TRACE will connect you manually. Request TRACE to coordinate contact details when you are ready.</p>
+                      <Button
+                        variant="secondary"
+                        disabled={Boolean(item.contact_requested_at) || contactRequestingId === item._id}
+                        loading={contactRequestingId === item._id}
+                        onClick={() => requestContact(item._id)}
+                      >
+                        {item.contact_requested_at ? "Contact Requested from TRACE" : "Request Contact from TRACE"}
+                      </Button>
+                    </div>
+                  )}
+                  {item.status === "ACCEPTED" && item.source !== "ANGEL_X" && (
                     <p className="text-sm text-slate-600">
                       TRACE has approved the introduction. Investor contact: {item.requester?.email || "Unavailable"}.
                     </p>

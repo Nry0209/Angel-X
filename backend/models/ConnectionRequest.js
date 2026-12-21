@@ -57,6 +57,7 @@ startup_consent: {
 },
 investor_consented_at: Date,
 startup_consented_at: Date,
+contact_requested_at: Date,
 admin_notes: String,
 reviewed_by: {
     type: mongoose.Schema.Types.ObjectId,

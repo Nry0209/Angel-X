@@ -21,7 +21,7 @@ export const startupNav = [
   { label: "Investments", path: "/startup/investments", icon: Wallet },
   { label: "Opportunities", path: "/startup/opportunities", icon: Handshake },
   { label: "Documents", path: "/startup/documents", icon: FileText },
-  { label: "Pitch Submissions", path: "/startup/pitches", icon: Presentation },
+  { label: "Pitch Decks & Videos", path: "/startup/pitches", icon: Presentation },
   { label: "Inquiries", path: "/startup/inquiries", icon: MessageCircleQuestion },
   { label: "Introductions", path: "/startup/introductions", icon: Handshake },
   { label: "Application Review", path: "/startup/evaluation", icon: ClipboardCheck },

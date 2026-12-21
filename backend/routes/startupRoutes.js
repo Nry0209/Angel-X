@@ -8,6 +8,7 @@ const {
 
 const {
     getStartups,
+    getStartupApplicantDirectory,
     getStartupDirectory,
     getStartupById,
     updateStartupAdmin,
@@ -25,6 +26,7 @@ const router = express.Router();
 router.use(authenticate, requireApproved);
 
 router.get("/", authorizeRole("TRACE ADMIN"), getStartups);
+router.get("/applicants", authorizeRole("STARTUP"), getStartupApplicantDirectory);
 router.get("/directory", authorizeRole("INVESTOR"), getStartupDirectory);
 router.get("/pitches/mine", authorizeRole("STARTUP"), getMyPitches);
 router.post("/pitches", authorizeRole("STARTUP"), upload.single("file"), submitPitch);

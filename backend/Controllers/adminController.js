@@ -106,8 +106,18 @@ const addProfileToCohort = async (req, res, Model, field, label) => {
             return res.status(404).json({ success: false, message: `${label} profile not found` });
         }
 
-        if (!cohort[field].some((entry) => entry.equals(profile._id))) {
+        const alreadyAdded = cohort[field].some((entry) => entry.equals(profile._id));
+        if (!alreadyAdded) {
             cohort[field].push(profile._id);
+        }
+        if (Model === Startup) {
+            await Cohort.updateMany(
+                { _id: { $ne: cohort._id }, startups: profile._id },
+                { $pull: { startups: profile._id } }
+            );
+            profile.cohort = cohort._id;
+            await Promise.all([cohort.save(), profile.save()]);
+        } else if (!alreadyAdded) {
             await cohort.save();
         }
 

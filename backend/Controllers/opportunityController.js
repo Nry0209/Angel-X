@@ -70,7 +70,20 @@ const addProgressUpdate = async (req, res) => {
         if (!opportunity || !(await isParticipant(opportunity, req.user))) {
             return res.status(404).json({ success: false, message: "Opportunity not found" });
         }
-        const { meeting_date, meeting_occurred, discussion_status, summary, next_steps, follow_up_date, investment_confirmed, notes } = req.body;
+        const {
+            meeting_date,
+            meeting_time,
+            meeting_method,
+            venue,
+            meeting_occurred,
+            continuity,
+            discussion_status,
+            summary,
+            next_steps,
+            follow_up_date,
+            investment_confirmed,
+            notes,
+        } = req.body;
         if (summary && String(summary).length > 5000) {
             return res.status(400).json({ success: false, message: "Summary is too long" });
         }
@@ -85,12 +98,42 @@ const addProgressUpdate = async (req, res) => {
         if (meetingOccurred === null || investmentConfirmed === null) {
             return res.status(400).json({ success: false, message: "Boolean progress fields must be true or false" });
         }
+        const isStartupUpdate = req.user.role === "STARTUP";
+        const validMeetingMethods = ["PHYSICAL", "VIRTUAL"];
+        const validContinuityValues = ["CONTINUING", "NOT_CONTINUING"];
+        if (isStartupUpdate && (
+            !meeting_date ||
+            !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(meeting_time || "")) ||
+            !validMeetingMethods.includes(meeting_method) ||
+            (meeting_method === "PHYSICAL" && !String(venue || "").trim()) ||
+            !validContinuityValues.includes(continuity) ||
+            meetingOccurred === undefined ||
+            !String(summary || "").trim()
+        )) {
+            return res.status(400).json({ success: false, message: "Complete the date, time, meeting details, continuity, meeting status, and comments" });
+        }
+        if (meeting_method && !validMeetingMethods.includes(meeting_method)) {
+            return res.status(400).json({ success: false, message: "Invalid meeting method" });
+        }
+        if (continuity && !validContinuityValues.includes(continuity)) {
+            return res.status(400).json({ success: false, message: "Invalid continuity value" });
+        }
+        if (meeting_time && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(meeting_time))) {
+            return res.status(400).json({ success: false, message: "Invalid meeting time" });
+        }
+        if (venue && String(venue).length > 500) {
+            return res.status(400).json({ success: false, message: "Venue is too long" });
+        }
         if (investmentConfirmed !== undefined && req.user.role !== "TRACE ADMIN") {
             return res.status(403).json({ success: false, message: "Only TRACE admins can confirm an investment" });
         }
         const update = {
             author: req.user.id,
             meeting_occurred: meetingOccurred,
+            meeting_time: meeting_time ? String(meeting_time) : undefined,
+            meeting_method: meeting_method || undefined,
+            venue: venue ? String(venue).trim() : undefined,
+            continuity: continuity || undefined,
             discussion_status: discussion_status ? String(discussion_status).slice(0, 100) : undefined,
             summary: summary ? String(summary).trim() : undefined,
             next_steps: next_steps ? String(next_steps).slice(0, 2000) : undefined,

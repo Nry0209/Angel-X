@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { CalendarRange, Users } from "lucide-react";
+import { Building2, CalendarRange, Users } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/Card";
 import { StatusBadge } from "@/components/Badge";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { EventCard } from "@/components/EventCard";
 import { formatDate } from "@/lib/format";
 import { getMyCohortById, getMyCohorts } from "@/api/cohorts";
 import { getEvents } from "@/api/events";
+import { StartupApplicantDirectory } from "@/pages/StartupApplicantDirectory";
 export const StartupCohort = () => {
     const [cohort, setCohort] = useState(null);
     const [events, setEvents] = useState([]);
@@ -35,6 +37,7 @@ export const StartupCohort = () => {
         return (<div>
         <PageHeader title="Angel X Cohort"/>
         <EmptyState icon={<Users className="size-6"/>} title="You're not assigned to a cohort yet" description="TRACE will add you to an Angel X cohort once your application is processed further."/>
+        <StartupApplicantDirectory/>
       </div>);
     }
     const upcoming = events.filter((e) => e.status === "UPCOMING" || e.status === "ONGOING");
@@ -56,13 +59,33 @@ export const StartupCohort = () => {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Participating Startups" subtitle={`${cohort.startups.length} startups in this cohort`}/>
+          <CardHeader title="Other Cohort Participants" subtitle={`${cohort.startups.length} other startups in this cohort`}/>
           <CardBody className="space-y-3">
-            {cohort.startups.length === 0 && <p className="text-sm text-slate-400">No startups listed yet.</p>}
-            {cohort.startups.map((s) => (<div key={s._id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2">
-                <span className="text-sm font-medium text-slate-800">{s.startup_name}</span>
-                <span className="text-xs text-slate-400">{s.industry}</span>
-              </div>))}
+            {cohort.startups.length === 0 && <p className="text-sm text-slate-400">No other startups listed in this cohort yet.</p>}
+            {cohort.startups.map((startup, index) => (
+              <div key={`${startup.cohort_year}-${startup.startup_name}-${index}`} className="rounded-lg border border-slate-100 p-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                    {startup.logo_url ? (
+                      startup.logo_url.startsWith("/startup-logos/") ? (
+                        <img src={startup.logo_url} alt={`${startup.startup_name} logo`} className="size-full bg-white object-contain p-1"/>
+                      ) : (
+                        <ProtectedImage src={startup.logo_url} alt={`${startup.startup_name} logo`} className="size-full bg-white object-contain p-1"/>
+                      )
+                    ) : <Building2 className="size-8 text-primary-300"/>}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="break-words text-sm font-semibold text-slate-800">{startup.startup_name}</h3>
+                    <p className="mt-1 text-xs text-slate-500">Cohort {startup.cohort_year || cohort.year}</p>
+                    <p className="mt-1 text-xs font-medium text-primary-700">{startup.domain || "Domain not specified"}</p>
+                  </div>
+                </div>
+                <div className="mt-3 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">About the Product</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-600">{startup.about_product || "Product information not provided."}</p>
+                </div>
+              </div>
+            ))}
           </CardBody>
         </Card>
 
@@ -75,6 +98,8 @@ export const StartupCohort = () => {
           </CardBody>
         </Card>
       </div>
+
+      <StartupApplicantDirectory/>
 
       <div className="mt-8">
         <h2 className="mb-3 text-base font-semibold text-slate-900">Upcoming Sessions</h2>

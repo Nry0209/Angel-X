@@ -158,6 +158,75 @@ const getStartups = async (req, res) => {
     }
 };
 
+const getStartupApplicantDirectory = async (req, res) => {
+    try {
+        const approvedStartupUsers = await User.find({
+            role: "STARTUP",
+            account_status: "APPROVED",
+            _id: { $ne: req.user.id },
+        }).distinct("_id");
+        const [startupProfiles, applications, currentStartup] = await Promise.all([
+            Startup.find({ user: { $in: approvedStartupUsers } })
+                .select("startup_name logo_url industry product_service_name description product_service cohort")
+                .populate("cohort", "year")
+                .sort({ startup_name: 1 })
+                .lean(),
+            CohortApplication.find({ business_name: { $exists: true, $ne: "" } })
+                .select("business_name cohort_year elevator_pitch")
+                .sort({ cohort_year: -1, business_name: 1 })
+                .lean(),
+            Startup.findOne({ user: req.user.id }).select("startup_name").lean(),
+        ]);
+        const currentName = normalizeStartupName(currentStartup?.startup_name);
+        const profileNames = new Set(startupProfiles.map((startup) => normalizeStartupName(startup.startup_name)));
+        const profileKeys = new Set(startupProfiles.map((startup) =>
+            `${startup.cohort?.year || ""}:${normalizeStartupName(startup.startup_name)}`
+        ));
+        const applicationsByStartup = new Map();
+        for (const application of applications) {
+            const name = String(application.business_name || "").trim();
+            const nameKey = normalizeStartupName(name);
+            if (!name || nameKey === currentName || profileNames.has(nameKey)) continue;
+            const key = `${application.cohort_year}:${nameKey}`;
+            const current = applicationsByStartup.get(key);
+            if (!current || String(application.elevator_pitch || "").length > String(current.elevator_pitch || "").length) {
+                applicationsByStartup.set(key, application);
+            }
+        }
+        const data = [
+            ...startupProfiles.map((startup) => ({
+                startup_name: startup.startup_name,
+                cohort_year: startup.cohort?.year || null,
+                logo_url: startup.logo_url || null,
+                domain: startup.industry || null,
+                about_product: [...new Set([
+                    startup.product_service_name,
+                    startup.description,
+                    startup.product_service,
+                ].map((value) => String(value || "").trim()).filter(Boolean))].join("\n\n") || null,
+            })),
+            ...Array.from(applicationsByStartup.values())
+                .filter((application) => !profileKeys.has(
+                    `${application.cohort_year}:${normalizeStartupName(application.business_name)}`
+                ))
+                .map((application) => ({
+                    startup_name: String(application.business_name).trim(),
+                    cohort_year: application.cohort_year,
+                    logo_url: null,
+                    domain: null,
+                    about_product: application.elevator_pitch || null,
+                })),
+        ].sort((left, right) =>
+            Number(right.cohort_year || 0) - Number(left.cohort_year || 0) ||
+            left.startup_name.localeCompare(right.startup_name)
+        );
+        return res.json({ success: true, data });
+    } catch (error) {
+        console.error("Failed to retrieve startup applicant directory:", error);
+        return res.status(500).json({ success: false, message: "Failed to retrieve startup directory" });
+    }
+};
+
 const getStartupDirectory = async (req, res) => {
     try {
         const category = req.query.category === "ANGEL_X_CURATED" ? "ANGEL_X_CURATED" : "TRACE_NETWORK";
@@ -422,4 +491,10 @@ const updateStartupAdmin = async (req, res) => {
     }
 };
 
-module.exports = { getStartups, getStartupDirectory, getStartupById, updateStartupAdmin };
+module.exports = {
+    getStartups,
+    getStartupApplicantDirectory,
+    getStartupDirectory,
+    getStartupById,
+    updateStartupAdmin,
+};

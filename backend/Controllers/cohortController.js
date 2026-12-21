@@ -9,7 +9,7 @@ const getMyCohorts = async (req, res) => {
         let filter = {};
 
         if (req.user.role === "STARTUP") {
-            const startup = await Startup.findOne({ user: req.user.id });
+            const startup = await Startup.findOne({ user: req.user.id }).select("_id");
             filter = startup ? { startups: startup._id } : { _id: null };
         } else if (req.user.role === "INVESTOR") {
             const investor = await Investor.findOne({ user: req.user.id });
@@ -66,7 +66,9 @@ const getMyCohortById = async (req, res) => {
         }).distinct("_id");
         const [startups, investorCount] = await Promise.all([
             Startup.find({
-                _id: { $in: cohort.startups },
+                _id: req.user.role === "STARTUP"
+                    ? { $in: cohort.startups, $ne: currentProfileId }
+                    : { $in: cohort.startups },
                 user: { $in: approvedStartupUsers },
                 ...(req.user.role === "INVESTOR" ? {
                     investor_visibility_consent: true,
@@ -79,14 +81,29 @@ const getMyCohortById = async (req, res) => {
                     startup_stage: { $exists: true },
                     readiness_category: { $in: ["PRODUCT_SERVICE_READY", "BUSINESS_READY", "OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"] },
                 } : {}),
-            }).select("startup_name industry"),
+            }).select(req.user.role === "STARTUP"
+                ? "startup_name logo_url industry product_service_name description product_service"
+                : "startup_name industry"),
             Investor.countDocuments({ _id: { $in: cohort.investors } }),
         ]);
+        const visibleStartups = req.user.role === "STARTUP"
+            ? startups.map((startup) => ({
+                startup_name: startup.startup_name,
+                cohort_year: cohort.year,
+                logo_url: startup.logo_url || null,
+                domain: startup.industry || null,
+                about_product: [...new Set([
+                    startup.product_service_name,
+                    startup.description,
+                    startup.product_service,
+                ].map((value) => String(value || "").trim()).filter(Boolean))].join("\n\n") || null,
+            }))
+            : startups;
         return res.json({
             success: true,
             data: {
                 ...cohort.toObject(),
-                startups,
+                startups: visibleStartups,
                 investors: [],
                 investor_count: investorCount,
                 member_profile_id: currentProfileId,

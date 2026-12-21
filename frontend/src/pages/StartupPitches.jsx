@@ -63,9 +63,9 @@ export const StartupPitches = () => {
     };
     if (loading) return <PageLoader />;
     return <div className="space-y-6">
-      <PageHeader title="Pitch Submissions" subtitle="Submit your pitch materials and follow TRACE's review decisions."/>
+      <PageHeader title="Pitch Decks & Videos" subtitle="Upload and view your pitch deck and video submissions in one place."/>
       <Card>
-        <CardHeader title="Submit Pitch Deck or Video"/>
+        <CardHeader title="Upload a Pitch Deck or Video"/>
         <CardBody>
           <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
             <Select label="Media Type" value={mediaType} onChange={(event) => {

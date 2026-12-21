@@ -19,14 +19,53 @@ const participantView = (user, canDisclose) => {
         : { role: user.role };
 };
 
-const memberView = (connection, userId) => {
+const investorProfileView = (investor) => {
+    if (!investor) return undefined;
+    return {
+        full_name: investor.full_name,
+        organization: investor.organization,
+        designation: investor.designation,
+        location: investor.location,
+        country: investor.country,
+        city: investor.city,
+        bio: investor.bio,
+        investment_experience: investor.investment_experience,
+        has_prior_investment_experience: investor.has_prior_investment_experience,
+        investment_domains: investor.investment_domains,
+        investment_domain_other: investor.investment_domain_other,
+        preferred_sectors: investor.preferred_sectors,
+        preferred_sector_other: investor.preferred_sector_other,
+        investment_stages: investor.investment_stages,
+        investment_stage_other: investor.investment_stage_other,
+        investment_ticket_size: investor.investment_ticket_size,
+        investment_ticket_size_other: investor.investment_ticket_size_other,
+        investment_range_min: investor.investment_range_min,
+        investment_range_max: investor.investment_range_max,
+        investment_capacity: investor.investment_capacity,
+        geographic_interests: investor.geographic_interests,
+        geographic_interest_other: investor.geographic_interest_other,
+        areas_of_expertise: investor.areas_of_expertise,
+        expertise_other: investor.expertise_other,
+        strategic_contributions: investor.strategic_contributions,
+        strategic_support_other: investor.strategic_support_other,
+    };
+};
+
+const memberView = (connection, userId, investorProfile) => {
     const disclose = isApprovedIntroduction(connection);
     const requesterIsViewer = String(connection.requester?._id || connection.requester) === String(userId);
     const targetIsViewer = String(connection.target?._id || connection.target) === String(userId);
+    const curatedStartupViewer = connection.source === "ANGEL_X" &&
+        targetIsViewer &&
+        connection.target?.role === "STARTUP";
+    const canViewInvestorProfile = curatedStartupViewer &&
+        connection.investor_consent === true &&
+        ["STARTUP_CONSENT_PENDING", "ACCEPTED"].includes(connection.status);
     return {
         _id: connection._id,
-        requester: participantView(connection.requester, disclose || requesterIsViewer),
+        requester: participantView(connection.requester, (disclose && !curatedStartupViewer) || requesterIsViewer),
         target: participantView(connection.target, disclose || targetIsViewer),
+        investor_profile: canViewInvestorProfile ? investorProfileView(investorProfile) : undefined,
         cohort_application: connection.cohort_application
             ? {
                 _id: connection.cohort_application._id,
@@ -38,6 +77,7 @@ const memberView = (connection, userId) => {
         source: connection.source,
         status: connection.status,
         startup_consent: targetIsViewer ? connection.startup_consent : undefined,
+        contact_requested_at: curatedStartupViewer && disclose ? connection.contact_requested_at : undefined,
         createdAt: connection.createdAt,
         updatedAt: connection.updatedAt,
     };
@@ -59,9 +99,27 @@ const getConnections = async (req, res) => {
             .populate("target", "email role")
             .populate("cohort_application", "business_name cohort_year")
             .sort({ createdAt: -1 });
-        const data = req.user.role === "TRACE ADMIN"
-            ? connections
-            : connections.map((connection) => memberView(connection, req.user.id));
+        let data = connections;
+        if (req.user.role !== "TRACE ADMIN") {
+            const curatedConnections = connections.filter((connection) =>
+                req.user.role === "STARTUP" &&
+                connection.source === "ANGEL_X" &&
+                String(connection.target?._id || connection.target) === String(req.user.id) &&
+                connection.investor_consent === true &&
+                ["STARTUP_CONSENT_PENDING", "ACCEPTED"].includes(connection.status)
+            );
+            const investorUserIds = curatedConnections.map((connection) => connection.requester?._id || connection.requester);
+            const investors = investorUserIds.length
+                ? await Investor.find({ user: { $in: investorUserIds } })
+                    .select("user full_name organization designation location country city bio investment_experience has_prior_investment_experience investment_domains investment_domain_other preferred_sectors preferred_sector_other investment_stages investment_stage_other investment_ticket_size investment_ticket_size_other investment_range_min investment_range_max investment_capacity geographic_interests geographic_interest_other areas_of_expertise expertise_other strategic_contributions strategic_support_other")
+                    .lean()
+                : [];
+            const investorsByUser = new Map(investors.map((investor) => [String(investor.user), investor]));
+            data = connections.map((connection) => {
+                const requesterId = String(connection.requester?._id || connection.requester);
+                return memberView(connection, req.user.id, investorsByUser.get(requesterId));
+            });
+        }
         return res.json({ success: true, data });
     } catch (error) {
         console.error("Failed to retrieve connections:", error);
@@ -338,6 +396,53 @@ const recordStartupConsent = async (req, res) => {
     }
 };
 
+const requestInvestorContact = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid connection ID" });
+        }
+        const connection = await ConnectionRequest.findOne({
+            _id: req.params.id,
+            target: req.user.id,
+            source: "ANGEL_X",
+            status: "ACCEPTED",
+            investor_consent: true,
+            startup_consent: true,
+        });
+        if (!connection) {
+            return res.status(404).json({ success: false, message: "Approved curated introduction not found" });
+        }
+        if (connection.contact_requested_at) {
+            return res.status(409).json({ success: false, message: "Contact details have already been requested from TRACE" });
+        }
+        const [startup, investor, admins] = await Promise.all([
+            Startup.findOne({ user: req.user.id }).select("startup_name"),
+            Investor.findOne({ user: connection.requester }).select("full_name"),
+            User.find({ role: "TRACE ADMIN", account_status: "APPROVED" }).select("_id"),
+        ]);
+        if (!startup || !investor) {
+            return res.status(409).json({ success: false, message: "Participant profile is unavailable" });
+        }
+
+        connection.contact_requested_at = new Date();
+        await connection.save();
+        await notifyUsers(admins.map((admin) => admin._id), {
+            title: "Startup Requested Investor Contact",
+            message: `${startup.startup_name} requested contact details for investor ${investor.full_name}. Please coordinate the introduction manually.`,
+            notification_type: "CONNECTION",
+            related_id: connection._id,
+        });
+        return res.json({
+            success: true,
+            message: "TRACE has been notified to coordinate the contact manually",
+            data: { contact_requested_at: connection.contact_requested_at },
+        });
+    } catch (error) {
+        console.error("Failed to request investor contact:", error);
+        return res.status(500).json({ success: false, message: "Failed to request investor contact" });
+    }
+};
+
 const approveConnection = (req, res) => reviewConnection(req, res, "ACCEPTED");
 const rejectConnection = (req, res) => reviewConnection(req, res, "REJECTED");
 
@@ -349,4 +454,5 @@ module.exports = {
     approveConnection,
     rejectConnection,
     recordStartupConsent,
+    requestInvestorContact,
 };

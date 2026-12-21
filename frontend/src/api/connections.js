@@ -12,5 +12,7 @@ export const createCohortContactRequest = (cohortApplication, reason, investorCo
     }).then((r) => r.data);
 export const recordStartupConsent = (id, consent) =>
     api.put(`/connections/${id}/consent`, { consent }).then((r) => r.data);
+export const requestInvestorContact = (id) =>
+    api.put(`/connections/${id}/contact-request`).then((r) => r.data);
 export const approveConnection = (id) => api.put(`/connections/${id}/approve`).then((r) => r.data);
 export const rejectConnection = (id) => api.put(`/connections/${id}/reject`).then((r) => r.data);
