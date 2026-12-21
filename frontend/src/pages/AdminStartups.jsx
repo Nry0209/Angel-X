@@ -247,7 +247,16 @@ export const AdminStartups = () => {
             {filtered.map((s) => {
                 const user = typeof s.user === "string" ? null : s.user;
                 return (<Tr key={s._id}>
-                  <Td className="font-medium text-slate-800">{s.startup_name}</Td>
+                  <Td className="font-medium text-slate-800">
+                    {s.startup_name}
+                    {s.investment_success && (
+                      <details className="mt-1 max-w-xs whitespace-normal">
+                        <summary className="cursor-pointer text-xs font-semibold text-emerald-700">Success Story · Investment secured</summary>
+                        <p className="mt-1 text-xs text-slate-500">Reported by the startup</p>
+                        <p className="mt-1 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{s.investment_success.summary}</p>
+                      </details>
+                    )}
+                  </Td>
                   <Td>{s.official_email || user?.email || "—"}</Td>
                   <Td>{s.phone || "—"}</Td>
                   <Td>{s.industry || "—"}</Td>

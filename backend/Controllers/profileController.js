@@ -49,9 +49,10 @@ const createStartupProfile = async (req, res) => {
             });
         }
 
-         const startupData = {
-            user: req.user.id,
+        const startupData = {
             ...req.body,
+            user: req.user.id,
+            investment_success: undefined,
         };
 
         const startup = await Startup.create(startupData);

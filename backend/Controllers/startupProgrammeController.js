@@ -223,6 +223,35 @@ const replyToEvaluation = async (req, res) => {
     }
 };
 
+const getMyInvestmentSuccess = async (req, res) => {
+    try {
+        const startup = await Startup.findOne({ user: req.user.id }).select("investment_success");
+        if (!startup) return res.status(404).json({ success: false, message: "Startup profile not found" });
+        return res.json({ success: true, data: startup.investment_success || null });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to load investment success story" });
+    }
+};
+
+const updateMyInvestmentSuccess = async (req, res) => {
+    const { secured, summary = "" } = req.body || {};
+    if (typeof secured !== "boolean" || typeof summary !== "string" || summary.length > 1000) {
+        return res.status(400).json({ success: false, message: "Choose a funding status and keep your story within 1,000 characters" });
+    }
+    try {
+        const startup = await Startup.findOne({ user: req.user.id }).select("+investment_success");
+        if (!startup) return res.status(404).json({ success: false, message: "Startup profile not found" });
+        startup.investment_success = secured ? {
+            summary: summary.trim(),
+            reported_at: startup.investment_success?.reported_at || new Date(),
+        } : undefined;
+        await startup.save({ validateModifiedOnly: true });
+        return res.json({ success: true, data: startup.investment_success || null });
+    } catch {
+        return res.status(500).json({ success: false, message: "Unable to save investment success story" });
+    }
+};
+
 const getMyPitches = async (req, res) => {
     try {
         const startup = await Startup.findOne({ user: req.user.id }).select("_id");
@@ -333,6 +362,8 @@ const reviewPitch = async (req, res) => {
 };
 
 module.exports = {
+    getMyInvestmentSuccess,
+    updateMyInvestmentSuccess,
     getEvaluations,
     getEvaluation,
     saveEvaluation,

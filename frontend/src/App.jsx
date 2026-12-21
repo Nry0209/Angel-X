@@ -20,14 +20,9 @@ import { StartupProfile } from "@/pages/StartupProfile";
 import { StartupCohort } from "@/pages/StartupCohort";
 import { StartupEvents } from "@/pages/StartupEvents";
 import { StartupInvestments } from "@/pages/StartupInvestments";
-import { InvestmentOpportunities } from "@/pages/InvestmentOpportunities";
 import { StartupDocuments } from "@/pages/StartupDocuments";
-import { StartupPitches } from "@/pages/StartupPitches";
-import { StartupEvaluationStatus } from "@/pages/StartupEvaluationStatus";
-import { StartupInquiries } from "@/pages/StartupInquiries";
 import { StartupNotifications } from "@/pages/StartupNotifications";
 import { StartupSettings } from "@/pages/StartupSettings";
-import { StartupIntroductions } from "@/pages/StartupIntroductions";
 import { InvestorDashboard } from "@/pages/InvestorDashboard";
 import { InvestorProfile } from "@/pages/InvestorProfile";
 import { StartupDirectory } from "@/pages/StartupDirectory";
@@ -36,7 +31,6 @@ import { InvestorEvents } from "@/pages/InvestorEvents";
 import { InvestmentHistory } from "@/pages/InvestmentHistory";
 import { InvestorDocuments } from "@/pages/InvestorDocuments";
 import { InvestorConnections } from "@/pages/InvestorConnections";
-import { InvestorInquiries } from "@/pages/InvestorInquiries";
 import { InvestorNotifications } from "@/pages/InvestorNotifications";
 import { InvestorSettings } from "@/pages/InvestorSettings";
 import { AdminDashboard } from "@/pages/AdminDashboard";
@@ -95,12 +89,12 @@ function App() {
             <Route path="cohort" element={<StartupCohort />}/>
             <Route path="events" element={<StartupEvents />}/>
             <Route path="investments" element={<StartupInvestments />}/>
-            <Route path="opportunities" element={<InvestmentOpportunities role="STARTUP"/>}/>
+            <Route path="opportunities" element={<Navigate replace to="/startup/investments#opportunities"/>}/>
             <Route path="documents" element={<StartupDocuments />}/>
-            <Route path="pitches" element={<StartupPitches />}/>
-            <Route path="evaluation" element={<StartupEvaluationStatus />}/>
-            <Route path="inquiries" element={<StartupInquiries />}/>
-            <Route path="introductions" element={<StartupIntroductions />}/>
+            <Route path="pitches" element={<Navigate replace to="/startup#pitches"/>}/>
+            <Route path="evaluation" element={<Navigate replace to="/startup/cohort#evaluation"/>}/>
+            <Route path="inquiries" element={<Navigate replace to="/startup#inquiries"/>}/>
+            <Route path="introductions" element={<Navigate replace to="/startup/investments#introductions"/>}/>
             <Route path="notifications" element={<StartupNotifications />}/>
             <Route path="settings" element={<StartupSettings />}/>
           </Route>
@@ -117,7 +111,7 @@ function App() {
             <Route path="investments" element={<InvestmentHistory />}/>
             <Route path="documents" element={<InvestorDocuments />}/>
             <Route path="connections" element={<InvestorConnections />}/>
-            <Route path="inquiries" element={<InvestorInquiries />}/>
+            <Route path="inquiries" element={<Navigate replace to="/investor#inquiries"/>}/>
             <Route path="notifications" element={<InvestorNotifications />}/>
             <Route path="settings" element={<InvestorSettings />}/>
           </Route>

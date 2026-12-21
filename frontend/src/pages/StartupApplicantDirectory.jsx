@@ -32,6 +32,33 @@ const ApplicantLogo = ({ startup }) => {
     />;
 };
 
+export const ApplicantGrid = ({ startups }) => (
+  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-4">
+    {startups.map((startup, index) => (
+      <Card key={`${startup.cohort_year || "unknown"}-${startup.startup_name}-${index}`} className="overflow-hidden">
+        <CardBody className="space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
+              <ApplicantLogo startup={startup}/>
+            </div>
+            <div className="min-w-0">
+              <h3 className="break-words text-base font-semibold text-slate-900">{startup.startup_name}</h3>
+              <p className="mt-1 text-sm text-slate-500">Cohort {startup.cohort_year || "—"}</p>
+              <p className="mt-1 text-sm font-medium text-primary-700">{startup.domain || "Domain not specified"}</p>
+            </div>
+          </div>
+          <div className="border-t border-slate-100 pt-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">About the Product</h3>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+              {startup.about_product || "Product information not provided."}
+            </p>
+          </div>
+        </CardBody>
+      </Card>
+    ))}
+  </div>
+);
+
 export const StartupApplicantDirectory = () => {
     const [applicants, setApplicants] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -58,12 +85,12 @@ export const StartupApplicantDirectory = () => {
     });
 
     return (
-      <section className="mt-8">
+      <section className="mt-6">
         <div className="mb-4">
-          <h2 className="text-lg font-semibold text-slate-900">Startup Directory</h2>
-          <p className="mt-1 text-sm text-slate-500">Browse other approved startups and historical cohort applicants. Only startup name, cohort year, logo, domain, and product information are shown.</p>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">Startup Directory</h2>
+          <p className="mt-1 text-sm text-slate-500">Browse other approved startups and historical cohort applicants.</p>
         </div>
-        <div className="mb-5 grid gap-4 sm:grid-cols-2">
+        <div className="mb-5 grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:grid-cols-2">
           <Select
             label="Cohort Year"
             value={cohortYear}
@@ -95,30 +122,7 @@ export const StartupApplicantDirectory = () => {
             title={applicants.length ? "No startups match these filters" : "No other startup applicants found"}
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {filteredApplicants.map((startup, index) => (
-              <Card key={`${startup.cohort_year || "unknown"}-${startup.startup_name}-${index}`} className="overflow-hidden">
-                <CardBody className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <div className="flex size-20 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
-                      <ApplicantLogo startup={startup}/>
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="break-words text-base font-semibold text-slate-900">{startup.startup_name}</h2>
-                      <p className="mt-1 text-sm text-slate-500">Cohort {startup.cohort_year || "—"}</p>
-                      <p className="mt-1 text-sm font-medium text-primary-700">{startup.domain || "Domain not specified"}</p>
-                    </div>
-                  </div>
-                  <div className="border-t border-slate-100 pt-4">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">About the Product</h3>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
-                      {startup.about_product || "Product information not provided."}
-                    </p>
-                  </div>
-                </CardBody>
-              </Card>
-            ))}
-          </div>
+          <ApplicantGrid startups={filteredApplicants} />
         )}
       </section>
     );

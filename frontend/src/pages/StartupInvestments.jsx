@@ -1,60 +1,90 @@
-import { useEffect, useState } from "react";
-import { Wallet } from "lucide-react";
+import { useState } from "react";
+import toast from "react-hot-toast";
+import { Trophy } from "lucide-react";
+import { useFetch } from "@/hooks/useFetch";
+import { getMyInvestmentSuccess, updateMyInvestmentSuccess } from "@/api/programme";
+import { getErrorMessage } from "@/lib/api";
+import { formatDate } from "@/lib/format";
 import { PageHeader } from "@/components/PageHeader";
-import { StatCard } from "@/components/Card";
-import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
-import { StatusBadge } from "@/components/Badge";
-import { EmptyState } from "@/components/EmptyState";
-import { PageLoader } from "@/components/Spinner";
-import { formatCurrency, formatDate } from "@/lib/format";
-import { getMyInvestments } from "@/api/investments";
-export const StartupInvestments = () => {
-    const [investments, setInvestments] = useState(null);
-    useEffect(() => {
-        getMyInvestments().then((res) => setInvestments(res.data));
-    }, []);
-    if (!investments)
-        return <PageLoader />;
-    const totals = investments.reduce((sum, investment) => {
-        const currency = investment.currency || "LKR";
-        const amount = investment.amount_invested || investment.amount || 0;
-        if (currency === "USD") sum.USD += amount;
-        else sum.LKR += amount;
-        return sum;
-    }, { LKR: 0, USD: 0 });
-    const active = investments.filter((i) => ["COMMITTED", "PARTIALLY_INVESTED"].includes(i.investment_status) || i.investment_stage === "ACTIVE").length;
-    const completed = investments.filter((i) => i.investment_status === "COMPLETED" || i.investment_stage === "COMPLETED").length;
-    return (<div>
-      <PageHeader title="My Investments" subtitle="Investment records linked to your startup by TRACE."/>
+import { Button } from "@/components/Button";
+import { Modal } from "@/components/Modal";
+import { Textarea } from "@/components/Textarea";
+import { InvestmentOpportunities } from "./InvestmentOpportunities";
+import { StartupIntroductions } from "./StartupIntroductions";
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Invested (LKR)" value={formatCurrency(totals.LKR, "LKR")}/>
-        <StatCard label="Invested (USD)" value={formatCurrency(totals.USD, "USD")}/>
-        <StatCard label="Active Investments" value={active}/>
-        <StatCard label="Completed Investments" value={completed}/>
-      </div>
+const InvestmentSuccess = () => {
+  const { data, setData, loading, error, refetch } = useFetch(getMyInvestmentSuccess);
+  const [dialog, setDialog] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const story = data?.data;
+  const removing = dialog === "remove";
 
-      {investments.length === 0 ? (<EmptyState icon={<Wallet className="size-6"/>} title="No investment records yet"/>) : (<Table>
-          <Thead>
-            <Th>Investor</Th>
-            <Th>Investor Type</Th>
-            <Th>Investment Date</Th>
-            <Th>Stage</Th>
-            <Th>Amount</Th>
-            <Th>Status</Th>
-          </Thead>
-          <Tbody>
-            {investments.map((inv) => (<Tr key={inv._id}>
-                <Td>{inv.investment_type === "TRACE" ? "TRACE" : typeof inv.investor === "string" ? inv.investor : inv.investor?.full_name || "—"}</Td>
-                <Td>{inv.investment_type || "ANGEL"}</Td>
-                <Td>{formatDate(inv.investment_date)}</Td>
-                <Td>{inv.investment_stage}</Td>
-                <Td>{formatCurrency(inv.amount_invested || inv.amount, inv.currency || "LKR")}</Td>
-                <Td>
-                  <StatusBadge status={inv.investment_status || inv.investment_stage}/>
-                </Td>
-              </Tr>))}
-          </Tbody>
-        </Table>)}
-    </div>);
+  const save = async event => {
+    event.preventDefault();
+    const summary = new FormData(event.currentTarget).get("summary") || "";
+    setSaving(true);
+    try {
+      setData(await updateMyInvestmentSuccess(!removing, summary));
+      setDialog(null);
+      toast.success(removing ? "Success story removed" : "Investment marked as secured");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Unable to update your success story"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (error) return <div role="alert" className="flex flex-wrap items-center gap-3 text-sm">
+    {error}<Button variant="secondary" onClick={refetch}>Retry</Button>
+  </div>;
+
+  return (
+    <>
+      {story ? (
+        <section className="flex flex-wrap items-start gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+          <span className="grid size-11 place-items-center rounded-xl bg-white text-emerald-700"><Trophy className="size-6" /></span>
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Success Story</p>
+            <h2 className="mt-1 text-xl font-bold text-emerald-950">Investment secured</h2>
+            {story.summary && <p className="mt-2 text-sm whitespace-pre-wrap text-slate-700">{story.summary}</p>}
+            <p className="mt-2 text-xs text-emerald-800">Reported by your startup on {formatDate(story.reported_at)}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setDialog("edit")}>Edit story</Button>
+            <Button size="sm" variant="ghost" onClick={() => setDialog("remove")}>Remove</Button>
+          </div>
+        </section>
+      ) : (
+        <Button disabled={loading} onClick={() => setDialog("add")}><Trophy className="size-4" /> Mark Investment Secured</Button>
+      )}
+      <Modal open={Boolean(dialog)} onClose={() => !saving && setDialog(null)}
+        title={removing ? "Remove success story?" : story ? "Edit success story" : "Mark investment secured"}
+        description={removing ? "This removes your startup’s report. TRACE investment records stay unchanged." :
+          "Confirm that your startup secured investment. Your story is visible to your startup and TRACE administrators."}>
+        <form onSubmit={save} className="space-y-4">
+          {!removing && <Textarea name="summary" label="Success story (optional)" maxLength={1000}
+            defaultValue={story?.summary || ""} placeholder="What will this investment help your team achieve?" />}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" disabled={saving} onClick={() => setDialog(null)}>Cancel</Button>
+            <Button type="submit" variant={removing ? "danger" : "primary"} loading={saving}>
+              {removing ? "Remove story" : story ? "Save changes" : "Confirm investment secured"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
 };
+
+export const StartupInvestments = () => (
+  <div>
+    <PageHeader title="Investments" subtitle="Record meetings, review investor introductions and share your funding milestone." />
+    <InvestmentSuccess />
+    <section id="opportunities" tabIndex={-1} className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
+      <InvestmentOpportunities />
+    </section>
+    <section id="introductions" tabIndex={-1} className="mt-6">
+      <StartupIntroductions />
+    </section>
+  </div>
+);

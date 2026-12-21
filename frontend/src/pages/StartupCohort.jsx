@@ -1,118 +1,65 @@
-import { useEffect, useState } from "react";
-import { Building2, CalendarRange, Users } from "lucide-react";
+import { CalendarRange, Layers, Users } from "lucide-react";
+import { Link } from "react-router-dom";
 import { PageHeader } from "@/components/PageHeader";
-import { Card, CardBody, CardHeader } from "@/components/Card";
 import { StatusBadge } from "@/components/Badge";
-import { EmptyState } from "@/components/EmptyState";
-import { PageLoader } from "@/components/Spinner";
-import { ProtectedImage } from "@/components/ProtectedImage";
-import { EventCard } from "@/components/EventCard";
+import { Spinner } from "@/components/Spinner";
+import { useFetch } from "@/hooks/useFetch";
 import { formatDate } from "@/lib/format";
 import { getMyCohortById, getMyCohorts } from "@/api/cohorts";
-import { getEvents } from "@/api/events";
-import { StartupApplicantDirectory } from "@/pages/StartupApplicantDirectory";
+import { StartupApplicantDirectory, ApplicantGrid } from "./StartupApplicantDirectory";
+import { StartupEvaluationStatus } from "./StartupEvaluationStatus";
+
+const loadCohort = async () => {
+  const { data } = await getMyCohorts();
+  if (!data.length) return null;
+  return (await getMyCohortById(data[0]._id)).data;
+};
+
 export const StartupCohort = () => {
-    const [cohort, setCohort] = useState(null);
-    const [events, setEvents] = useState([]);
-    const [loading, setLoading] = useState(true);
-    useEffect(() => {
-        getMyCohorts().then(async (res) => {
-            const first = res.data[0];
-            if (!first) {
-                setLoading(false);
-                return;
-            }
-            const [detail, eventsRes] = await Promise.all([getMyCohortById(first._id), getEvents()]);
-            setCohort(detail.data);
-            setEvents(eventsRes.data.filter((e) => {
-                const cohortId = typeof e.cohort === "string" ? e.cohort : e.cohort?._id;
-                return cohortId === first._id;
-            }));
-            setLoading(false);
-        });
-    }, []);
-    if (loading)
-        return <PageLoader />;
-    if (!cohort) {
-        return (<div>
-        <PageHeader title="Angel X Cohort"/>
-        <EmptyState icon={<Users className="size-6"/>} title="You're not assigned to a cohort yet" description="TRACE will add you to an Angel X cohort once your application is processed further."/>
-        <StartupApplicantDirectory/>
-      </div>);
-    }
-    const upcoming = events.filter((e) => e.status === "UPCOMING" || e.status === "ONGOING");
-    const completed = events.filter((e) => e.status === "COMPLETED");
-    return (<div>
-      <PageHeader title={`TRACE Angel X – ${cohort.cohort_name}`} subtitle={cohort.description} action={<StatusBadge status={cohort.status}/>}/>
-
-      <Card className="mb-6">
-        <CardHeader title="Program Timeline"/>
-        <CardBody className="flex flex-wrap gap-8">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <CalendarRange className="size-4 text-slate-400"/>
-            <span>
-              {formatDate(cohort.start_date, "d MMM yyyy")} – {formatDate(cohort.end_date, "d MMM yyyy")}
-            </span>
-          </div>
-        </CardBody>
-      </Card>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader title="Other Cohort Participants" subtitle={`${cohort.startups.length} other startups in this cohort`}/>
-          <CardBody className="space-y-3">
-            {cohort.startups.length === 0 && <p className="text-sm text-slate-400">No other startups listed in this cohort yet.</p>}
-            {cohort.startups.map((startup, index) => (
-              <div key={`${startup.cohort_year}-${startup.startup_name}-${index}`} className="rounded-lg border border-slate-100 p-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-                    {startup.logo_url ? (
-                      startup.logo_url.startsWith("/startup-logos/") ? (
-                        <img src={startup.logo_url} alt={`${startup.startup_name} logo`} className="size-full bg-white object-contain p-1"/>
-                      ) : (
-                        <ProtectedImage src={startup.logo_url} alt={`${startup.startup_name} logo`} className="size-full bg-white object-contain p-1"/>
-                      )
-                    ) : <Building2 className="size-8 text-primary-300"/>}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="break-words text-sm font-semibold text-slate-800">{startup.startup_name}</h3>
-                    <p className="mt-1 text-xs text-slate-500">Cohort {startup.cohort_year || cohort.year}</p>
-                    <p className="mt-1 text-xs font-medium text-primary-700">{startup.domain || "Domain not specified"}</p>
-                  </div>
-                </div>
-                <div className="mt-3 border-t border-slate-100 pt-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">About the Product</p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-600">{startup.about_product || "Product information not provided."}</p>
-                </div>
+  const { data: cohort, loading, error } = useFetch(loadCohort);
+  return (
+    <div>
+      <PageHeader title="Angel X Cohort" subtitle="Review your application, check programme dates and meet other founders." />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
+          {loading ? <Spinner /> : error ? <p role="alert">{error}</p> : <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <Layers className="size-5 shrink-0 text-primary-600" />{cohort?.cohort_name || "Cohort assignment"}
+              </h2>
+              {cohort?.status && <StatusBadge status={cohort.status} />}
+            </div>
+            {!cohort ? (
+              <p className="mt-3 text-sm text-slate-600">TRACE hasn’t assigned you to a cohort yet. You can still check your evaluation and browse the directory below.</p>
+            ) : <>
+              {cohort.description && <p className="mt-2 text-sm text-slate-600">{cohort.description}</p>}
+              <div className="my-4 flex flex-wrap gap-4 rounded-xl bg-primary-50 p-3 text-sm font-medium text-primary-800">
+                <span className="flex items-center gap-2"><CalendarRange className="size-4" />{formatDate(cohort.start_date)} – {formatDate(cohort.end_date)}</span>
+                <span className="flex items-center gap-2"><Users className="size-4" />{cohort.investor_count ?? cohort.investors?.length ?? 0} investors</span>
               </div>
-            ))}
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader title="Investor Participation" subtitle={`${cohort.investor_count || cohort.investors.length} investors in this cohort`}/>
-          <CardBody className="space-y-3">
-            <p className="text-sm text-slate-500">
-              Investor identities are private. TRACE coordinates introductions through the approved consent process.
-            </p>
-          </CardBody>
-        </Card>
+              <p className="text-sm text-slate-600">TRACE keeps investor identities private and coordinates <Link className="font-semibold text-primary-700 hover:underline" to="/startup/investments#introductions">investor introductions</Link> with consent.</p>
+            </>}
+          </>}
+        </section>
+        {cohort?.startups?.length === 1 && (
+          <section>
+            <h2 className="mb-3 text-lg font-bold">Other Cohort Participants</h2>
+            <ApplicantGrid startups={cohort.startups} />
+          </section>
+        )}
+        </div>
+        <section id="evaluation" tabIndex={-1} className="min-w-0">
+          <StartupEvaluationStatus />
+        </section>
       </div>
-
-      <StartupApplicantDirectory/>
-
-      <div className="mt-8">
-        <h2 className="mb-3 text-base font-semibold text-slate-900">Upcoming Sessions</h2>
-        {upcoming.length === 0 ? (<p className="text-sm text-slate-400">No upcoming sessions scheduled for this cohort.</p>) : (<div className="grid gap-4 sm:grid-cols-2">
-            {upcoming.map((e) => (<EventCard key={e._id} event={e}/>))}
-          </div>)}
-      </div>
-
-      <div className="mt-8">
-        <h2 className="mb-3 text-base font-semibold text-slate-900">Completed Sessions</h2>
-        {completed.length === 0 ? (<p className="text-sm text-slate-400">No completed sessions yet.</p>) : (<div className="grid gap-4 sm:grid-cols-2">
-            {completed.map((e) => (<EventCard key={e._id} event={e}/>))}
-          </div>)}
-      </div>
-    </div>);
+      {cohort?.startups?.length > 1 && (
+        <section className="mt-6">
+          <h2 className="mb-4 text-xl font-bold tracking-tight">Other Cohort Participants ({cohort.startups.length})</h2>
+          <ApplicantGrid startups={cohort.startups} />
+        </section>
+      )}
+      <StartupApplicantDirectory />
+    </div>
+  );
 };

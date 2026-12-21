@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useFetch } from "@/hooks/useFetch";
+import { StatCard } from "@/components/Card";
 import { Handshake } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
@@ -10,16 +12,21 @@ import { getMyConnections } from "@/api/connections";
 import { useAuthStore } from "@/store/authStore";
 export const InvestorConnections = () => {
     const userId = useAuthStore((s) => s.user?.id);
-    const [connections, setConnections] = useState(null);
-    useEffect(() => {
-        getMyConnections().then((res) => setConnections(res.data));
-    }, []);
-    if (!connections)
-        return <PageLoader />;
+    const { data, loading, error } = useFetch(getMyConnections);
+    if (loading) return <PageLoader />;
+    if (error) return <p role="alert">{error}</p>;
+    const connections = data.data;
+    const pending = connections.filter(c => ["PENDING", "UNDER_REVIEW", "STARTUP_CONSENT_PENDING"].includes(c.status));
     return (<div>
-      <PageHeader title="Connection Requests" subtitle="Introduction requests you've sent or received through TRACE."/>
+      <PageHeader title="Connection Requests" subtitle="Follow your introduction requests through TRACE."
+        action={<Link className="rounded-xl bg-primary-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-800" to="/investor/startups">Browse startups</Link>}/>
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <StatCard label="Total requests" value={connections.length}/>
+        <StatCard label="Awaiting review or consent" value={pending.length}/>
+        <StatCard label="Accepted" value={connections.filter(c => c.status === "ACCEPTED").length}/>
+      </div>
 
-      {connections.length === 0 ? (<EmptyState icon={<Handshake className="size-6"/>} title="No connection requests yet"/>) : (<Table>
+      {connections.length === 0 ? (<EmptyState icon={<Handshake className="size-6"/>} title="No connection requests yet" description="Open a startup in the network to request an introduction through TRACE."/>) : (<Table>
           <Thead>
             <Th>Direction</Th>
             <Th>With</Th>
@@ -29,7 +36,7 @@ export const InvestorConnections = () => {
           </Thead>
           <Tbody>
             {connections.map((c) => {
-                const isRequester = c.requester._id === userId;
+                const isRequester = c.requester?._id === userId;
                 const other = isRequester ? c.target : c.requester;
                 const cohortTarget = isRequester ? c.cohort_application : null;
                 return (<Tr key={c._id}>

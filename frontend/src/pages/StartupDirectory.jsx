@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Building2, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
+import { PageHeader } from "@/components/PageHeader";
 import { SearchInput } from "@/components/SearchInput";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
@@ -53,23 +54,9 @@ export const StartupDirectory = () => {
 
     return (
       <div>
-        <div className="mb-8 flex flex-col items-center text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-800">
-            <Building2 className="size-3.5"/> Angel X Cohorts
-          </span>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-            Curated Startups
-          </h1>
-          <p className="mt-2.5 max-w-xl text-base text-slate-600">
-            Explore final investor-pitch participants from Angel X cohorts.
-          </p>
-        </div>
-
-        <div className="mb-6 flex flex-wrap gap-2" aria-label="Startup directory links">
-          <span className="inline-flex h-10 items-center rounded-lg bg-primary-700 px-4 text-sm font-medium text-white">
-            Angel X Curated
-          </span>
-          <a
+        <PageHeader title="Curated Startups"
+          subtitle="Explore Angel X finalists. Selection for the investor pitch does not guarantee funding."
+          action={<a
             href="https://github.com/Nry0209/TRACE-Startups"
             target="_blank"
             rel="noopener noreferrer"
@@ -77,14 +64,10 @@ export const StartupDirectory = () => {
           >
             All TRACE Network Startups
             <ExternalLink className="size-4"/>
-          </a>
-        </div>
+          </a>}
+        />
 
-        <p className="mb-5 text-sm text-slate-500">
-          Final investor-pitch participants across Angel X cohorts. Selection does not mean an investment has been made.
-        </p>
-
-        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(190px,0.8fr)_minmax(190px,0.8fr)]">
+        <div className="mb-5 grid items-end gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(190px,0.8fr)_minmax(190px,0.8fr)]">
           <SearchInput
             value={search}
             onChange={(value) => { setSearch(value); setPagination((current) => ({ ...current, page: 1 })); }}
@@ -104,9 +87,8 @@ export const StartupDirectory = () => {
             ]}
           />
           <Select
-            label="Investment sought"
+            label="Investment sought (LKR)"
             value={investmentRange}
-            hint="Amounts use LKR; filtered results require a disclosed investment amount."
             onChange={(event) => {
               setInvestmentRange(event.target.value);
               setPagination((current) => ({ ...current, page: 1 }));
@@ -116,6 +98,7 @@ export const StartupDirectory = () => {
               ...investmentRanges,
             ]}
           />
+          {investmentRange && <p className="col-span-full text-xs text-slate-500">Only startups that disclosed an investment amount are included.</p>}
         </div>
 
         {loading ? <PageLoader/> : startups.length === 0 ? (

@@ -148,6 +148,7 @@ const isEligible = async (startup, category) => {
 const getStartups = async (req, res) => {
     try {
         const startups = await Startup.find()
+            .select("+investment_success")
             .populate("user", "email account_status role")
             .populate("cohort", "cohort_name year")
             .sort({ createdAt: -1 });

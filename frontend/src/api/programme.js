@@ -18,3 +18,7 @@ export const submitPitch = (formData) =>
     api.post("/startups/pitches", formData, { headers: { "Content-Type": "multipart/form-data" } }).then((response) => response.data);
 export const getMyEvaluationStatus = () => api.get("/startups/evaluation/mine").then((response) => response.data);
 export const replyToEvaluation = (message) => api.put("/startups/evaluation/reply", { message }).then((response) => response.data);
+export const getMyInvestmentSuccess = () =>
+    api.get("/startups/investment-success").then(response => response.data);
+export const updateMyInvestmentSuccess = (secured, summary) =>
+    api.put("/startups/investment-success", { secured, summary }).then(response => response.data);

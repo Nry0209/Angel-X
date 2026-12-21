@@ -77,6 +77,14 @@ const startupSchema = new mongoose.Schema(
             default: false,
         },
         previous_investment: Number,
+        // A founder's report is separate from TRACE's investment ledger.
+        investment_success: {
+            type: new mongoose.Schema({
+                summary: { type: String, trim: true, maxlength: 1000 },
+                reported_at: { type: Date, required: true },
+            }, { _id: false }),
+            select: false,
+        },
         funding_stage: String,
         revenue_ytd: Number,
         investment_use: String,

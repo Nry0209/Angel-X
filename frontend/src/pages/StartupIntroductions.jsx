@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Handshake } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/Card";
 import { StatusBadge } from "@/components/Badge";
 import { Button } from "@/components/Button";
@@ -15,29 +14,30 @@ import { useAuthStore } from "@/store/authStore";
 const selectionText = (values, other) =>
     [...(Array.isArray(values) ? values : []), ...(other ? [`Other: ${other}`] : [])].join(", ");
 
-const InvestorField = ({ label, value }) => (
+const InvestorField = ({ label, value }) => !value ? null : (
     <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</dt>
-      <dd className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{value || "—"}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dd className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{value}</dd>
     </div>
 );
 
 export const StartupIntroductions = () => {
     const userId = useAuthStore((state) => state.user?.id);
     const [connections, setConnections] = useState(null);
+    const [loadError, setLoadError] = useState("");
     const [savingId, setSavingId] = useState(null);
     const [contactRequestingId, setContactRequestingId] = useState(null);
     const load = () => getMyConnections().then((response) => setConnections(response.data));
 
     useEffect(() => {
-        load().catch((error) => toast.error(getErrorMessage(error, "Unable to load introduction requests")));
+        load().catch((error) => setLoadError(getErrorMessage(error, "Unable to load introduction requests")));
     }, []);
 
     const decide = async (id, consent) => {
         setSavingId(id);
         try {
             await recordStartupConsent(id, consent);
-            toast.success(consent ? "Consent recorded; TRACE will coordinate the introduction" : "Declined; contact details remain private");
+            toast.success(consent ? "Consent recorded. TRACE will coordinate the introduction" : "Declined. Contact details remain private");
             await load();
         } catch (error) {
             toast.error(getErrorMessage(error, "Unable to record consent"));
@@ -59,6 +59,7 @@ export const StartupIntroductions = () => {
         }
     };
 
+    if (loadError) return <p role="alert">{loadError}</p>;
     if (!connections) return <PageLoader/>;
     const requests = connections.filter((item) =>
         String(item.target?._id) === String(userId) || item.status === "ACCEPTED"
@@ -66,9 +67,10 @@ export const StartupIntroductions = () => {
 
     return (
       <div>
-        <PageHeader title="Investor Interest & Introductions" subtitle="TRACE reviews investor interest and coordinates consent before sharing identities or contact details."/>
+        <h2 className="text-xl font-bold tracking-tight">Investor Introductions</h2>
+        <p className="mt-1 mb-4 text-sm text-slate-600">Review investor profiles and decide whether TRACE can make an introduction.</p>
         {requests.length === 0 ? (
-          <EmptyState icon={<Handshake className="size-6"/>} title="No introduction activity yet"/>
+          <EmptyState icon={<Handshake className="size-6"/>} title="No introduction requests yet" description="Investor profiles will appear here after TRACE reviews their interest."/>
         ) : (
           <div className="space-y-4">
             {requests.map((item) => (
@@ -81,9 +83,9 @@ export const StartupIntroductions = () => {
                 <CardBody className="space-y-3">
                   {item.reason && <p className="text-sm text-slate-600">{item.reason}</p>}
                   {item.investor_profile && (
-                    <section className="rounded-lg border border-slate-200 p-4">
+                    <section className="rounded-xl border border-primary-100 bg-primary-50/50 p-4">
                       <h3 className="mb-3 text-sm font-semibold text-slate-800">Investor Profile</h3>
-                      <dl className="grid gap-3 sm:grid-cols-2">
+                      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <InvestorField label="Organization" value={item.investor_profile.organization}/>
                         <InvestorField label="Designation" value={item.investor_profile.designation}/>
                         <InvestorField label="Location" value={[item.investor_profile.city, item.investor_profile.country].filter(Boolean).join(", ") || item.investor_profile.location}/>
@@ -105,7 +107,7 @@ export const StartupIntroductions = () => {
                         <InvestorField label="Prior Investment Experience" value={item.investor_profile.has_prior_investment_experience === true
                             ? item.investor_profile.investment_experience || "Yes"
                             : item.investor_profile.has_prior_investment_experience === false ? "No" : undefined}/>
-                        <div className="sm:col-span-2"><InvestorField label="About" value={item.investor_profile.bio}/></div>
+                        {item.investor_profile.bio && <div className="col-span-full"><InvestorField label="About" value={item.investor_profile.bio}/></div>}
                       </dl>
                     </section>
                   )}
@@ -120,7 +122,7 @@ export const StartupIntroductions = () => {
                   )}
                   {item.status === "ACCEPTED" && item.source === "ANGEL_X" && (
                     <div className="space-y-3 rounded-lg bg-primary-50 p-4">
-                      <p className="text-sm text-slate-700">TRACE has approved the introduction. Investor email and phone are hidden; TRACE will connect you manually. Request TRACE to coordinate contact details when you are ready.</p>
+                      <p className="text-sm text-slate-700">TRACE has approved the introduction. Investor email and phone are hidden. TRACE will connect you manually. Request TRACE to coordinate contact details when you are ready.</p>
                       <Button
                         variant="secondary"
                         disabled={Boolean(item.contact_requested_at) || contactRequestingId === item._id}

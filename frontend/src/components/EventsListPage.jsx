@@ -6,7 +6,7 @@ import { Tabs } from "@/components/Tabs";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { EventCard } from "@/components/EventCard";
-import { getEvents, getMyEvents, registerForEvent } from "@/api/events";
+import { getEvents, getMyEvents } from "@/api/events";
 import { getErrorMessage } from "@/lib/api";
 export const EventsListPage = () => {
     const [tab, setTab] = useState("upcoming");
@@ -14,7 +14,6 @@ export const EventsListPage = () => {
     const [past, setPast] = useState([]);
     const [mine, setMine] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [registeringId, setRegisteringId] = useState(null);
     const loadAll = () => {
         setLoading(true);
         Promise.all([getEvents("UPCOMING"), getEvents("COMPLETED"), getMyEvents()])
@@ -23,25 +22,12 @@ export const EventsListPage = () => {
             setPast(pastRes.data);
             setMine(mineRes.data);
         })
+            .catch(error => toast.error(getErrorMessage(error, "Failed to load events")))
             .finally(() => setLoading(false));
     };
     useEffect(() => {
         loadAll();
     }, []);
-    const handleRegister = async (id) => {
-        setRegisteringId(id);
-        try {
-            await registerForEvent(id);
-            toast.success("You're registered for this event");
-            loadAll();
-        }
-        catch (err) {
-            toast.error(getErrorMessage(err, "Failed to register"));
-        }
-        finally {
-            setRegisteringId(null);
-        }
-    };
     const lists = { upcoming, past, mine };
     const activeList = lists[tab];
     return (<div>
@@ -55,7 +41,7 @@ export const EventsListPage = () => {
 
       <div className="mt-6">
         {loading ? (<PageLoader />) : activeList.length === 0 ? (<EmptyState icon={<CalendarDays className="size-6"/>} title="No events here yet"/>) : (<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {activeList.map((event) => (<EventCard key={event._id} event={event} onRegister={tab === "upcoming" ? () => handleRegister(event._id) : undefined} registering={registeringId === event._id}/>))}
+            {activeList.map((event) => (<EventCard key={event._id} event={event} onRegister={loadAll}/>))}
           </div>)}
       </div>
     </div>);

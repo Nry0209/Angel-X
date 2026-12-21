@@ -21,7 +21,7 @@ export const Card = ({ className, hoverable, ...props }) => {
 export const CardHeader = ({ title, subtitle, action, className }) => (
   <div
     className={cn(
-      "flex items-start justify-between gap-3 border-b border-slate-100 p-5",
+      "flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-5",
       className
     )}
   >
@@ -38,7 +38,7 @@ export const CardBody = ({ className, ...props }) => (
 );
 
 export const StatCard = ({ label, value, icon, hint }) => (
-  <Card className="p-5">
+  <Card className="stat-card p-5">
     <div className="flex items-start justify-between">
       <div>
         <p className="text-sm font-medium text-slate-500">{label}</p>

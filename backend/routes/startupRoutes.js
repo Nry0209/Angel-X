@@ -16,6 +16,8 @@ const {
 const upload = require("../middleware/upload");
 const {
     getMyPitches,
+    getMyInvestmentSuccess,
+    updateMyInvestmentSuccess,
     submitPitch,
     getMyEvaluation,
     replyToEvaluation,
@@ -29,6 +31,8 @@ router.get("/", authorizeRole("TRACE ADMIN"), getStartups);
 router.get("/applicants", authorizeRole("STARTUP"), getStartupApplicantDirectory);
 router.get("/directory", authorizeRole("INVESTOR"), getStartupDirectory);
 router.get("/pitches/mine", authorizeRole("STARTUP"), getMyPitches);
+router.get("/investment-success", authorizeRole("STARTUP"), getMyInvestmentSuccess);
+router.put("/investment-success", authorizeRole("STARTUP"), updateMyInvestmentSuccess);
 router.post("/pitches", authorizeRole("STARTUP"), upload.single("file"), submitPitch);
 router.get("/evaluation/mine", authorizeRole("STARTUP"), getMyEvaluation);
 router.put("/evaluation/reply", authorizeRole("STARTUP"), replyToEvaluation);

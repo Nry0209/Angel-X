@@ -345,6 +345,7 @@ const register = async (req, res) => {
             startup = await Startup.create({
                 ...profileData,
                 user: user._id,
+                investment_success: undefined,
                 programme_sources: ["ANGEL_X"],
                 investor_directory_visibility: "HIDDEN",
                 evaluation_status: "APPLICATION_RECEIVED",

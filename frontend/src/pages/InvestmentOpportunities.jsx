@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Handshake, Plus } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
@@ -76,12 +75,14 @@ export const InvestmentOpportunities = () => {
     };
     if (loading) return <PageLoader />;
     return <div>
-      <PageHeader
-        title="Investment Opportunities"
-        subtitle="Record daily updates on meetings and discussions with your investors."
-        action={<Button onClick={openForm} disabled={opportunities.length === 0}><Plus className="size-4"/> Add Daily Update</Button>}
-      />
-      {opportunities.length === 0 ? <EmptyState icon={<Handshake className="size-6"/>} title="No approved introductions yet"/> : updates.length === 0 ? (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight">Investment Opportunities</h2>
+          <p className="mt-1 text-sm text-slate-500">Record daily updates on meetings and discussions with investors.</p>
+        </div>
+        <Button onClick={openForm} disabled={opportunities.length === 0}><Plus className="size-4"/> Add Daily Update</Button>
+      </div>
+      {opportunities.length === 0 ? <EmptyState icon={<Handshake className="size-6"/>} title="No approved introductions yet" description="You can add meeting updates once TRACE approves an introduction."/> : updates.length === 0 ? (
         <EmptyState icon={<Handshake className="size-6"/>} title="No daily updates yet" description="Add an update to track your meetings and discussions with an investor."/>
       ) : (
         <Table>

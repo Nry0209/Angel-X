@@ -1,4 +1,5 @@
 import {
+  Home,
   LayoutDashboard,
   Layers,
   CalendarDays,
@@ -15,26 +16,18 @@ import {
 } from "lucide-react";
 
 export const startupNav = [
-  { label: "Dashboard", path: "/startup", icon: LayoutDashboard, end: true },
+  { label: "Home", path: "/startup", icon: Home, end: true },
   { label: "Angel X Cohort", path: "/startup/cohort", icon: Layers },
-  { label: "Events & Sessions", path: "/startup/events", icon: CalendarDays },
   { label: "Investments", path: "/startup/investments", icon: Wallet },
-  { label: "Opportunities", path: "/startup/opportunities", icon: Handshake },
   { label: "Documents", path: "/startup/documents", icon: FileText },
-  { label: "Pitch Decks & Videos", path: "/startup/pitches", icon: Presentation },
-  { label: "Inquiries", path: "/startup/inquiries", icon: MessageCircleQuestion },
-  { label: "Introductions", path: "/startup/introductions", icon: Handshake },
-  { label: "Application Review", path: "/startup/evaluation", icon: ClipboardCheck },
 ];
 
 export const investorNav = [
-  { label: "Dashboard", path: "/investor", icon: LayoutDashboard, end: true },
+  { label: "Home", path: "/investor", icon: Home, end: true },
   { label: "TRACE Startup Network", path: "/investor/startups", icon: Building2 },
-  { label: "Events & Sessions", path: "/investor/events", icon: CalendarDays },
   { label: "Investment History", path: "/investor/investments", icon: History },
   { label: "Documents", path: "/investor/documents", icon: FileText },
   { label: "Connection Requests", path: "/investor/connections", icon: Handshake },
-  { label: "Inquiries", path: "/investor/inquiries", icon: MessageCircleQuestion },
 ];
 
 export const adminNav = [

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { LogOut, Menu, Settings, User, X } from "lucide-react";
 import { Sidebar } from "@/components/Sidebar";
@@ -15,10 +15,28 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
   const logout = useAuthStore((s) => s.logout);
 
   const hasProfile = basePath === "/startup" || basePath === "/investor";
-  const isStartupDashboard =
-    basePath === "/startup" &&
-    (location.pathname === "/startup" || location.pathname === "/startup/");
-  const isDarkHeader = isStartupDashboard;
+  const isHome = hasProfile && (location.pathname === basePath || location.pathname === basePath + "/");
+  useLayoutEffect(() => {
+    if (!hasProfile) return;
+    const section = location.hash && document.getElementById(location.hash.slice(1));
+    if (!section) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+
+    // Keep a deep link in view as data above it loads, until the member interacts.
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    const observer = new ResizeObserver(() => section.scrollIntoView({ behavior }));
+    const events = ["wheel", "pointerdown", "keydown", "touchstart"];
+    const stop = () => {
+      observer.disconnect();
+      events.forEach(event => window.removeEventListener(event, stop));
+    };
+    section.focus({ preventScroll: true });
+    observer.observe(section.closest("main"));
+    events.forEach(event => window.addEventListener(event, stop, { passive: true }));
+    return stop;
+  }, [hasProfile, location]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -31,7 +49,6 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Admin Portal Layout with Sidebar (as requested: "admin eke side bar ek add krnna admin page eke mkut wenas kanrna epa kalin wage krnna")
   if (basePath === "/admin") {
     return (
       <div className="flex min-h-screen bg-slate-50 text-slate-900">
@@ -84,100 +101,31 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
   }
 
   return (
-    <div
-      className={cn(
-        "min-h-screen flex flex-col bg-white",
-        isStartupDashboard
-          ? "bg-slate-950 text-slate-100"
-          : "bg-white text-slate-900"
-      )}
-    >
-      {/* Responsive Header: Transparent floating on hero dashboard, White on all tabs */}
-      <header
-        className={cn(
-          "z-40 transition-colors duration-150",
-          isDarkHeader
-            ? "absolute top-0 left-0 right-0 bg-transparent border-b border-white/15 text-white shadow-none"
-            : "sticky top-0 border-b border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xs text-slate-900"
-        )}
-      >
-        <div className="flex h-16 sm:h-18 w-full items-center justify-between px-4 sm:px-6 lg:px-8">
-          {/* Left: Brand Logo & Role Badge */}
-          <div className="flex items-center gap-3 shrink-0">
-            <Link to={basePath || "/"} className="flex items-center gap-2.5">
-              <img
-                src="/logo.png"
-                alt="TRACE Angel X"
-                className={cn(
-                  "h-10 sm:h-11 w-auto object-contain transition-transform hover:scale-105",
-                  isDarkHeader && "brightness-110"
-                )}
-              />
+    <div className="member-portal flex min-h-screen flex-col bg-[#f6f6fa] text-slate-900">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-18 sm:px-6 lg:px-8">
+          <div className="flex shrink-0 items-center gap-3">
+            <Link to={basePath} aria-label="Angel X home">
+              <img src="/logo.png" alt="TRACE Angel X" className="h-10 w-auto object-contain sm:h-11 xl:h-12" />
             </Link>
-            {roleLabel && (
-              <span
-                className={cn(
-                  "rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm",
-                  isDarkHeader
-                    ? "bg-white/10 border border-white/15 text-purple-200"
-                    : "bg-primary-50 border border-primary-200 text-primary-700"
-                )}
-              >
-                {roleLabel}
-              </span>
-            )}
-            {title && (
-              <span
-                className={cn(
-                  "hidden text-sm font-medium sm:inline xl:hidden",
-                  isDarkHeader ? "text-slate-400" : "text-slate-500"
-                )}
-              >
-                / {title}
-              </span>
-            )}
+            <span className="hidden border-l border-slate-200 pl-3 text-xs font-semibold text-primary-700 sm:inline lg:hidden xl:inline">{roleLabel}</span>
           </div>
-
-          {/* Right Group: Nav Tabs placed right next to Notification Bell & Profile Avatar */}
-          <div className="flex items-center gap-3 sm:gap-5">
-            {navItems && navItems.length > 0 && (
-              <nav className="hidden lg:flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-                {navItems.map((item) => (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      cn(
-                        "inline-flex shrink-0 items-center rounded-full px-3.5 py-1.5 text-xs sm:text-sm transition-all duration-150",
-                        isDarkHeader
-                          ? isActive
-                            ? "bg-white/20 text-white font-semibold backdrop-blur-md border border-white/25 shadow-xs"
-                            : "text-white/80 hover:text-white hover:bg-white/10 font-medium"
-                          : isActive
-                            ? "bg-primary-50 text-primary-800 font-semibold border border-primary-200/80 shadow-xs"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium"
-                      )
-                    }
-                  >
-                    <span>{item.label}</span>
-                  </NavLink>
-                ))}
-              </nav>
-            )}
-
-            {/* Subtle Divider between Tabs & Action Icons */}
-            <div
-              className={cn(
-                "hidden h-5 w-px lg:block",
-                isDarkHeader ? "bg-white/20" : "bg-slate-200"
-              )}
-              aria-hidden="true"
-            />
-
+          <div className="flex h-full items-center gap-2 sm:gap-5">
+            <nav aria-label="Main" className="hidden h-full items-stretch gap-4 lg:flex xl:gap-6">
+              {navItems.map(({ path, label, end, icon: Icon }) => (
+                <NavLink key={path} to={path} end={end}
+                  className={({ isActive }) => cn(
+                    "flex items-center gap-2 border-b-[3px] pt-[3px] text-[13px] whitespace-nowrap font-semibold xl:text-sm transition-colors",
+                    isActive ? "border-primary-600 text-primary-700" : "border-transparent text-slate-600 hover:text-primary-700"
+                  )}>
+                  <Icon className="hidden size-4 xl:block" />{label}
+                </NavLink>
+              ))}
+            </nav>
+            <div className="hidden h-6 w-px bg-slate-200 lg:block" aria-hidden="true" />
             {/* Notification Bell & Compact Profile Avatar */}
             <div className="flex items-center gap-2.5 shrink-0">
-              <NotificationBell basePath={basePath} isDark={isDarkHeader} />
+              <NotificationBell basePath={basePath} isDark={false} />
 
               {/* Small Circular Profile Avatar Button */}
               <div className="relative" ref={profileRef}>
@@ -193,7 +141,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
 
                 {/* Profile Dropdown Menu */}
                 {profileOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-72 origin-top-right rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl ring-1 ring-black/5 z-50 animate-in fade-in zoom-in-95 duration-100 text-slate-900">
+                  <div className="absolute -right-10 top-full mt-2 w-72 sm:right-0 origin-top-right rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl ring-1 ring-black/5 z-50 animate-in fade-in zoom-in-95 duration-100 text-slate-900">
                     {/* User Profile Header Card */}
                     <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 border border-slate-100">
                       <div className="flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-primary-600 to-primary-800 text-base font-bold text-white shadow-sm">
@@ -224,7 +172,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
                           className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 transition-colors hover:bg-primary-50 hover:text-primary-800"
                         >
                           <User className="size-4 text-primary-600" />
-                          <span>View Profile Details</span>
+                          <span>My profile</span>
                         </Link>
                       )}
                       <Link
@@ -258,12 +206,8 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className={cn(
-                "flex size-9 items-center justify-center rounded-lg lg:hidden transition-colors",
-                isDarkHeader
-                  ? "text-white/80 hover:bg-white/10 hover:text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              )}
+              className="flex size-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+              aria-expanded={mobileOpen}
               aria-label="Toggle navigation"
             >
               {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -316,7 +260,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
                   }
                 >
                   <User className="size-4 shrink-0 text-primary-600" />
-                  My Profile Details
+                  My profile
                 </NavLink>
               )}
               {navItems?.map((item) => (
@@ -364,15 +308,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
         </div>
       )}
 
-      {/* Main Content Area */}
-      <main
-        className={cn(
-          "flex-1 w-full bg-white",
-          isStartupDashboard
-            ? ""
-            : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6"
-        )}
-      >
+      <main className={isHome ? "w-full flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8"}>
         <Outlet />
       </main>
     </div>
