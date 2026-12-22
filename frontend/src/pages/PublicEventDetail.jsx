@@ -19,6 +19,8 @@ import { PageLoader } from "@/components/Spinner";
 import { formatDate, formatLabel } from "@/lib/format";
 import { buildGoogleCalendarUrl } from "@/lib/calendar";
 import { getPublicEvent } from "@/api/events";
+import { getEventImage } from "@/lib/eventImage";
+import { fileUrl } from "@/lib/api";
 
 export const PublicEventDetail = () => {
   const { id } = useParams();
@@ -95,10 +97,7 @@ export const PublicEventDetail = () => {
         {/* Background Image with Gradient Overlay */}
         <div className="absolute inset-0">
           <img
-            src={
-              event.image_url ||
-              "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1600&q=80"
-            }
+            src={fileUrl(getEventImage(event))}
             alt={event.event_name}
             className="h-full w-full object-cover opacity-25 filter blur-xs"
           />
@@ -154,10 +153,7 @@ export const PublicEventDetail = () => {
             {/* Featured Image Card */}
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <img
-                src={
-                  event.image_url ||
-                  "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80"
-                }
+                src={fileUrl(getEventImage(event))}
                 alt={event.event_name}
                 className="h-80 w-full object-cover sm:h-96"
               />

@@ -8,6 +8,7 @@ import { getEvents } from "@/api/events";
 import { getMyProfile } from "@/api/profile";
 import { useFetch } from "@/hooks/useFetch";
 import { formatDate, formatLabel } from "@/lib/format";
+import { getEventImage } from "@/lib/eventImage";
 import { EventDetailModal } from "./EventDetailModal";
 import { ProtectedImage } from "./ProtectedImage";
 import { InquiriesPage } from "./InquiriesPage";
@@ -94,7 +95,16 @@ export const SectionHeading = ({ title, to, action, children }) => (
 
 const EventSchedule = ({ base, schedule }) => {
   const [selected, setSelected] = useState(null);
-  const events = schedule.data?.data || [];
+  const events = (schedule.data?.data || [])
+    .filter((event) => event.status !== "CANCELLED")
+    .sort((a, b) => {
+      const aPast = new Date(a.event_date) < new Date();
+      const bPast = new Date(b.event_date) < new Date();
+      if (aPast !== bPast) return aPast ? 1 : -1;
+      return aPast
+        ? new Date(b.event_date) - new Date(a.event_date)
+        : new Date(a.event_date) - new Date(b.event_date);
+    });
   return (
     <section id="events" tabIndex={-1} className="w-full border-b border-slate-200/70 bg-[#f6f6fa] py-10 sm:py-14 lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-center">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -120,7 +130,7 @@ const EventSchedule = ({ base, schedule }) => {
               {events.slice(0, 3).map(event => (
                 <article key={event._id} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg">
                   <button type="button" onClick={() => setSelected(event)} className="relative block h-48 w-full overflow-hidden bg-slate-900 text-left">
-                    <ProtectedImage src={event.image_url || event.photos?.[0] || "/trace-hero.jpg"} alt={event.event_name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105"/>
+                    <ProtectedImage src={getEventImage(event)} alt={event.event_name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105"/>
                     <span className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-slate-950/20"/>
                     <span className="absolute left-3 top-3 rounded-full bg-slate-950/75 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">{event.event_type ? formatLabel(event.event_type) : "TRACE Session"}</span>
                     <span className="absolute right-3 top-3 rounded-full bg-orange-500 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">{formatLabel(event.status)}</span>
@@ -148,7 +158,7 @@ const EventSchedule = ({ base, schedule }) => {
 export const MemberHome = ({ startup = false, startupCount, children }) => {
   const base = startup ? "/startup" : "/investor";
   const profile = useFetch(getMyProfile);
-  const schedule = useFetch(() => getEvents("UPCOMING"));
+  const schedule = useFetch(() => getEvents());
   const name = startup ? profile.data?.data?.startup_name : profile.data?.data?.full_name;
   const cards = startup ? startupCards : investorCards;
   const stats = startup

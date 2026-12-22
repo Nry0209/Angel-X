@@ -10,6 +10,7 @@ import { ProtectedImage } from "@/components/ProtectedImage";
 import { getEvents, getMyEvents } from "@/api/events";
 import { getErrorMessage } from "@/lib/api";
 import { formatDate, formatLabel } from "@/lib/format";
+import { getEventImage } from "@/lib/eventImage";
 
 const EventListItem = ({ event, onRegistered }) => {
     const [detailsOpen, setDetailsOpen] = useState(false);
@@ -36,7 +37,7 @@ const EventListItem = ({ event, onRegistered }) => {
 
 const StartupEventCard = ({ event, onRegistered }) => {
     const [detailsOpen, setDetailsOpen] = useState(false);
-    const imageUrl = event.image_url || event.photos?.[0] || "/trace-hero.jpg";
+    const imageUrl = getEventImage(event);
     return (<>
       <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg">
         <button type="button" onClick={() => setDetailsOpen(true)} className="relative block h-48 w-full overflow-hidden bg-slate-900 text-left">
@@ -61,7 +62,7 @@ const StartupEventCard = ({ event, onRegistered }) => {
 };
 
 export const EventsListPage = ({ showcase = false }) => {
-    const [tab, setTab] = useState("upcoming");
+    const [tab, setTab] = useState(showcase ? "all" : "upcoming");
     const [upcoming, setUpcoming] = useState([]);
     const [past, setPast] = useState([]);
     const [mine, setMine] = useState([]);
@@ -82,7 +83,7 @@ export const EventsListPage = ({ showcase = false }) => {
     }, []);
     const lists = { upcoming, past, mine };
     const allEvents = [...upcoming, ...past].sort((a, b) => new Date(a.event_date) - new Date(b.event_date));
-    const activeList = showcase ? allEvents : lists[tab];
+    const activeList = showcase ? (tab === "all" ? allEvents : lists[tab]) : lists[tab];
     return (<div>
       {showcase ? <header className="mb-8 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-800"><CalendarDays className="size-3.5"/>Networking &amp; Investment</span>
@@ -90,7 +91,25 @@ export const EventsListPage = ({ showcase = false }) => {
         <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">Explore upcoming and past pitch sessions, founder-Angel roundtables, and cohort events.</p>
       </header> : <PageHeader title="Events & Sessions" subtitle="TRACE Angel X sessions, pitches and networking events."/>}
 
-      {!showcase && <Tabs value={tab} onChange={(v) => setTab(v)} tabs={[
+      {showcase ? (
+        <div className="mb-6 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter events">
+          {[
+            { label: "All Events", value: "all", count: allEvents.length },
+            { label: "Upcoming Events", value: "upcoming", count: upcoming.length },
+            { label: "Previous Events", value: "past", count: past.length },
+          ].map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              aria-pressed={tab === filter.value}
+              onClick={() => setTab(filter.value)}
+              className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${tab === filter.value ? "border-primary-700 bg-primary-700 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800"}`}
+            >
+              {filter.label}<span className={`ml-1.5 ${tab === filter.value ? "text-white/80" : "text-slate-400"}`}>{filter.count}</span>
+            </button>
+          ))}
+        </div>
+      ) : <Tabs value={tab} onChange={(v) => setTab(v)} tabs={[
             { label: "Upcoming", value: "upcoming", count: upcoming.length },
             { label: "Past Events", value: "past", count: past.length },
             { label: "My Events", value: "mine", count: mine.length },

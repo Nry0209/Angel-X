@@ -86,7 +86,7 @@ export const StartupDetail = () => {
                     category === "ANGEL_X_CURATED" ? "ANGEL_X" : "TRACE_NETWORK",
                     investorConsent
                 );
-                toast.success("Your interest has been sent to TRACE for review");
+                toast.success(isStartupViewer ? "Your connection request has been sent to TRACE for review" : "Your interest has been sent to TRACE for review");
             }
             setRequestOpen(false);
             setReason("");
@@ -108,6 +108,68 @@ export const StartupDetail = () => {
     const requestStatus = startup.contact_access_status;
     const requestPending = ["PENDING", "UNDER_REVIEW", "STARTUP_CONSENT_PENDING"].includes(requestStatus);
     const requestApproved = requestStatus === "ACCEPTED";
+    if (isStartupViewer) {
+        return (<div>
+          <button onClick={() => navigate(-1)} className="mb-4 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800">
+            <ArrowLeft className="size-4"/> Back to Angel X startups
+          </button>
+          <Card>
+            <CardBody className="flex flex-col gap-5 sm:flex-row">
+              <StartupLogo startup={startup}/>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">{startup.industry || "Domain not specified"}</p>
+                <h1 className="mt-1 text-2xl font-bold text-slate-900">{startup.startup_name}</h1>
+                <p className="mt-1 text-sm text-slate-500">Cohort {startup.cohort_year || "—"}</p>
+                <div className="mt-4 border-t border-slate-100 pt-4">
+                  <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">About the product</h2>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{startup.about_product || "Product description not provided."}</p>
+                </div>
+              </div>
+            </CardBody>
+          </Card>
+          <Card className="mt-5 border-primary-100 bg-primary-50/50">
+            <CardBody>
+              {requestApproved ? (
+                <>
+                  <h2 className="font-semibold text-primary-950">Connection approved by TRACE</h2>
+                  <div className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+                    {startup.founder_name && <p><span className="font-semibold">Founder:</span> {startup.founder_name}</p>}
+                    {startup.official_email && <p><span className="font-semibold">Contact email:</span> <a className="text-primary-700 hover:underline" href={`mailto:${startup.official_email}`}>{startup.official_email}</a></p>}
+                    {startup.phone && <p><span className="font-semibold">Phone:</span> {startup.phone}</p>}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-semibold text-primary-950">{requestPending ? "Connection request under review" : "Want to connect with this startup?"}</h2>
+                  <p className="mt-1 text-sm text-slate-600">TRACE admins review the request. If approved, the founder’s name and contact details will appear here.</p>
+                  <Button className="mt-4" disabled={requestPending} onClick={() => setRequestOpen(true)}>
+                    {requestPending ? "Request sent for review" : "Request connection"}
+                  </Button>
+                </>
+              )}
+            </CardBody>
+          </Card>
+          <Modal
+            open={requestOpen}
+            onClose={() => setRequestOpen(false)}
+            title="Request startup connection"
+            description="TRACE admins will review your request. Founder contact details stay private unless an admin approves it."
+            footer={<>
+              <Button variant="secondary" onClick={() => setRequestOpen(false)}>Cancel</Button>
+              <Button onClick={handleSend} loading={sending} disabled={!investorConsent}>Send request</Button>
+            </>}
+          >
+            <Textarea label={`Why would you like to connect with ${startup.startup_name}?`} value={reason} onChange={(event) => setReason(event.target.value)}/>
+            <div className="mt-4">
+              <Checkbox
+                label="I consent to TRACE sharing my startup identity and this request with the selected startup if approved."
+                checked={investorConsent}
+                onChange={(event) => setInvestorConsent(event.target.checked)}
+              />
+            </div>
+          </Modal>
+        </div>);
+    }
     if (startup.record_type === "COHORT_APPLICATION") {
         return (<div>
           <button onClick={() => navigate(-1)} className="mb-4 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800">

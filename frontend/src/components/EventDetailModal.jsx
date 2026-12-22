@@ -22,6 +22,7 @@ import { fileUrl, getErrorMessage, SERVER_BASE_URL } from "@/lib/api";
 import { openFile } from "@/lib/download";
 import { ProtectedImage } from "@/components/ProtectedImage";
 import { registerForEvent } from "@/api/events";
+import { getEventImage } from "@/lib/eventImage";
 
 export const EventDetailModal = ({
   event,
@@ -61,7 +62,7 @@ export const EventDetailModal = ({
 
   const attendeceStatus = attendance.eventId === event._id ? attendance.status : event.attendece_status;
 
-  const imageUrl = event.image_url || event.photos?.[0];
+  const imageUrl = getEventImage(event);
   const isOnline = Boolean(event.meeting_link || event.is_online);
   const hasAccess = event.has_access !== false;
   const isRegistered =

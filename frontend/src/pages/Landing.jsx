@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Award, Building2, CalendarDays, CheckCircle2, ChevronDown, LineChart, MapPin, Rocket, Search, ShieldCheck, Sparkles, UserCheck, Users, } from "lucide-react";
+import { ArrowRight, Award, Building2, CalendarDays, CheckCircle2, ChevronDown, LineChart, MapPin, Rocket, ShieldCheck, Sparkles, UserCheck, Users, } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { getPublicEvents } from "@/api/events";
 import { formatDate } from "@/lib/format";
+import { getEventImage } from "@/lib/eventImage";
+import { fileUrl } from "@/lib/api";
 
 const steps = [
     { icon: UserCheck, title: "Register", text: "Startups and Angels submit their application through TRACE Angel X." },
@@ -33,13 +35,20 @@ export const Landing = () => {
           id="home"
           className="relative flex min-h-screen scroll-mt-0 flex-col justify-between overflow-hidden px-4 pb-10 pt-28 sm:px-6 sm:pb-16 sm:pt-32 lg:px-8"
         >
-          {/* Background Image - Real TRACE Expert City */}
+          {/* Background video - Real TRACE Expert City */}
           <div className="absolute inset-0 z-0 overflow-hidden bg-slate-950">
-            <img
-              src="/trace-hero.jpg"
-              alt="TRACE Expert City"
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster="/trace-hero.jpg"
+              aria-hidden="true"
               className="h-full w-full object-cover object-center"
-            />
+            >
+              <source src="/hero.mp4" type="video/mp4" />
+            </video>
             {/* Subtle multi-layer cinematic overlay so text is 100% readable while the photo remains vibrant */}
             <div className="absolute inset-0 bg-slate-950/45" />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-slate-950/60" />
@@ -185,46 +194,34 @@ export const Landing = () => {
       {/* For Startups / For Angels */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card id="startups" className="scroll-mt-20 flex flex-col p-8">
-            <div className="flex size-11 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
-              <Rocket className="size-6"/>
-            </div>
-            <h3 className="mt-4 text-xl font-bold text-slate-900">For Startups</h3>
-            <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
-              {[
-            "Build investment readiness",
-            "Access expert sessions",
-            "Prepare for Angel pitches",
-            "Connect with potential Angels",
-        ].map((item) => (<li key={item} className="flex items-center gap-2">
+          <Card id="startups" className="scroll-mt-20 flex items-center gap-4 p-5 sm:gap-6 sm:p-8">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h3 className="text-xl font-bold text-slate-900">For Startups</h3>
+              <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
+                {["Build investment readiness", "Access expert sessions", "Prepare for Angel pitches", "Connect with potential Angels"].map((item) => (<li key={item} className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 shrink-0 text-primary-600"/> {item}
                 </li>))}
-            </ul>
-            <Link to="/signup/startup" className="mt-6">
-              <Button fullWidth>Join as a Startup</Button>
-            </Link>
+              </ul>
+              <Link to="/signup/startup" className="mt-6">
+                <Button fullWidth>Join as a Startup</Button>
+              </Link>
+            </div>
+            <img src="/Angel-startups.jpeg" alt="Startup founders" loading="lazy" className="aspect-square w-24 shrink-0 rounded-xl border border-slate-200 object-cover shadow-sm sm:w-40"/>
           </Card>
 
-          <Card id="investors" className="scroll-mt-20 flex flex-col p-8">
-            <div className="flex size-11 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
-              <Search className="size-6"/>
-            </div>
-            <h3 className="mt-4 text-xl font-bold text-slate-900">For Angels</h3>
-            <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
-              {[
-            "Discover promising startups",
-            "Explore startup profiles",
-            "Connect through TRACE",
-            "Track investment opportunities",
-        ].map((item) => (<li key={item} className="flex items-center gap-2">
+          <Card id="investors" className="scroll-mt-20 flex items-center gap-4 p-5 sm:gap-6 sm:p-8">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h3 className="text-xl font-bold text-slate-900">For Angels</h3>
+              <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
+                {["Discover promising startups", "Explore startup profiles", "Connect through TRACE", "Track investment opportunities"].map((item) => (<li key={item} className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 shrink-0 text-primary-600"/> {item}
                 </li>))}
-            </ul>
-            <Link to="/signup/investor" className="mt-6">
-              <Button fullWidth variant="secondary">
-                Join as an Angel
-              </Button>
-            </Link>
+              </ul>
+              <Link to="/signup/investor" className="mt-6">
+                <Button fullWidth variant="secondary">Join as an Angel</Button>
+              </Link>
+            </div>
+            <img src="/Investor.jpeg" alt="Angel investor" loading="lazy" className="aspect-square w-24 shrink-0 rounded-xl border border-slate-200 object-cover shadow-sm sm:w-40"/>
           </Card>
         </div>
       </section>
@@ -260,10 +257,7 @@ export const Landing = () => {
                     {/* Event Photo with Floating Badges */}
                     <div className="relative h-48 w-full overflow-hidden bg-slate-100 sm:h-52">
                       <img
-                        src={
-                          event.image_url ||
-                          "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80"
-                        }
+                        src={fileUrl(getEventImage(event))}
                         alt={event.event_name}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />

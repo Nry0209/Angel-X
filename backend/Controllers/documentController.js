@@ -461,8 +461,14 @@ const serveUpload = async (req, res) => {
         if (event) {
             const isEventImage = event.image_url === fileUrl || (event.photos || []).includes(fileUrl);
             const publicEventImage = event.public_listing && isEventImage;
+            // Members can browse event details and photos even when they are not
+            // included in the event audience or cohort. Joining and materials
+            // continue to use the stricter access check below.
+            const approvedMemberCanViewImage = Boolean(
+                isEventImage && user && ["TRACE ADMIN", "STARTUP", "INVESTOR"].includes(user.role)
+            );
             let memberCanView = Boolean(user && (
-                user.role === "TRACE ADMIN" || event.target_audience.includes(user.role)
+                user.role === "TRACE ADMIN" || event.target_audience?.includes(user.role)
             ));
             if (memberCanView && user.role !== "TRACE ADMIN" && event.cohort) {
                 const profile = user.role === "STARTUP"
@@ -470,7 +476,9 @@ const serveUpload = async (req, res) => {
                     : await Investor.findOne({ user: user._id }).select("cohort");
                 memberCanView = String(profile?.cohort) === String(event.cohort);
             }
-            if (!publicEventImage && !memberCanView) return res.status(user ? 404 : 401).end();
+            if (!publicEventImage && !approvedMemberCanViewImage && !memberCanView) {
+                return res.status(user ? 404 : 401).end();
+            }
             res.set("X-Content-Type-Options", "nosniff");
             return res.sendFile(filePath);
         }

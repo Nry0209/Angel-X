@@ -23,6 +23,7 @@ import { Modal } from "@/components/Modal";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { formatDate } from "@/lib/format";
+import { getEventImage } from "@/lib/eventImage";
 import { getErrorMessage } from "@/lib/api";
 import {
   cancelEvent,
@@ -130,6 +131,7 @@ export const AdminEvents = () => {
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (file) {
       if (file.size > 15 * 1024 * 1024) {
         toast.error("Image file must be under 15MB");
@@ -282,21 +284,15 @@ export const AdminEvents = () => {
           </Thead>
           <Tbody>
             {events.map((event) => {
-              const coverImg = event.image_url || event.photos?.[0];
+              const coverImg = getEventImage(event);
               return (
                 <Tr key={event._id}>
                   <Td>
-                    {coverImg ? (
-                      <ProtectedImage
+                    <ProtectedImage
                         src={coverImg}
                         alt={event.event_name}
                         className="size-11 rounded-lg object-cover border border-slate-200 shadow-xs"
                       />
-                    ) : (
-                      <div className="flex size-11 items-center justify-center rounded-lg bg-slate-100 text-slate-400 border border-slate-200">
-                        <CalendarDays className="size-5" />
-                      </div>
-                    )}
                   </Td>
                   <Td className="font-medium text-slate-800">
                     {event.event_name}
@@ -361,13 +357,13 @@ export const AdminEvents = () => {
             </label>
 
             {previewUrl ? (
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 group">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 <ProtectedImage
                   src={previewUrl}
                   alt="Event cover preview"
                   className="h-44 w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 p-3">
                   <label className="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-sm hover:bg-slate-100 transition-colors">
                     Change Photo
                     <input
@@ -388,23 +384,17 @@ export const AdminEvents = () => {
                 </div>
               </div>
             ) : (
-              <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-6 hover:border-primary-500 hover:bg-primary-50/20 cursor-pointer transition-all">
+              <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-6 transition-all hover:border-primary-500 hover:bg-primary-50/20">
                 <div className="flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-600">
                   <UploadCloud className="size-6" />
                 </div>
-                <p className="mt-2 text-sm font-semibold text-slate-700">
-                  Click to upload event photo
-                </p>
-                <p className="text-xs text-slate-400">
-                  PNG, JPG, JPEG up to 15MB
-                </p>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleImageChange}
-                />
-              </label>
+                <p className="mt-2 text-sm font-semibold text-slate-700">No event photo uploaded</p>
+                <p className="text-xs text-slate-400">PNG, JPG, JPEG, WEBP up to 15MB</p>
+                <label className="mt-3 cursor-pointer rounded-lg bg-primary-700 px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-primary-800">
+                  Upload Photo
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImageChange}/>
+                </label>
+              </div>
             )}
           </div>
 

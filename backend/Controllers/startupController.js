@@ -127,6 +127,53 @@ const publicCohortApplication = (application, contactAccessStatus = null) => {
     return data;
 };
 
+const startupPeerSummary = (startup, contactAccessStatus = null) => {
+    const data = {
+        _id: startup._id,
+        record_type: "STARTUP_PROFILE",
+        startup_name: startup.startup_name,
+        logo_url: startup.logo_url || null,
+        industry: startup.industry || null,
+        cohort_year: startup.cohort?.year || null,
+        about_product: [...new Set([
+            startup.product_service_name,
+            startup.product_service,
+            startup.description,
+        ].map((value) => String(value || "").trim()).filter(Boolean))].join("\n\n") || null,
+        directory_category: "ANGEL_X_CURATED",
+        contact_access_status: contactAccessStatus,
+    };
+    if (contactAccessStatus === "ACCEPTED") {
+        data.founder_name = startup.founder_name;
+        data.official_email = startup.official_email || startup.user?.email;
+        data.phone = startup.phone;
+    }
+    return data;
+};
+
+const cohortApplicationPeerSummary = (application, startupProfile, contactAccessStatus = null) => {
+    const data = {
+        _id: application._id,
+        record_type: "COHORT_APPLICATION",
+        startup_name: application.business_name,
+        logo_url: startupProfile?.logo_url || null,
+        industry: startupProfile?.industry || null,
+        cohort_year: application.cohort_year,
+        about_product: [application.elevator_pitch, startupProfile?.product_service]
+            .map((value) => String(value || "").trim())
+            .filter(Boolean)
+            .join("\n\n") || null,
+        directory_category: "ANGEL_X_CURATED",
+        contact_access_status: contactAccessStatus,
+    };
+    if (contactAccessStatus === "ACCEPTED") {
+        data.founder_name = application.lead_name;
+        data.official_email = application.contact_email || application.submission_email;
+        data.phone = application.phone;
+    }
+    return data;
+};
+
 const visibleFilter = (category) => {
     if (category === "ANGEL_X_CURATED") {
         return {
@@ -225,13 +272,17 @@ const getStartupDirectory = async (req, res) => {
         } else if (category !== "ANGEL_X_CURATED") {
             return res.status(403).json({ success: false, message: "Startups can view the Angel X curated directory only" });
         }
-        const { industry, startup_stage, source, location, readiness_category, search, investment_range: investmentRange } = req.query;
+        const { industry, startup_stage, source, location, readiness_category, search } = req.query;
+        const investmentRange = req.user.role === "INVESTOR" ? req.query.investment_range : undefined;
+        const startupViewer = req.user.role === "STARTUP";
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
         if (investmentRange && !Object.prototype.hasOwnProperty.call(investmentRanges, investmentRange)) {
             return res.status(400).json({ success: false, message: "Invalid investment range" });
         }
-        const approvedUsers = await User.find({ role: "STARTUP", account_status: "APPROVED" }).distinct("_id");
+        const approvedUserFilter = { role: "STARTUP", account_status: "APPROVED" };
+        if (startupViewer) approvedUserFilter._id = { $ne: req.user.id };
+        const approvedUsers = await User.find(approvedUserFilter).distinct("_id");
         const filter = {
             user: { $in: approvedUsers },
             ...visibleFilter(category),
@@ -327,8 +378,14 @@ const getStartupDirectory = async (req, res) => {
             const profileKeys = new Set(startupProfiles.map((startup) =>
                 `${startup.cohort?.year || ""}:${normalizeStartupName(startup.startup_name)}`
             ));
+            const profilesByKey = new Map(startupProfiles.map((startup) => [
+                `${startup.cohort?.year || ""}:${normalizeStartupName(startup.startup_name)}`,
+                startup,
+            ]));
             const curatedEntries = [
-                ...matchingStartupProfiles.map((startup) => publicStartup(startup, category)),
+                ...matchingStartupProfiles.map((startup) => startupViewer
+                    ? startupPeerSummary(startup)
+                    : publicStartup(startup, category)),
                 ...Array.from(applicationsByStartup.values())
                     .filter((application) => !profileKeys.has(
                         `${application.cohort_year}:${normalizeStartupName(application.business_name)}`
@@ -336,7 +393,12 @@ const getStartupDirectory = async (req, res) => {
                     .filter((application) =>
                         !investmentRange || investmentAmountMatchesRange(application.investment_sought_lkr, investmentRange)
                     )
-                    .map(publicCohortApplication),
+                    .map((application) => startupViewer
+                        ? cohortApplicationPeerSummary(
+                            application,
+                            profilesByKey.get(`${application.cohort_year}:${normalizeStartupName(application.business_name)}`)
+                        )
+                        : publicCohortApplication(application)),
             ].sort((a, b) => {
                 const cohortDifference = Number(b.cohort_year || 0) - Number(a.cohort_year || 0);
                 return cohortDifference || a.startup_name.localeCompare(b.startup_name);
@@ -401,7 +463,9 @@ const getStartupById = async (req, res) => {
                     }).sort({ createdAt: -1 }).select("status");
                     return res.json({
                         success: true,
-                        data: publicCohortApplication(application, existingRequest?.status),
+                        data: req.user.role === "STARTUP"
+                            ? cohortApplicationPeerSummary(application, null, existingRequest?.status)
+                            : publicCohortApplication(application, existingRequest?.status),
                     });
                 }
             }
@@ -431,7 +495,9 @@ const getStartupById = async (req, res) => {
 
         return res.json({
             success: true,
-            data: publicStartup(startup, category, approved ? "ACCEPTED" : request?.status),
+            data: req.user.role === "STARTUP"
+                ? startupPeerSummary(startup, approved ? "ACCEPTED" : request?.status)
+                : publicStartup(startup, category, approved ? "ACCEPTED" : request?.status),
         });
     } catch (error) {
         console.error("Failed to retrieve startup:", error);

@@ -14,6 +14,10 @@ export const ProtectedImage = ({ src, alt, className }) => {
                 setImageUrl("");
                 return;
             }
+            if (src.startsWith("/") && !src.startsWith("/uploads/")) {
+                setImageUrl(src);
+                return;
+            }
             if (src.startsWith("blob:") || src.startsWith("data:") ||
                 (/^https?:\/\//i.test(src) && !src.startsWith(`${SERVER_BASE_URL}/uploads/`))) {
                 setImageUrl(src);

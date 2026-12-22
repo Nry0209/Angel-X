@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Building2, ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchInput } from "@/components/SearchInput";
@@ -10,6 +11,8 @@ import { getStartupDirectory } from "@/api/startups";
 import { Button } from "@/components/Button";
 import { Select } from "@/components/Select";
 import { industryDomains } from "@/data/registrationOptions";
+import { getCuratedStartupLogo } from "@/data/curatedStartupLogos";
+import { ProtectedImage } from "@/components/ProtectedImage";
 
 const investmentRanges = [
     { label: "Under LKR 3 million", value: "UNDER_3M" },
@@ -19,7 +22,36 @@ const investmentRanges = [
     { label: "Above LKR 30 million", value: "ABOVE_30M" },
 ];
 
+const StartupPeerCard = ({ startup, viewPath }) => {
+    const logo = startup.logo_url || getCuratedStartupLogo(startup.startup_name);
+    const isStaticLogo = Boolean(logo) && (startup.logo_url?.startsWith("/startup-logos/") || !startup.logo_url);
+    return (
+      <article className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
+        <div className="flex items-center gap-4">
+          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            {logo ? (isStaticLogo
+              ? <img src={logo} alt={`${startup.startup_name} logo`} className="h-full w-full object-contain p-2"/>
+              : <ProtectedImage src={logo} alt={`${startup.startup_name} logo`} className="h-full w-full object-contain p-2"/>)
+              : <Building2 className="size-9 text-primary-300"/>}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">{startup.industry || "Domain not specified"}</p>
+            <h3 className="mt-1 break-words text-base font-bold text-slate-900">{startup.startup_name}</h3>
+            <p className="mt-1 text-sm text-slate-500">Cohort {startup.cohort_year || "—"}</p>
+          </div>
+        </div>
+        <div className="mt-4 flex-1 border-t border-slate-100 pt-4">
+          <p className="line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{startup.about_product || "Product description not provided."}</p>
+        </div>
+        <Link to={viewPath} className="mt-4 inline-flex w-fit rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-800 hover:bg-primary-100">
+          View brief and request connection
+        </Link>
+      </article>
+    );
+};
+
 export const StartupDirectory = ({ basePath = "/investor" }) => {
+    const isStartupViewer = basePath === "/startup";
     const [startups, setStartups] = useState([]);
     const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
     const [loadedQuery, setLoadedQuery] = useState("");
@@ -35,7 +67,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
             category: "ANGEL_X_CURATED",
             search: search || undefined,
             industry: industry || undefined,
-            investment_range: investmentRange || undefined,
+            investment_range: isStartupViewer ? undefined : investmentRange || undefined,
             page: pagination.page,
             limit: 12,
         })
@@ -51,13 +83,13 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
                 if (!cancelled) setLoadedQuery(queryKey);
             });
         return () => { cancelled = true; };
-    }, [search, industry, investmentRange, pagination.page, queryKey]);
+    }, [search, industry, investmentRange, pagination.page, queryKey, isStartupViewer]);
 
     return (
       <div>
-        <PageHeader title="Curated Startups"
-          subtitle="Explore Angel X finalists. Selection for the Angel pitch does not guarantee funding."
-          action={<a
+        <PageHeader title={isStartupViewer ? "Angel X Curated Startups" : "Curated Startups"}
+          subtitle={isStartupViewer ? "View other startups by cohort year, domain and product description." : "Explore Angel X finalists. Selection for the Angel pitch does not guarantee funding."}
+          action={!isStartupViewer && <a
             href="https://github.com/Nry0209/TRACE-Startups"
             target="_blank"
             rel="noopener noreferrer"
@@ -68,7 +100,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
           </a>}
         />
 
-        <div className="mb-5 grid items-end gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_minmax(190px,0.8fr)_minmax(190px,0.8fr)]">
+        <div className={`mb-5 grid items-end gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:grid-cols-2 ${isStartupViewer ? "" : "lg:grid-cols-[minmax(0,1.3fr)_minmax(190px,0.8fr)_minmax(190px,0.8fr)]"}`}>
           <SearchInput
             value={search}
             onChange={(value) => { setSearch(value); setPagination((current) => ({ ...current, page: 1 })); }}
@@ -87,7 +119,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
               ...industryDomains.map((domain) => ({ label: domain, value: domain })),
             ]}
           />
-          <Select
+          {!isStartupViewer && <Select
             label="Investment sought (LKR)"
             value={investmentRange}
             onChange={(event) => {
@@ -98,8 +130,8 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
               { label: "Any amount", value: "" },
               ...investmentRanges,
             ]}
-          />
-          {investmentRange && <p className="col-span-full text-xs text-slate-500">Only startups that disclosed an investment amount are included.</p>}
+          />}
+          {!isStartupViewer && investmentRange && <p className="col-span-full text-xs text-slate-500">Only startups that disclosed an investment amount are included.</p>}
         </div>
 
         {loading ? <PageLoader/> : startups.length === 0 ? (
@@ -108,11 +140,9 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
           <>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {startups.map((startup) => (
-                <StartupCard
-                  key={startup._id}
-                  startup={startup}
-                  viewPath={`${basePath}/${basePath === "/startup" ? "curated-startups" : "startups"}/${startup._id}?category=ANGEL_X_CURATED`}
-                />
+                isStartupViewer
+                  ? <StartupPeerCard key={startup._id} startup={startup} viewPath={`${basePath}/curated-startups/${startup._id}?category=ANGEL_X_CURATED`}/>
+                  : <StartupCard key={startup._id} startup={startup} viewPath={`${basePath}/startups/${startup._id}?category=ANGEL_X_CURATED`}/>
               ))}
             </div>
             <div className="mt-6 flex items-center justify-between">
