@@ -64,12 +64,17 @@ const publicStartup = (startup, category, connectionStatus) => {
         solution: startup.solution,
         product_service_name: startup.product_service_name,
         product_service: startup.product_service,
+        product_status: startup.product_status,
+        business_operating_duration: startup.business_operating_duration,
+        detailed_business_description: startup.detailed_business_description,
+        intellectual_property_status: startup.intellectual_property_status,
+        current_challenges: startup.current_challenges,
+        future_business_plans: startup.future_business_plans,
         target_market: startup.target_market,
         business_model: startup.business_model,
         competitors: startup.competitors,
         current_achievements: startup.current_achievements,
-        product_status: startup.product_status,
-        business_operating_duration: startup.business_operating_duration,
+        demo_url: safeExternalUrl(startup.demo_url),
         startup_stage: startup.startup_stage,
         readiness_category: startup.readiness_category,
         investment_seeking: startup.investment_seeking,
@@ -88,30 +93,39 @@ const publicStartup = (startup, category, connectionStatus) => {
         data.investment_amount = startup.investment_amount;
     }
     if (connectionStatus === "ACCEPTED") {
-        data.official_email = startup.official_email;
+        data.founder_name = startup.founder_name;
+        data.official_email = startup.official_email || startup.user?.email;
         data.phone = startup.phone;
     }
 
     return data;
 };
 
-const publicCohortApplication = (application, contactAccessStatus = null) => ({
-    _id: application._id,
-    record_type: "COHORT_APPLICATION",
-    startup_name: application.business_name,
-    description: application.elevator_pitch,
-    website_or_social: safeExternalUrl(application.website_or_social),
-    investment_sought_lkr: application.investment_sought_lkr,
-    equity_offered_percent: application.equity_offered_percent,
-    gross_sales_revenue_ytd_a: application.gross_sales_revenue_ytd_a,
-    gross_sales_revenue_ytd_b: application.gross_sales_revenue_ytd_b,
-    use_of_funds_and_vision: application.use_of_funds_and_vision,
-    investment_seeking: Boolean(application.investment_sought_lkr),
-    cohort_year: application.cohort_year,
-    directory_category: "ANGEL_X_CURATED",
-    evaluation_status: "PITCHING_SELECTED",
-    contact_access_status: contactAccessStatus,
-});
+const publicCohortApplication = (application, contactAccessStatus = null) => {
+    const data = {
+        _id: application._id,
+        record_type: "COHORT_APPLICATION",
+        startup_name: application.business_name,
+        description: application.elevator_pitch,
+        website_or_social: safeExternalUrl(application.website_or_social),
+        investment_sought_lkr: application.investment_sought_lkr,
+        equity_offered_percent: application.equity_offered_percent,
+        gross_sales_revenue_ytd_a: application.gross_sales_revenue_ytd_a,
+        gross_sales_revenue_ytd_b: application.gross_sales_revenue_ytd_b,
+        use_of_funds_and_vision: application.use_of_funds_and_vision,
+        investment_seeking: Boolean(application.investment_sought_lkr),
+        cohort_year: application.cohort_year,
+        directory_category: "ANGEL_X_CURATED",
+        evaluation_status: "PITCHING_SELECTED",
+        contact_access_status: contactAccessStatus,
+    };
+    if (contactAccessStatus === "ACCEPTED") {
+        data.founder_name = application.lead_name;
+        data.official_email = application.contact_email || application.submission_email;
+        data.phone = application.phone;
+    }
+    return data;
+};
 
 const visibleFilter = (category) => {
     if (category === "ANGEL_X_CURATED") {
@@ -202,11 +216,15 @@ const getStartupApplicantDirectory = async (req, res) => {
 
 const getStartupDirectory = async (req, res) => {
     try {
-        const investor = await Investor.findOne({ user: req.user.id }).select("nda_status").lean();
-        if (investor?.nda_status !== "SIGNED") {
-            return res.status(403).json({ success: false, message: "Sign the TRACE NDA to access the startup directory" });
-        }
         const category = req.query.category === "ANGEL_X_CURATED" ? "ANGEL_X_CURATED" : "TRACE_NETWORK";
+        if (req.user.role === "INVESTOR" && category !== "ANGEL_X_CURATED") {
+            const investor = await Investor.findOne({ user: req.user.id }).select("nda_status").lean();
+            if (investor?.nda_status !== "SIGNED") {
+                return res.status(403).json({ success: false, message: "Sign the TRACE NDA to access the startup directory" });
+            }
+        } else if (category !== "ANGEL_X_CURATED") {
+            return res.status(403).json({ success: false, message: "Startups can view the Angel X curated directory only" });
+        }
         const { industry, startup_stage, source, location, readiness_category, search, investment_range: investmentRange } = req.query;
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
@@ -353,7 +371,8 @@ const getStartupDirectory = async (req, res) => {
 
 const getStartupById = async (req, res) => {
     try {
-        if (req.user.role === "INVESTOR") {
+        const category = req.query.category === "ANGEL_X_CURATED" ? "ANGEL_X_CURATED" : "TRACE_NETWORK";
+        if (req.user.role === "INVESTOR" && category !== "ANGEL_X_CURATED") {
             const investor = await Investor.findOne({ user: req.user.id }).select("nda_status").lean();
             if (investor?.nda_status !== "SIGNED") {
                 return res.status(403).json({ success: false, message: "Sign the TRACE NDA to access startup profiles" });
@@ -363,15 +382,17 @@ const getStartupById = async (req, res) => {
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({ success: false, message: "Invalid startup ID" });
         }
-        const category = req.query.category === "ANGEL_X_CURATED" ? "ANGEL_X_CURATED" : "TRACE_NETWORK";
-        const startup = await Startup.findById(id).populate("user", "account_status role").populate("cohort", "cohort_name year");
+        if (req.user.role === "STARTUP" && category !== "ANGEL_X_CURATED") {
+            return res.status(403).json({ success: false, message: "Startups can view Angel X curated startup profiles only" });
+        }
+        const startup = await Startup.findById(id).populate("user", "account_status role email").populate("cohort", "cohort_name year");
         if (!startup) {
-            if (req.user.role === "INVESTOR" && category === "ANGEL_X_CURATED") {
+            if (["INVESTOR", "STARTUP"].includes(req.user.role) && category === "ANGEL_X_CURATED") {
                 const application = await CohortApplication.findOne({
                     _id: id,
                     selection_stages: "ANGEL_X_FINALIST",
                 })
-                    .select("business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year")
+                    .select("business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year lead_name contact_email submission_email phone")
                     .lean();
                 if (application) {
                     const existingRequest = await ConnectionRequest.findOne({
@@ -392,7 +413,7 @@ const getStartupById = async (req, res) => {
         if (isAdmin) return res.json({ success: true, data: startup });
         if (isOwner) return res.json({ success: true, data: startup });
 
-        if (req.user.role !== "INVESTOR" || startup.user?.account_status !== "APPROVED") {
+        if (!["INVESTOR", "STARTUP"].includes(req.user.role) || startup.user?.account_status !== "APPROVED") {
             return res.status(404).json({ success: false, message: "Startup not found" });
         }
 

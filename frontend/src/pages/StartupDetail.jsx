@@ -15,6 +15,8 @@ import { createCohortContactRequest, createConnectionRequest } from "@/api/conne
 import { getErrorMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import { getCuratedStartupLogo } from "@/data/curatedStartupLogos";
+import { useAuthStore } from "@/store/authStore";
+import { getMyProfile } from "@/api/profile";
 
 const StartupLogo = ({ startup }) => {
     const [failed, setFailed] = useState(false);
@@ -48,6 +50,8 @@ export const StartupDetail = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const category = new URLSearchParams(location.search).get("category") || "TRACE_NETWORK";
+    const isStartupViewer = useAuthStore((state) => state.user?.role === "STARTUP");
+    const [viewerNdaStatus, setViewerNdaStatus] = useState(isStartupViewer ? null : "CHECKING");
     const [startup, setStartup] = useState(null);
     const [loading, setLoading] = useState(true);
     const [requestOpen, setRequestOpen] = useState(false);
@@ -61,6 +65,12 @@ export const StartupDetail = () => {
             .then((res) => setStartup(res.data))
             .finally(() => setLoading(false));
     }, [id, category]);
+    useEffect(() => {
+        if (isStartupViewer) return;
+        getMyProfile()
+            .then((res) => setViewerNdaStatus(res.data?.nda_status || "PENDING"))
+            .catch(() => setViewerNdaStatus("UNAVAILABLE"));
+    }, [isStartupViewer]);
     const handleSend = async () => {
         if (!startup)
             return;
@@ -165,28 +175,28 @@ export const StartupDetail = () => {
             )}
 
             <Card className="bg-primary-900 p-6 text-center text-white">
-              <h3 className="text-lg font-semibold">Request Contact Details from TRACE</h3>
+              {requestApproved ? <h3 className="text-lg font-semibold">Connection approved</h3> : <h3 className="text-lg font-semibold">Request a connection through TRACE</h3>}
               <p className="mt-1 text-sm text-primary-100">
-                TRACE admins will review your request. If approved, an admin will share the startup's contact details with you manually by email or phone.
-              </p>
-              <Button
-                variant="secondary"
-                className="mt-4"
-                disabled={requestPending || requestApproved}
-                onClick={() => setRequestOpen(true)}
-              >
                 {requestApproved
-                  ? "Request Approved"
-                  : requestPending
-                    ? "Request Sent for Review"
-                    : "Request Contact / Connect"}
-              </Button>
+                  ? "TRACE approved this request. Founder contact details are shown here when available."
+                  : isStartupViewer
+                  ? "An admin will review your request. If approved, the founder’s name and contact details will be shown here."
+                  : viewerNdaStatus === "SIGNED"
+                  ? "Your request will be sent to an admin to review and coordinate the introduction."
+                  : "Your request will notify an admin. They will check your NDA; if it is not signed, they will reject the request and email you."}
+              </p>
+              {!requestApproved && <Button variant="secondary" className="mt-4" disabled={requestPending} onClick={() => setRequestOpen(true)}>
+                {requestApproved ? "Request Approved" : requestPending ? "Request Sent for Review" : "Request Contact / Connect"}
+              </Button>}
+              {requestApproved && startup.founder_name && <p className="mt-3 text-sm font-semibold">Founder: {startup.founder_name}</p>}
+              {requestApproved && startup.official_email && <p className="mt-1 text-sm">Contact email: {startup.official_email}</p>}
+              {requestApproved && startup.phone && <p className="mt-1 text-sm">Phone: {startup.phone}</p>}
             </Card>
 
             <Card className="border-primary-100 bg-primary-50 p-5">
               <p className="text-sm text-primary-900">
                 This startup was included as a final Angel-pitch participant for its cohort. This does not confirm that an investment was made.
-                Contact details remain hidden from Angels unless TRACE approves a request.
+                Founder contact details remain private until TRACE approves a connection request.
               </p>
             </Card>
           </div>
@@ -194,8 +204,8 @@ export const StartupDetail = () => {
           <Modal
             open={requestOpen}
             onClose={() => setRequestOpen(false)}
-            title="Request Startup Contact"
-            description="Your request will be sent to TRACE admins. If approved, they will share the contact details manually."
+            title={isStartupViewer ? "Request Startup Connection" : "Request Startup Contact"}
+            description={isStartupViewer ? "TRACE admins will review your request. If approved, the founder's name and contact details will be shown in this profile." : "Your request will be sent to TRACE admins. They will check whether your NDA is signed before deciding. If unsigned, your request will be rejected and you will be emailed."}
             footer={<>
               <Button variant="secondary" onClick={() => setRequestOpen(false)}>Cancel</Button>
               <Button onClick={handleSend} loading={sending} disabled={!investorConsent}>Send Request</Button>
@@ -208,7 +218,7 @@ export const StartupDetail = () => {
             />
             <div className="mt-4">
               <Checkbox
-                label="I consent to TRACE sharing my identity and this request with the startup if approved."
+                label={isStartupViewer ? "I consent to TRACE sharing my startup identity and request with the selected startup if approved." : "I consent to TRACE sharing my identity and this request with the startup if approved."}
                 checked={investorConsent}
                 onChange={(e) => setInvestorConsent(e.target.checked)}
               />
@@ -258,6 +268,23 @@ export const StartupDetail = () => {
             <CardHeader title={startup.product_service_name || "Product / Service"}/>
             <CardBody>
               <p className="whitespace-pre-wrap text-sm text-slate-600">{startup.product_service || "No product or service description provided."}</p>
+            </CardBody>
+          </Card>
+        )}
+
+        {(startup.detailed_business_description || startup.product_status || startup.business_operating_duration || startup.intellectual_property_status || startup.current_challenges || startup.future_business_plans || startup.current_achievements || startup.competitors || startup.demo_url) && (
+          <Card>
+            <CardHeader title="More Startup Details"/>
+            <CardBody className="grid gap-5 sm:grid-cols-2">
+              {startup.detailed_business_description && <div className="sm:col-span-2"><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Business Description</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.detailed_business_description}</p></div>}
+              {startup.product_status && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Product Status</p><p className="mt-1 text-sm text-slate-700">{startup.product_status}</p></div>}
+              {startup.business_operating_duration && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Operating Duration</p><p className="mt-1 text-sm text-slate-700">{startup.business_operating_duration}</p></div>}
+              {startup.intellectual_property_status && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Intellectual Property</p><p className="mt-1 text-sm text-slate-700">{startup.intellectual_property_status}</p></div>}
+              {startup.current_challenges && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Current Challenges</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.current_challenges}</p></div>}
+              {startup.future_business_plans && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Future Plans</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.future_business_plans}</p></div>}
+              {startup.current_achievements && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Achievements</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.current_achievements}</p></div>}
+              {startup.competitors && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Competitors</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.competitors}</p></div>}
+              {startup.demo_url && <a href={startup.demo_url} target="_blank" rel="noreferrer" className="text-sm font-medium text-primary-700 hover:text-primary-900">View product demo</a>}
             </CardBody>
           </Card>
         )}
@@ -312,6 +339,7 @@ export const StartupDetail = () => {
           <Card>
             <CardHeader title="Contact Details"/>
             <CardBody className="grid gap-4 sm:grid-cols-2">
+              {startup.founder_name && <div className="flex items-center gap-2 text-sm text-slate-700"><Building2 className="size-4 text-primary-700"/> Founder: {startup.founder_name}</div>}
               <div className="flex items-center gap-2 text-sm text-slate-700">
                 <Mail className="size-4 text-primary-700"/> {startup.official_email || "Not provided"}
               </div>
@@ -324,11 +352,7 @@ export const StartupDetail = () => {
 
         <Card className="bg-primary-900 p-6 text-center text-white">
           <h3 className="text-lg font-semibold">Interested in this startup?</h3>
-          <p className="mt-1 text-sm text-primary-100">
-            {startup.contact_access_status === "ACCEPTED"
-                ? "Contact access has been approved by TRACE."
-                : "TRACE reviews Angel interest and coordinates consent before sharing contact details."}
-          </p>
+          <p className="mt-1 text-sm text-primary-100">{startup.contact_access_status === "ACCEPTED" ? "Contact access has been approved by TRACE." : isStartupViewer ? "An admin will review your request. If approved, the founder’s name and contact details will appear above." : viewerNdaStatus === "SIGNED" ? "Your request will be sent to an admin for review." : "TRACE will check your NDA when reviewing the request. If it is unsigned, the request will be rejected and you will be notified by email."}</p>
           <p className="mt-2 text-xs text-primary-100">Pitch decks and videos are not available in the directory. Contact TRACE to request them; videos are shared manually by email.</p>
           <Button
             variant="secondary"
@@ -345,7 +369,7 @@ export const StartupDetail = () => {
         </Card>
       </div>
 
-      <Modal open={requestOpen} onClose={() => setRequestOpen(false)} title="Express Investment Interest" description="TRACE will review your interest, obtain startup consent, and coordinate any introduction. Your identity is not shared until the introduction is approved." footer={<>
+      <Modal open={requestOpen} onClose={() => setRequestOpen(false)} title={isStartupViewer ? "Request Startup Connection" : "Express Investment Interest"} description={isStartupViewer ? "TRACE admins will review the request. If approved, the founder's name and contact details will appear in this profile." : "TRACE admins will review your request. They will check whether your NDA is signed before deciding."} footer={<>
             <Button variant="secondary" onClick={() => setRequestOpen(false)}>
               Cancel
             </Button>
@@ -356,11 +380,11 @@ export const StartupDetail = () => {
         <Textarea label={`Why would you like to connect with ${startup.startup_name}?`} value={reason} onChange={(e) => setReason(e.target.value)}/>
         <div className="mt-4">
           <Checkbox
-            label="I consent to TRACE sharing my identity and this message with the startup if the introduction is approved."
+            label={isStartupViewer ? "I consent to TRACE sharing my startup identity and message with the selected startup if approved." : "I consent to TRACE sharing my identity and this message with the startup if the introduction is approved."}
             checked={investorConsent}
             onChange={(e) => setInvestorConsent(e.target.checked)}
           />
         </div>
-      </Modal>
+          </Modal>
     </div>);
 };

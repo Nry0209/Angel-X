@@ -29,7 +29,7 @@ router.use(authenticate, requireApproved);
 
 router.get("/", authorizeRole("TRACE ADMIN"), getStartups);
 router.get("/applicants", authorizeRole("STARTUP"), getStartupApplicantDirectory);
-router.get("/directory", authorizeRole("INVESTOR"), getStartupDirectory);
+router.get("/directory", authorizeRole("INVESTOR", "STARTUP"), getStartupDirectory);
 router.get("/pitches/mine", authorizeRole("STARTUP"), getMyPitches);
 router.get("/investment-success", authorizeRole("STARTUP"), getMyInvestmentSuccess);
 router.put("/investment-success", authorizeRole("STARTUP"), updateMyInvestmentSuccess);

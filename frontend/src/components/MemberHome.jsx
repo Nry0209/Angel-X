@@ -173,7 +173,7 @@ export const MemberHome = ({ startup = false, startupCount, children }) => {
           {/* Upper Hero Area with Full-bleed Photo + Lightened Dark Overlay */}
           <div className="relative flex flex-1 items-center overflow-hidden bg-slate-900">
             <img
-              src="/startup-hero.jpg"
+              src="/Angel-startups.jpeg"
               alt="TRACE Angel X community"
               className="absolute inset-0 h-full w-full object-cover object-center"
             />
@@ -267,22 +267,24 @@ export const MemberHome = ({ startup = false, startupCount, children }) => {
       ) : (
         <section
           aria-label="Welcome and shortcuts"
-          className="relative w-full overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-white via-white to-primary-50/40 lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-between"
+          className="relative w-full overflow-hidden border-b border-slate-200/80 bg-white lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-between"
         >
-          {/* Main Hero Row */}
-          <div className="relative isolate flex flex-1 items-center">
+          {/* Full-bleed investor hero image with content overlaid */}
+          <div className="relative flex flex-1 items-center overflow-hidden bg-slate-900">
+            <img src="/Angel-Investor.png" alt="TRACE Angel X investor community" className="absolute inset-0 h-full w-full object-cover object-center" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/55 to-slate-950/25" />
             <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-14">
-              <div className="sm:w-[55%] lg:w-[52%]">
-                <div className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-slate-600 sm:text-sm">
-                  <span className="h-0.5 w-8 rounded-full bg-primary-600" aria-hidden="true" />
+              <div className="max-w-2xl">
+                <div className="flex items-center gap-2.5 text-xs font-semibold tracking-wide text-primary-100 drop-shadow-xs sm:text-sm">
+                  <span className="h-0.5 w-8 rounded-full bg-primary-300" aria-hidden="true" />
                   <span>{name ? `Welcome, ${name}` : "Welcome to TRACE Angel X"}</span>
                 </div>
 
-                <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[2.85rem] lg:leading-[1.15]">
-                  Discover | Invest | <span className="text-primary-600">Collaborate</span>
+                <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white drop-shadow-sm sm:text-4xl lg:text-[2.95rem] lg:leading-[1.15]">
+                  Discover | Invest | <span className="text-primary-300">Collaborate</span>
                 </h1>
 
-                <p className="mt-4 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-100 drop-shadow-xs sm:text-base">
                   Discover curated startups, track your investments, and connect with founders at TRACE.
                 </p>
 
@@ -290,7 +292,7 @@ export const MemberHome = ({ startup = false, startupCount, children }) => {
                 <div className="mt-7 flex flex-wrap items-center gap-3.5">
                   <Link
                     to="#startups"
-                    className="inline-flex items-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800"
+                    className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-slate-950/25 transition hover:bg-primary-500"
                   >
                     <Rocket className="size-4 shrink-0" />
                     <span>Explore Startups</span>
@@ -298,9 +300,9 @@ export const MemberHome = ({ startup = false, startupCount, children }) => {
                   </Link>
                   <Link
                     to="#inquiries"
-                    className="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-white px-5 py-3 text-sm font-semibold text-slate-800 shadow-xs transition hover:border-primary-400 hover:bg-primary-50/40"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-slate-950/35 px-5 py-3 text-sm font-semibold text-white backdrop-blur-xs transition hover:border-white/70 hover:bg-slate-950/55"
                   >
-                    <Send className="size-4 shrink-0 text-primary-600" />
+                    <Send className="size-4 shrink-0 text-primary-200" />
                     <span>Send an Inquiry</span>
                   </Link>
                 </div>
@@ -309,12 +311,12 @@ export const MemberHome = ({ startup = false, startupCount, children }) => {
                 <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
                   {stats.map(({ icon: StatIcon, value, label }) => (
                     <div key={label} className="flex items-center gap-3">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-600">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/20 bg-slate-950/35 text-primary-200 backdrop-blur-xs">
                         <StatIcon className="size-5" />
                       </span>
                       <div>
-                        <p className="text-base font-bold leading-tight text-slate-900 sm:text-lg">{value}</p>
-                        <p className="text-xs text-slate-500">{label}</p>
+                        <p className="text-base font-bold leading-tight text-white drop-shadow-xs sm:text-lg">{value}</p>
+                        <p className="text-xs font-medium text-slate-200 drop-shadow-xs">{label}</p>
                       </div>
                     </div>
                   ))}
@@ -322,33 +324,6 @@ export const MemberHome = ({ startup = false, startupCount, children }) => {
               </div>
             </div>
 
-            {/* Right Side Curved Image with Layered Wave */}
-            <div className="relative h-56 w-full overflow-hidden sm:absolute sm:inset-y-0 sm:right-0 sm:h-auto sm:w-[46%] lg:w-[48%]">
-              <img
-                className="h-full w-full object-cover"
-                src="/trace-hero.jpg"
-                alt="TRACE Expert City"
-              />
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 180 600"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-y-0 -left-px hidden h-full w-28 sm:block lg:w-36"
-              >
-                <path
-                  d="M0,0 L110,0 C28,155 24,435 128,600 L0,600 Z"
-                  className="fill-white"
-                />
-                <path
-                  d="M110,0 C28,155 24,435 128,600 L152,600 C50,435 54,155 134,0 Z"
-                  className="fill-primary-600"
-                />
-                <path
-                  d="M72,0 C-4,155 -8,435 94,600 L128,600 C24,435 28,155 110,0 Z"
-                  className="fill-primary-100/75"
-                />
-              </svg>
-            </div>
           </div>
 
           {/* Bottom 4 Shortcut Cards */}

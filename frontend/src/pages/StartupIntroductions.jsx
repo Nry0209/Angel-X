@@ -61,9 +61,7 @@ export const StartupIntroductions = () => {
 
     if (loadError) return <p role="alert">{loadError}</p>;
     if (!connections) return <PageLoader/>;
-    const requests = connections.filter((item) =>
-        String(item.target?._id) === String(userId) || item.status === "ACCEPTED"
-    );
+    const requests = connections.filter((item) => String(item.target?._id) === String(userId));
 
     return (
       <div>
@@ -121,6 +119,11 @@ export const StartupIntroductions = () => {
                     </>
                   )}
                   {item.status === "ACCEPTED" && item.source === "ANGEL_X" && (
+                    item.requester?.role === "STARTUP" ? (
+                      <div className="rounded-lg bg-primary-50 p-4 text-sm text-slate-700">
+                        TRACE approved this startup connection. The requesting startup can now view your founder contact details.
+                      </div>
+                    ) : (
                     <div className="space-y-3 rounded-lg bg-primary-50 p-4">
                       <p className="text-sm text-slate-700">TRACE has approved the introduction. Angel email and phone are hidden. TRACE will connect you manually. Request TRACE to coordinate contact details when you are ready.</p>
                       <Button
@@ -132,6 +135,7 @@ export const StartupIntroductions = () => {
                         {item.contact_requested_at ? "Contact Requested from TRACE" : "Request Contact from TRACE"}
                       </Button>
                     </div>
+                    )
                   )}
                   {item.status === "ACCEPTED" && item.source !== "ANGEL_X" && (
                     <p className="text-sm text-slate-600">

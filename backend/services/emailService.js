@@ -15,6 +15,7 @@ const sendEmail = async ({ to, subject, text, html }) => {
         from: `"TRACE Angel X" <${process.env.SMTP_USER}>`,
         to,
         subject,
+        text,
         html,
     });
 };

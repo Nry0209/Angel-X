@@ -91,6 +91,8 @@ function App() {
             <Route index element={<StartupDashboard />}/>
             <Route path="profile" element={<StartupProfile />}/>
             <Route path="cohort" element={<StartupCohort />}/>
+            <Route path="curated-startups" element={<StartupDirectory basePath="/startup" />}/>
+            <Route path="curated-startups/:id" element={<StartupDetail />}/>
             <Route path="events" element={<StartupEvents />}/>
             <Route path="investments" element={<StartupInvestments />}/>
             <Route path="opportunities" element={<Navigate replace to="/startup/investments#opportunities"/>}/>

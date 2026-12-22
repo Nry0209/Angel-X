@@ -28,11 +28,14 @@ export const AdminConnections = () => {
     const handleAction = async (id, action) => {
         setProcessingId(id);
         try {
-            if (action === "approve")
-                await approveConnection(id);
-            else
-                await rejectConnection(id);
-            toast.success(`Request ${action === "approve" ? "approved" : "rejected"}`);
+            const response = action === "approve"
+                ? await approveConnection(id)
+                : await rejectConnection(id);
+            if (action === "reject" && response.email_sent === false) {
+                toast.error("Request rejected, but the email could not be sent. Check SMTP and contact the requester manually.");
+            } else {
+                toast.success(action === "reject" ? "Request rejected and requester notified by email" : "Request approved");
+            }
             load();
         }
         catch (err) {
@@ -43,7 +46,7 @@ export const AdminConnections = () => {
         }
     };
     return (<div>
-      <PageHeader title="Connection Requests" subtitle="Review Angel interest and follow up on startup requests for Angel contact details. Imported finalist requests include startup contact details for TRACE-admin follow-up."/>
+      <PageHeader title="Connection Requests" subtitle="Check the requester’s NDA status for Angel requests before approving. Startup-to-startup requests do not require an NDA."/>
 
       <div className="mb-6 max-w-xs">
         <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} placeholder="All statuses" options={[
@@ -58,6 +61,7 @@ export const AdminConnections = () => {
       {loading ? (<PageLoader />) : connections.length === 0 ? (<EmptyState icon={<Handshake className="size-6"/>} title="No connection requests found"/>) : (<Table>
           <Thead>
             <Th>Requester</Th>
+            <Th>Requester NDA</Th>
             <Th>Target Startup</Th>
             <Th>Startup Contact</Th>
             <Th>Reason</Th>
@@ -72,13 +76,18 @@ export const AdminConnections = () => {
                   {c.requester.email} <span className="text-xs text-slate-400">({c.requester.role})</span>
                 </Td>
                 <Td>
+                  <span className={c.requester.role !== "INVESTOR" || c.requester_nda_status === "SIGNED" ? "font-medium text-success-700" : "font-medium text-warning-700"}>
+                    {c.requester.role !== "INVESTOR" ? "Not required" : c.requester_nda_status === "SIGNED" ? "Signed" : "Not signed"}
+                  </span>
+                </Td>
+                <Td>
                   {c.cohort_application ? (
                     <div>
                       <p className="font-medium text-slate-800">{c.cohort_application.business_name}</p>
                       <p className="text-xs text-slate-400">Angel X Cohort {c.cohort_application.cohort_year} - no website account</p>
                     </div>
                   ) : c.target ? (
-                    <>{c.target.email} <span className="text-xs text-slate-400">({c.target.role})</span></>
+                    <>{c.target_startup_name || c.target.email} <span className="text-xs text-slate-400">({c.target.role})</span></>
                   ) : "—"}
                 </Td>
                 <Td>
@@ -99,11 +108,11 @@ export const AdminConnections = () => {
                 <Td>{c.contact_requested_at ? `Requested ${formatDate(c.contact_requested_at)}` : "—"}</Td>
                 <Td>
                   {["UNDER_REVIEW", "PENDING", "INTEREST_EXPRESSED"].includes(c.status) ? (<div className="flex gap-2">
-                      <button onClick={() => handleAction(c._id, "approve")} disabled={processingId === c._id} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50 disabled:opacity-50">
-                        <Check className="size-3.5"/> {c.cohort_application ? "Approve & Follow Up" : "Approve"}
+                      <button onClick={() => handleAction(c._id, "approve")} disabled={processingId === c._id || (c.requester.role === "INVESTOR" && c.requester_nda_status !== "SIGNED")} title={c.requester.role === "INVESTOR" && c.requester_nda_status !== "SIGNED" ? "The Angel must sign the NDA before approval" : "Approve request"} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-success-700 hover:bg-success-50 disabled:opacity-50">
+                        <Check className="size-3.5"/> Approve
                       </button>
                       <button onClick={() => handleAction(c._id, "reject")} disabled={processingId === c._id} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-danger-600 hover:bg-danger-50 disabled:opacity-50">
-                        <X className="size-3.5"/> Reject
+                        <X className="size-3.5"/> {c.requester.role === "INVESTOR" && c.requester_nda_status !== "SIGNED" ? "Reject & Email" : "Reject"}
                       </button>
                     </div>) : (<span className="text-xs text-slate-400">Reviewed</span>)}
                 </Td>

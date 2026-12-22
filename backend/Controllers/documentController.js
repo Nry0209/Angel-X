@@ -427,11 +427,13 @@ const serveUpload = async (req, res) => {
                 memberCanView ||= Boolean(viewer?.cohort && String(viewer.cohort) === String(startupLogo.cohort));
             }
             if (user?.role === "INVESTOR" && startupLogo.user?.account_status === "APPROVED") {
-                const investor = await Investor.findOne({ user: user._id }).select("nda_status");
-                memberCanView ||= investor?.nda_status === "SIGNED" && startupLogo.investor_visibility_consent && (
-                    ["TRACE_NETWORK", "BOTH"].includes(startupLogo.investor_directory_visibility) ||
-                    (["ANGEL_X_CURATED", "BOTH"].includes(startupLogo.investor_directory_visibility) && startupLogo.evaluation_status === "PITCHING_SELECTED")
-                );
+                memberCanView ||= startupLogo.investor_visibility_consent &&
+                    ["ANGEL_X_CURATED", "BOTH"].includes(startupLogo.investor_directory_visibility) &&
+                    startupLogo.evaluation_status === "PITCHING_SELECTED";
+                if (!memberCanView && ["TRACE_NETWORK", "BOTH"].includes(startupLogo.investor_directory_visibility)) {
+                    const investor = await Investor.findOne({ user: user._id }).select("nda_status");
+                    memberCanView ||= investor?.nda_status === "SIGNED" && startupLogo.investor_visibility_consent;
+                }
             }
             if (!memberCanView) return res.status(user ? 404 : 401).end();
             res.set("X-Content-Type-Options", "nosniff");

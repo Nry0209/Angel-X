@@ -6,6 +6,10 @@ const Startup = require("../models/Startup");
 const Investor = require("../models/Investor");
 const CohortApplication = require("../models/CohortApplication");
 const { notifyUser, notifyUsers, logAdminActivity } = require("../services/notificationService");
+const { sendEmail } = require("../services/emailService");
+const escapeHtml = (value) => String(value || "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+}[character]));
 
 const isApprovedIntroduction = (connection) =>
     connection.status === "ACCEPTED" &&
@@ -57,7 +61,8 @@ const memberView = (connection, userId, investorProfile) => {
     const targetIsViewer = String(connection.target?._id || connection.target) === String(userId);
     const curatedStartupViewer = connection.source === "ANGEL_X" &&
         targetIsViewer &&
-        connection.target?.role === "STARTUP";
+        connection.target?.role === "STARTUP" &&
+        connection.requester?.role === "INVESTOR";
     const canViewInvestorProfile = curatedStartupViewer &&
         connection.investor_consent === true &&
         ["STARTUP_CONSENT_PENDING", "ACCEPTED"].includes(connection.status);
@@ -141,12 +146,12 @@ const createConnectionRequest = async (req, res) => {
             source = "ANGEL_X",
             investor_consent,
         } = req.body;
-        const investor = await Investor.findOne({ user: req.user.id }).select("nda_status").lean();
-        if (investor?.nda_status !== "SIGNED") {
-            return res.status(403).json({ success: false, message: "Sign the TRACE NDA before requesting a startup introduction" });
-        }
         const hasStartupTarget = Boolean(target);
         const hasCohortApplicationTarget = Boolean(cohortApplicationId);
+        const requesterIsStartup = req.user.role === "STARTUP";
+        if (requesterIsStartup && source !== "ANGEL_X") {
+            return res.status(403).json({ success: false, message: "Startups can request introductions to Angel X curated startups only" });
+        }
         if (hasStartupTarget === hasCohortApplicationTarget) {
             return res.status(400).json({ success: false, message: "Provide exactly one startup to contact" });
         }
@@ -182,7 +187,7 @@ const createConnectionRequest = async (req, res) => {
             targetUser = startup
                 ? await User.findOne({ _id: startup.user, role: "STARTUP", account_status: "APPROVED" }).select("_id role")
                 : null;
-            if (!targetUser || !startup || !startup.investor_visibility_consent) {
+            if (!targetUser || !startup || !startup.investor_visibility_consent || String(targetUser._id) === String(req.user.id)) {
                 return res.status(404).json({ success: false, message: "Startup not found" });
             }
 
@@ -218,12 +223,13 @@ const createConnectionRequest = async (req, res) => {
         const connection = await ConnectionRequest.create(connectionData);
 
         const admins = await User.find({ role: "TRACE ADMIN", account_status: "APPROVED" }).select("_id");
+        const requestType = requesterIsStartup ? "startup connection" : "Angel interest";
         const notifications = [
             notifyUsers(admins.map((admin) => admin._id), {
-                title: cohortApplication ? "New Startup Contact Request" : "New Angel Interest",
+                title: cohortApplication ? "New Startup Contact Request" : requesterIsStartup ? "New Startup Connection Request" : "New Angel Interest",
                 message: cohortApplication
-                    ? "An investor requested contact details for an Angel X finalist. Review it in Connection Requests."
-                    : "A TRACE investor expressed interest in a startup. Review it in Connection Requests.",
+                    ? `${requesterIsStartup ? "A startup" : "An Angel"} requested contact details for an Angel X finalist. Review it in Connection Requests.`
+                    : `A TRACE ${requestType} was submitted. Review the request and recipient access in Connection Requests.`,
                 notification_type: "CONNECTION",
                 related_id: connection._id,
             }),
@@ -231,8 +237,10 @@ const createConnectionRequest = async (req, res) => {
         if (targetUser) {
             notifications.push(notifyUser({
                 user: targetUser._id,
-                title: "Angel Interest Received",
-                message: "An Angel expressed interest in your startup. TRACE will review the request before sharing identities.",
+                title: requesterIsStartup ? "Startup Connection Request Received" : "Angel Interest Received",
+                message: requesterIsStartup
+                    ? "Another Angel X startup requested a connection. TRACE will review it before sharing contact details."
+                    : "An Angel expressed interest in your startup. TRACE will review the request before sharing identities.",
                 notification_type: "CONNECTION",
                 related_id: connection._id,
             }));
@@ -263,7 +271,20 @@ const getAllConnections = async (req, res) => {
             .populate("target", "email role")
             .populate("cohort_application", "business_name cohort_year contact_email submission_email phone")
             .sort({ createdAt: -1 });
-        return res.json({ success: true, data: connections });
+        const requesterIds = [...new Set(connections.map((connection) => String(connection.requester?._id || connection.requester)))];
+        const investors = await Investor.find({ user: { $in: requesterIds } }).select("user nda_status").lean();
+        const ndaByUser = new Map(investors.map((investor) => [String(investor.user), investor.nda_status || "PENDING"]));
+        const targetIds = [...new Set(connections.map((connection) => connection.target?._id || connection.target).filter(Boolean).map(String))];
+        const startupProfiles = await Startup.find({ user: { $in: targetIds } }).select("user startup_name").lean();
+        const startupByUser = new Map(startupProfiles.map((startup) => [String(startup.user), startup]));
+        return res.json({
+            success: true,
+            data: connections.map((connection) => ({
+                ...connection.toObject(),
+                requester_nda_status: ndaByUser.get(String(connection.requester?._id || connection.requester)) || "NOT_APPLICABLE",
+                target_startup_name: startupByUser.get(String(connection.target?._id || connection.target))?.startup_name,
+            })),
+        });
     } catch (error) {
         console.error("Failed to retrieve connection requests:", error);
         return res.status(500).json({ success: false, message: "Failed to retrieve connection requests" });
@@ -284,33 +305,82 @@ const reviewConnection = async (req, res, status) => {
             return res.status(409).json({ success: false, message: "This request has already been reviewed" });
         }
 
+        const requesterInvestor = connection.requester.role === "INVESTOR"
+            ? await Investor.findOne({ user: connection.requester._id || connection.requester }).select("_id nda_status")
+            : null;
+        const requesterHasSignedNda = requesterInvestor?.nda_status === "SIGNED";
+        if (status === "ACCEPTED" && connection.requester.role === "INVESTOR" && !requesterHasSignedNda) {
+            return res.status(409).json({ success: false, message: "This Angel has not signed the NDA. Reject the request and notify them by email." });
+        }
+
         const isCohortApplicationRequest = Boolean(connection.cohort_application);
-        connection.status = status === "ACCEPTED"
-            ? (isCohortApplicationRequest ? "ACCEPTED" : "STARTUP_CONSENT_PENDING")
-            : "REJECTED";
+        connection.status = status === "ACCEPTED" ? "ACCEPTED" : "REJECTED";
+        if (status === "ACCEPTED") {
+            connection.startup_consent = true;
+            connection.startup_consented_at = new Date();
+        }
         connection.reviewed_by = req.user.id;
         connection.reviewed_at = new Date();
         if (req.body.admin_notes !== undefined) connection.admin_notes = String(req.body.admin_notes).slice(0, 2000);
+        else if (status === "REJECTED" && connection.requester.role === "INVESTOR" && !requesterHasSignedNda) connection.admin_notes = "NDA was not signed at the time of admin review.";
         await connection.save();
+
+        if (status === "ACCEPTED" && !isCohortApplicationRequest && requesterInvestor) {
+            const [startup, investor] = await Promise.all([
+                Startup.findOne({ user: connection.target._id }).select("_id"),
+                Investor.findById(requesterInvestor._id).select("_id"),
+            ]);
+            if (startup && investor) {
+                await InvestmentOpportunity.updateOne(
+                    { connection: connection._id },
+                    { $setOnInsert: { startup: startup._id, investor: investor._id, connection: connection._id, status: "INTRODUCTION_REQUESTED" } },
+                    { upsert: true }
+                );
+            }
+        }
+
+        let emailSent = false;
+        let emailError;
+        if (status === "REJECTED" && connection.requester.email) {
+            const reason = connection.admin_notes || (
+                connection.requester.role === "INVESTOR" && !requesterHasSignedNda
+                    ? "The TRACE NDA was not signed at the time of review."
+                    : "TRACE is unable to proceed with this introduction request."
+            );
+            const startupName = connection.cohort_application?.business_name || "the startup";
+            const needsNda = connection.requester.role === "INVESTOR" && !requesterHasSignedNda;
+            try {
+                await sendEmail({
+                    to: connection.requester.email,
+                    subject: "Update on your Angel X connection request",
+                    text: `Your request to connect with ${startupName} was declined. ${reason}${needsNda ? " Please sign the TRACE NDA in Documents before submitting another introduction request." : " If you have questions, please contact TRACE."}`,
+                    html: `<p>Your request to connect with <strong>${escapeHtml(startupName)}</strong> was declined.</p><p>${escapeHtml(reason)}</p>${needsNda ? "<p>Please sign the TRACE NDA in Documents before submitting another introduction request.</p>" : "<p>If you have questions, please contact TRACE.</p>"}`,
+                });
+                emailSent = true;
+            } catch (error) {
+                emailError = error.message;
+                console.error("Failed to email Angel about rejected connection request:", error.message);
+            }
+        }
 
         if (!isCohortApplicationRequest) {
             await notifyUser({
                 user: connection.target._id,
-                title: status === "ACCEPTED" ? "Startup Consent Requested" : "Angel Interest Reviewed",
+                title: status === "ACCEPTED" ? "Connection Request Approved" : "Connection Request Rejected",
                 message: status === "ACCEPTED"
-                    ? "TRACE approved an investor interest for the next step. Review and consent to an introduction."
-                    : "TRACE reviewed an investor interest and will not proceed with an introduction.",
+                    ? "TRACE approved a connection request. Contact details are now available to the requester."
+                    : "TRACE reviewed a connection request and will not proceed with an introduction.",
                 notification_type: "CONNECTION",
                 related_id: connection._id,
             });
         }
         await notifyUser({
             user: connection.requester._id,
-            title: status === "ACCEPTED" ? "Contact Request Approved" : "Interest Request Update",
+            title: status === "ACCEPTED" ? "Connection Request Approved" : "Connection Request Update",
             message: status === "ACCEPTED"
                 ? (isCohortApplicationRequest
-                    ? "TRACE approved your contact request. An admin will coordinate the contact details manually."
-                    : "TRACE has reviewed your interest and is seeking startup consent before deciding on an introduction.")
+                    ? "TRACE approved your contact request. The founder name and contact details are now available in the startup profile."
+                    : "TRACE approved your connection request. The startup founder contact details are now available in its profile.")
                 : "TRACE has reviewed your interest and will not proceed with an introduction.",
             notification_type: "CONNECTION",
             related_id: connection._id,
@@ -321,7 +391,7 @@ const reviewConnection = async (req, res, status) => {
             details: `Connection request ${connection._id}`,
             related_id: connection._id,
         });
-        return res.json({ success: true, message: "Angel interest reviewed", data: connection });
+        return res.json({ success: true, message: "Angel interest reviewed", data: connection, email_sent: emailSent, email_error: emailError });
     } catch (error) {
         console.error("Failed to review investor interest:", error);
         return res.status(500).json({ success: false, message: "Failed to review Angel interest" });

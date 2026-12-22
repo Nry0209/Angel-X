@@ -18,6 +18,7 @@ import {
 export const startupNav = [
   { label: "Home", path: "/startup", icon: Home, end: true },
   { label: "Angel X Cohort", path: "/startup/cohort", icon: Layers },
+  { label: "Curated Startups", path: "/startup/curated-startups", icon: Building2 },
   { label: "Investment", path: "/startup/investments", icon: Wallet, children: [
     { label: "Investment Overview", path: "/startup/investments", icon: Wallet, end: true },
     { label: "Documents", path: "/startup/documents", icon: FileText },

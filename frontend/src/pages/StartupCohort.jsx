@@ -6,7 +6,8 @@ import { Spinner } from "@/components/Spinner";
 import { useFetch } from "@/hooks/useFetch";
 import { formatDate } from "@/lib/format";
 import { getMyCohortById, getMyCohorts } from "@/api/cohorts";
-import { StartupApplicantDirectory, ApplicantGrid } from "./StartupApplicantDirectory";
+import { ApplicantGrid } from "./StartupApplicantDirectory";
+import { StartupDirectory } from "./StartupDirectory";
 import { StartupEvaluationStatus } from "./StartupEvaluationStatus";
 
 const loadCohort = async () => {
@@ -59,7 +60,11 @@ export const StartupCohort = () => {
           <ApplicantGrid startups={cohort.startups} />
         </section>
       )}
-      <StartupApplicantDirectory />
+      <section className="mt-6">
+        <h2 className="mb-1 text-xl font-bold tracking-tight text-slate-900">Angel X Curated Startups</h2>
+        <p className="mb-4 text-sm text-slate-500">Browse selected startups across Angel X cohort years, including the 2026 cohort.</p>
+        <StartupDirectory basePath="/startup" />
+      </section>
     </div>
   );
 };

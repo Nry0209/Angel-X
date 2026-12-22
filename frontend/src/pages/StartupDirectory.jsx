@@ -19,7 +19,7 @@ const investmentRanges = [
     { label: "Above LKR 30 million", value: "ABOVE_30M" },
 ];
 
-export const StartupDirectory = () => {
+export const StartupDirectory = ({ basePath = "/investor" }) => {
     const [startups, setStartups] = useState([]);
     const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
     const [loadedQuery, setLoadedQuery] = useState("");
@@ -111,7 +111,7 @@ export const StartupDirectory = () => {
                 <StartupCard
                   key={startup._id}
                   startup={startup}
-                  viewPath={`/investor/startups/${startup._id}?category=ANGEL_X_CURATED`}
+                  viewPath={`${basePath}/${basePath === "/startup" ? "curated-startups" : "startups"}/${startup._id}?category=ANGEL_X_CURATED`}
                 />
               ))}
             </div>
