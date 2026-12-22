@@ -7,8 +7,8 @@ import { cn } from "@/lib/cn";
 const navLinks = [
     { label: "Home", to: "/" },
     { label: "About Angel X", to: "/#about" },
-    { label: "Events", to: "/#events" },
     { label: "How It Works", to: "/#how-it-works" },
+    { label: "Events", to: "/#events" },
 ];
 
 export const PublicHeader = () => {

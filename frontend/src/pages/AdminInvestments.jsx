@@ -54,7 +54,6 @@ export const AdminInvestments = () => {
     const [form, setForm] = useState(emptyForm);
     const [saving, setSaving] = useState(false);
     const load = () => {
-        setLoading(true);
         Promise.all([getAllInvestments(), getAllStartups(), getAllInvestors(), getAdminCohorts()])
             .then(([investmentsRes, startupsRes, investorsRes, cohortsRes]) => {
             setInvestments(investmentsRes.data);
@@ -62,6 +61,7 @@ export const AdminInvestments = () => {
             setInvestors(investorsRes.data);
             setCohorts(cohortsRes.data);
         })
+            .catch((error) => toast.error(getErrorMessage(error, "Failed to load investments")))
             .finally(() => setLoading(false));
     };
     useEffect(() => {

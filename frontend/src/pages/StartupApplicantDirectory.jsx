@@ -88,7 +88,7 @@ export const StartupApplicantDirectory = () => {
       <section className="mt-6">
         <div className="mb-4">
           <h2 className="text-xl font-bold tracking-tight text-slate-900">Startup Directory</h2>
-          <p className="mt-1 text-sm text-slate-500">Browse other approved startups and historical cohort applicants.</p>
+          <p className="mt-1 text-sm text-slate-500">Browse approved startups assigned to your cohort.</p>
         </div>
         <div className="mb-5 grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:grid-cols-2">
           <Select

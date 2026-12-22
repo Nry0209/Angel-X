@@ -78,12 +78,12 @@ export const AdminEvents = () => {
   const [saving, setSaving] = useState(false);
 
   const load = () => {
-    setLoading(true);
     Promise.all([getEvents(), getAdminCohorts()])
       .then(([eventsRes, cohortsRes]) => {
         setEvents(eventsRes.data);
         setCohorts(cohortsRes.data);
       })
+      .catch((error) => toast.error(getErrorMessage(error, "Failed to load events")))
       .finally(() => setLoading(false));
   };
 

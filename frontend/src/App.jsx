@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { PublicLayout } from "@/components/PublicLayout";
@@ -5,55 +6,58 @@ import { AuthLayout } from "@/components/AuthLayout";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { ProtectedRoute, GuestRoute, StatusRoute } from "@/routes/ProtectedRoute";
 import { startupNav, investorNav, adminNav } from "@/config/nav";
-import { Landing } from "@/pages/Landing";
-import { PublicEventDetail } from "@/pages/PublicEventDetail";
-import { Login } from "@/pages/Login";
-import { ForgotPassword } from "@/pages/ForgotPassword";
-import { ResetPassword } from "@/pages/ResetPassword";
-import { StartupSignup } from "@/pages/StartupSignup";
-import { InvestorSignup } from "@/pages/InvestorSignup";
-import { ApplicationStatus } from "@/pages/ApplicationStatus";
-import { PrivacyPolicy, TermsOfUse } from "@/pages/LegalPage";
-import { NotFound } from "@/pages/NotFound";
-import { StartupDashboard } from "@/pages/StartupDashboard";
-import { StartupProfile } from "@/pages/StartupProfile";
-import { StartupCohort } from "@/pages/StartupCohort";
-import { StartupEvents } from "@/pages/StartupEvents";
-import { StartupInvestments } from "@/pages/StartupInvestments";
-import { StartupDocuments } from "@/pages/StartupDocuments";
-import { StartupNotifications } from "@/pages/StartupNotifications";
-import { StartupSettings } from "@/pages/StartupSettings";
-import { InvestorDashboard } from "@/pages/InvestorDashboard";
-import { InvestorProfile } from "@/pages/InvestorProfile";
-import { StartupDirectory } from "@/pages/StartupDirectory";
-import { StartupDetail } from "@/pages/StartupDetail";
-import { InvestorEvents } from "@/pages/InvestorEvents";
-import { InvestmentHistory } from "@/pages/InvestmentHistory";
-import { InvestorDocuments } from "@/pages/InvestorDocuments";
-import { InvestorConnections } from "@/pages/InvestorConnections";
-import { InvestorNotifications } from "@/pages/InvestorNotifications";
-import { InvestorSettings } from "@/pages/InvestorSettings";
-import { AdminDashboard } from "@/pages/AdminDashboard";
-import { AdminApplications } from "@/pages/AdminApplications";
-import { AdminStartups } from "@/pages/AdminStartups";
-import { AdminInvestors } from "@/pages/AdminInvestors";
-import { AdminCohorts } from "@/pages/AdminCohorts";
-import { AdminCohortDetail } from "@/pages/AdminCohortDetail";
-import { AdminEvents } from "@/pages/AdminEvents";
-import { AdminConnections } from "@/pages/AdminConnections";
-import { AdminEvaluations } from "@/pages/AdminEvaluations";
-import { AdminPitchSubmissions } from "@/pages/AdminPitchSubmissions";
-import { AdminOpportunities } from "@/pages/AdminOpportunities";
-import { AdminInquiries } from "@/pages/AdminInquiries";
-import { AdminInvestments } from "@/pages/AdminInvestments";
-import { AdminDocuments } from "@/pages/AdminDocuments";
-import { AdminNotifications } from "@/pages/AdminNotifications";
-import { AdminReports } from "@/pages/AdminReports";
-import { AdminActivityPage } from "@/pages/AdminActivityPage";
-import { AdminSettings } from "@/pages/AdminSettings";
+const lazyPage = (load, exportName) => lazy(() => load().then((module) => ({ default: module[exportName] })));
+const Landing = lazyPage(() => import("@/pages/Landing"), "Landing");
+const PublicEventDetail = lazyPage(() => import("@/pages/PublicEventDetail"), "PublicEventDetail");
+const Login = lazyPage(() => import("@/pages/Login"), "Login");
+const ForgotPassword = lazyPage(() => import("@/pages/ForgotPassword"), "ForgotPassword");
+const ResetPassword = lazyPage(() => import("@/pages/ResetPassword"), "ResetPassword");
+const StartupSignup = lazyPage(() => import("@/pages/StartupSignup"), "StartupSignup");
+const InvestorSignup = lazyPage(() => import("@/pages/InvestorSignup"), "InvestorSignup");
+const ApplicationStatus = lazyPage(() => import("@/pages/ApplicationStatus"), "ApplicationStatus");
+const PrivacyPolicy = lazyPage(() => import("@/pages/LegalPage"), "PrivacyPolicy");
+const TermsOfUse = lazyPage(() => import("@/pages/LegalPage"), "TermsOfUse");
+const NotFound = lazyPage(() => import("@/pages/NotFound"), "NotFound");
+const StartupDashboard = lazyPage(() => import("@/pages/StartupDashboard"), "StartupDashboard");
+const StartupProfile = lazyPage(() => import("@/pages/StartupProfile"), "StartupProfile");
+const StartupCohort = lazyPage(() => import("@/pages/StartupCohort"), "StartupCohort");
+const StartupEvents = lazyPage(() => import("@/pages/StartupEvents"), "StartupEvents");
+const StartupInvestments = lazyPage(() => import("@/pages/StartupInvestments"), "StartupInvestments");
+const StartupDocuments = lazyPage(() => import("@/pages/StartupDocuments"), "StartupDocuments");
+const StartupNotifications = lazyPage(() => import("@/pages/StartupNotifications"), "StartupNotifications");
+const StartupSettings = lazyPage(() => import("@/pages/StartupSettings"), "StartupSettings");
+const InvestorDashboard = lazyPage(() => import("@/pages/InvestorDashboard"), "InvestorDashboard");
+const InvestorProfile = lazyPage(() => import("@/pages/InvestorProfile"), "InvestorProfile");
+const StartupDirectory = lazyPage(() => import("@/pages/StartupDirectory"), "StartupDirectory");
+const StartupDetail = lazyPage(() => import("@/pages/StartupDetail"), "StartupDetail");
+const InvestorEvents = lazyPage(() => import("@/pages/InvestorEvents"), "InvestorEvents");
+const InvestmentHistory = lazyPage(() => import("@/pages/InvestmentHistory"), "InvestmentHistory");
+const InvestorDocuments = lazyPage(() => import("@/pages/InvestorDocuments"), "InvestorDocuments");
+const InvestorConnections = lazyPage(() => import("@/pages/InvestorConnections"), "InvestorConnections");
+const InvestorNotifications = lazyPage(() => import("@/pages/InvestorNotifications"), "InvestorNotifications");
+const InvestorSettings = lazyPage(() => import("@/pages/InvestorSettings"), "InvestorSettings");
+const AdminDashboard = lazyPage(() => import("@/pages/AdminDashboard"), "AdminDashboard");
+const AdminApplications = lazyPage(() => import("@/pages/AdminApplications"), "AdminApplications");
+const AdminStartups = lazyPage(() => import("@/pages/AdminStartups"), "AdminStartups");
+const AdminInvestors = lazyPage(() => import("@/pages/AdminInvestors"), "AdminInvestors");
+const AdminCohorts = lazyPage(() => import("@/pages/AdminCohorts"), "AdminCohorts");
+const AdminCohortDetail = lazyPage(() => import("@/pages/AdminCohortDetail"), "AdminCohortDetail");
+const AdminEvents = lazyPage(() => import("@/pages/AdminEvents"), "AdminEvents");
+const AdminConnections = lazyPage(() => import("@/pages/AdminConnections"), "AdminConnections");
+const AdminEvaluations = lazyPage(() => import("@/pages/AdminEvaluations"), "AdminEvaluations");
+const AdminPitchSubmissions = lazyPage(() => import("@/pages/AdminPitchSubmissions"), "AdminPitchSubmissions");
+const AdminOpportunities = lazyPage(() => import("@/pages/AdminOpportunities"), "AdminOpportunities");
+const AdminInquiries = lazyPage(() => import("@/pages/AdminInquiries"), "AdminInquiries");
+const AdminInvestments = lazyPage(() => import("@/pages/AdminInvestments"), "AdminInvestments");
+const AdminDocuments = lazyPage(() => import("@/pages/AdminDocuments"), "AdminDocuments");
+const AdminNotifications = lazyPage(() => import("@/pages/AdminNotifications"), "AdminNotifications");
+const AdminReports = lazyPage(() => import("@/pages/AdminReports"), "AdminReports");
+const AdminActivityPage = lazyPage(() => import("@/pages/AdminActivityPage"), "AdminActivityPage");
+const AdminSettings = lazyPage(() => import("@/pages/AdminSettings"), "AdminSettings");
 function App() {
     return (<BrowserRouter>
       <Toaster position="top-right" toastOptions={{ duration: 3500 }}/>
+      <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm text-slate-500" role="status">Loading page…</div>}>
       <Routes>
         {/* Public marketing site */}
         <Route element={<PublicLayout />}>
@@ -144,6 +148,7 @@ function App() {
         <Route path="/404" element={<NotFound />}/>
         <Route path="*" element={<Navigate to="/404" replace/>}/>
       </Routes>
+      </Suspense>
     </BrowserRouter>);
 }
 export default App;

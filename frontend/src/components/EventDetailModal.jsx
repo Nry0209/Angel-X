@@ -29,7 +29,7 @@ export const EventDetailModal = ({
   onClose,
   onRegistered,
 }) => {
-  const [attendeceStatus, setAttendeceStatus] = useState(event?.attendece_status);
+  const [attendance, setAttendance] = useState({ eventId: event?._id, status: event?.attendece_status });
   const [isJoining, setIsJoining] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const openMaterial = async (url) => {
@@ -45,10 +45,6 @@ export const EventDetailModal = ({
   };
 
   useEffect(() => {
-    setAttendeceStatus(event?.attendece_status);
-  }, [event?.attendece_status]);
-
-  useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") onClose();
@@ -62,6 +58,8 @@ export const EventDetailModal = ({
   }, [open, onClose]);
 
   if (!open || !event) return null;
+
+  const attendeceStatus = attendance.eventId === event._id ? attendance.status : event.attendece_status;
 
   const imageUrl = event.image_url || event.photos?.[0];
   const isOnline = Boolean(event.meeting_link || event.is_online);
@@ -83,15 +81,16 @@ export const EventDetailModal = ({
     try {
       await registerForEvent(event._id);
       const newStatus = event.status === "ONGOING" ? "ATTENDED" : "REGISTERED";
-      setAttendeceStatus(newStatus);
+      setAttendance({ eventId: event._id, status: newStatus });
       toast.success(
         event.status === "ONGOING"
           ? "Attendance recorded! Opening meeting..."
           : "Registered for event! Opening meeting..."
       );
       if (onRegistered) onRegistered(event._id);
-    } catch (err) {
-      console.warn("Auto registration notice:", err);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to register for this event"));
+      return;
     } finally {
       setIsJoining(false);
     }
@@ -105,11 +104,11 @@ export const EventDetailModal = ({
     setIsRegistering(true);
     try {
       await registerForEvent(event._id);
-      setAttendeceStatus("REGISTERED");
+      setAttendance({ eventId: event._id, status: "REGISTERED" });
       toast.success("Successfully registered for this session!");
       if (onRegistered) onRegistered(event._id);
-    } catch (err) {
-      toast.error("Failed to register. Please try again.");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to register for this event"));
     } finally {
       setIsRegistering(false);
     }

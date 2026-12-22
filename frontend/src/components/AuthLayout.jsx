@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
-import { Landing } from "@/pages/Landing";
 import { PublicHeader } from "@/components/PublicHeader";
 import { PublicFooter } from "@/components/PublicFooter";
+
+const Landing = lazy(() => import("@/pages/Landing").then((module) => ({ default: module.Landing })));
 
 export const AuthLayout = () => {
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ export const AuthLayout = () => {
         aria-hidden="true"
       >
         <main>
-          <Landing />
+          <Suspense fallback={null}><Landing /></Suspense>
         </main>
         <PublicFooter />
       </div>

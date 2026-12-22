@@ -5,13 +5,20 @@ import { Card, CardBody, CardHeader, StatCard } from "@/components/Card";
 import { PageLoader } from "@/components/Spinner";
 import { formatCurrency } from "@/lib/format";
 import { getReports } from "@/api/admin";
+import { getErrorMessage } from "@/lib/api";
 const PRIMARY = "#663485";
 const ACCENT = "#e8873f";
 export const AdminReports = () => {
     const [stats, setStats] = useState(null);
+    const [error, setError] = useState("");
     useEffect(() => {
-        getReports().then((res) => setStats(res.data));
+        let active = true;
+        getReports()
+            .then((res) => { if (active) setStats(res.data); })
+            .catch((err) => { if (active) setError(getErrorMessage(err, "Failed to load reports")); });
+        return () => { active = false; };
     }, []);
+    if (error) return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{error}</p>;
     if (!stats)
         return <PageLoader />;
     const memberData = [

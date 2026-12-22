@@ -55,7 +55,6 @@ export const AdminInvestors = () => {
     const [saving, setSaving] = useState(false);
     const [assignCohortId, setAssignCohortId] = useState("");
     const load = () => {
-        setLoading(true);
         Promise.all([getAllInvestors(), getAdminCohorts(), getCohortInvestors()])
             .then(([investorsRes, cohortsRes, cohortInvestorsRes]) => {
             setInvestors(investorsRes.data);

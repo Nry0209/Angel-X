@@ -1,9 +1,9 @@
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const multer = require("multer");
 
 const uploadDir = path.join(__dirname, "..", "uploads");
-const startupLogoDir = path.join(__dirname, "..", "..", "frontend", "public", "startup-logos");
 
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
@@ -11,14 +11,13 @@ if (!fs.existsSync(uploadDir)) {
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        const destination = file.fieldname === "startup_logo" ? startupLogoDir : uploadDir;
-        if (!fs.existsSync(destination)) {
-            fs.mkdirSync(destination, { recursive: true });
+        if (!fs.existsSync(uploadDir)) {
+            fs.mkdirSync(uploadDir, { recursive: true });
         }
-        cb(null, destination);
+        cb(null, uploadDir);
     },
     filename: (req, file, cb) => {
-        const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+        const unique = `${Date.now()}-${crypto.randomUUID()}`;
         cb(null, `${unique}${path.extname(file.originalname)}`);
     },
 });
@@ -36,7 +35,6 @@ const allowedTypes = [
     "image/jpg",
     "image/webp",
     "image/gif",
-    "image/svg+xml",
     "image/avif",
     "video/mp4",
     "video/webm",
@@ -57,6 +55,20 @@ const upload = multer({
             };
             if (!logoTypes[extension]?.includes(file.mimetype)) {
                 const error = new Error("Startup logo must be a PNG, JPG, JPEG, or WEBP image");
+                error.status = 400;
+                return cb(error);
+            }
+        }
+        if (file.fieldname === "profile_photo") {
+            const extension = path.extname(file.originalname).toLowerCase();
+            const photoTypes = {
+                ".png": ["image/png"],
+                ".jpg": ["image/jpeg", "image/jpg"],
+                ".jpeg": ["image/jpeg", "image/jpg"],
+                ".webp": ["image/webp"],
+            };
+            if (!photoTypes[extension]?.includes(file.mimetype)) {
+                const error = new Error("Angel photo must be a PNG, JPG, JPEG, or WEBP image");
                 error.status = 400;
                 return cb(error);
             }

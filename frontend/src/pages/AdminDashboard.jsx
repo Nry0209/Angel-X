@@ -4,11 +4,18 @@ import { PageHeader } from "@/components/PageHeader";
 import { StatCard } from "@/components/Card";
 import { PageLoader } from "@/components/Spinner";
 import { getDashboardStats } from "@/api/admin";
+import { getErrorMessage } from "@/lib/api";
 export const AdminDashboard = () => {
     const [stats, setStats] = useState(null);
+    const [error, setError] = useState("");
     useEffect(() => {
-        getDashboardStats().then((res) => setStats(res.data));
+        let active = true;
+        getDashboardStats()
+            .then((res) => { if (active) setStats(res.data); })
+            .catch((err) => { if (active) setError(getErrorMessage(err, "Failed to load dashboard")); });
+        return () => { active = false; };
     }, []);
+    if (error) return <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{error}</p>;
     if (!stats)
         return <PageLoader />;
     return (<div>

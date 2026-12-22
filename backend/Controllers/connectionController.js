@@ -141,6 +141,10 @@ const createConnectionRequest = async (req, res) => {
             source = "ANGEL_X",
             investor_consent,
         } = req.body;
+        const investor = await Investor.findOne({ user: req.user.id }).select("nda_status").lean();
+        if (investor?.nda_status !== "SIGNED") {
+            return res.status(403).json({ success: false, message: "Sign the TRACE NDA before requesting a startup introduction" });
+        }
         const hasStartupTarget = Boolean(target);
         const hasCohortApplicationTarget = Boolean(cohortApplicationId);
         if (hasStartupTarget === hasCohortApplicationTarget) {

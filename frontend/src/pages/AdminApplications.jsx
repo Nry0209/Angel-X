@@ -28,13 +28,13 @@ export const AdminApplications = () => {
     const [requestMessage, setRequestMessage] = useState("");
     const [processing, setProcessing] = useState(false);
     const load = () => {
-        setLoading(true);
         Promise.all([getPendingApplications(), getAllStartups(), getAllInvestors()])
             .then(([usersRes, startupsRes, investorsRes]) => {
             setUsers(usersRes.data);
             setStartups(startupsRes.data);
             setInvestors(investorsRes.data);
         })
+            .catch((error) => toast.error(getErrorMessage(error, "Failed to load applications")))
             .finally(() => setLoading(false));
     };
     useEffect(() => {

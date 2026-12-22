@@ -85,7 +85,7 @@ const updateStartupProfile = async (req, res) => {
         }
 
         if (req.file) {
-            startup.logo_url = `/startup-logos/${req.file.filename}`;
+            startup.logo_url = `/uploads/${req.file.filename}`;
         }
 
         for (const field of ["co_founders", "supporting_document_urls"]) {

@@ -17,22 +17,19 @@ export const NotificationBell = ({ basePath, isDark = true }) => {
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
-  const fetchNotifications = async () => {
-    try {
-      setLoading(true);
-      const res = await getMyNotifications();
-      setNotifications(res.data);
-    } catch {
-      // silently ignore - bell is non-critical
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchNotifications = () => getMyNotifications();
 
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000);
-    return () => clearInterval(interval);
+    let active = true;
+    const refresh = () => fetchNotifications()
+      .then((res) => { if (active) setNotifications(res.data); })
+      .catch(() => { /* The notification bell is non-critical. */ });
+    refresh();
+    const interval = setInterval(refresh, 60000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {
@@ -52,7 +49,7 @@ export const NotificationBell = ({ basePath, isDark = true }) => {
     try {
       await markNotificationRead(id);
     } catch {
-      fetchNotifications();
+      fetchNotifications().then((res) => setNotifications(res.data)).catch(() => {});
     }
   };
 
@@ -61,7 +58,7 @@ export const NotificationBell = ({ basePath, isDark = true }) => {
     try {
       await markAllNotificationsRead();
     } catch {
-      fetchNotifications();
+      fetchNotifications().then((res) => setNotifications(res.data)).catch(() => {});
     }
   };
 
@@ -70,7 +67,17 @@ export const NotificationBell = ({ basePath, isDark = true }) => {
       {/* Bell Trigger Button */}
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          const nextOpen = !open;
+          setOpen(nextOpen);
+          if (nextOpen) {
+            setLoading(true);
+            fetchNotifications()
+              .then((res) => setNotifications(res.data))
+              .catch(() => {})
+              .finally(() => setLoading(false));
+          }
+        }}
         className={cn(
           "relative flex size-9 items-center justify-center rounded-full border transition-all duration-150 focus:outline-hidden",
           isDark

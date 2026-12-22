@@ -19,9 +19,9 @@ export const AdminSettings = () => {
     const [confirmPassword, setConfirmPassword] = useState("");
     const [saving, setSaving] = useState(false);
     const load = () => {
-        setLoading(true);
         getAdmins()
             .then((res) => setAdmins(res.data))
+            .catch((error) => toast.error(getErrorMessage(error, "Failed to load administrators")))
             .finally(() => setLoading(false));
     };
     useEffect(() => {

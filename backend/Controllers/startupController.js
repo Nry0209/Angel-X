@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Startup = require("../models/Startup");
+const Investor = require("../models/Investor");
 const { industryDomains } = require("../config/registrationOptions");
 const CohortApplication = require("../models/CohortApplication");
 const User = require("../models/User");
@@ -162,41 +163,23 @@ const getStartups = async (req, res) => {
 
 const getStartupApplicantDirectory = async (req, res) => {
     try {
+        const currentStartup = await Startup.findOne({ user: req.user.id }).select("_id cohort").lean();
+        if (!currentStartup?.cohort) return res.json({ success: true, data: [] });
         const approvedStartupUsers = await User.find({
             role: "STARTUP",
             account_status: "APPROVED",
             _id: { $ne: req.user.id },
         }).distinct("_id");
-        const [startupProfiles, applications, currentStartup] = await Promise.all([
-            Startup.find({ user: { $in: approvedStartupUsers } })
-                .select("startup_name logo_url industry product_service_name description product_service cohort")
-                .populate("cohort", "year")
-                .sort({ startup_name: 1 })
-                .lean(),
-            CohortApplication.find({ business_name: { $exists: true, $ne: "" } })
-                .select("business_name cohort_year elevator_pitch")
-                .sort({ cohort_year: -1, business_name: 1 })
-                .lean(),
-            Startup.findOne({ user: req.user.id }).select("startup_name").lean(),
-        ]);
-        const currentName = normalizeStartupName(currentStartup?.startup_name);
-        const profileNames = new Set(startupProfiles.map((startup) => normalizeStartupName(startup.startup_name)));
-        const profileKeys = new Set(startupProfiles.map((startup) =>
-            `${startup.cohort?.year || ""}:${normalizeStartupName(startup.startup_name)}`
-        ));
-        const applicationsByStartup = new Map();
-        for (const application of applications) {
-            const name = String(application.business_name || "").trim();
-            const nameKey = normalizeStartupName(name);
-            if (!name || nameKey === currentName || profileNames.has(nameKey)) continue;
-            const key = `${application.cohort_year}:${nameKey}`;
-            const current = applicationsByStartup.get(key);
-            if (!current || String(application.elevator_pitch || "").length > String(current.elevator_pitch || "").length) {
-                applicationsByStartup.set(key, application);
-            }
-        }
-        const data = [
-            ...startupProfiles.map((startup) => ({
+        const startupProfiles = await Startup.find({
+            user: { $in: approvedStartupUsers },
+            cohort: currentStartup.cohort,
+            _id: { $ne: currentStartup._id },
+        })
+            .select("startup_name logo_url industry product_service_name description product_service cohort")
+            .populate("cohort", "year")
+            .sort({ startup_name: 1 })
+            .lean();
+        const data = startupProfiles.map((startup) => ({
                 startup_name: startup.startup_name,
                 cohort_year: startup.cohort?.year || null,
                 logo_url: startup.logo_url || null,
@@ -206,19 +189,7 @@ const getStartupApplicantDirectory = async (req, res) => {
                     startup.description,
                     startup.product_service,
                 ].map((value) => String(value || "").trim()).filter(Boolean))].join("\n\n") || null,
-            })),
-            ...Array.from(applicationsByStartup.values())
-                .filter((application) => !profileKeys.has(
-                    `${application.cohort_year}:${normalizeStartupName(application.business_name)}`
-                ))
-                .map((application) => ({
-                    startup_name: String(application.business_name).trim(),
-                    cohort_year: application.cohort_year,
-                    logo_url: null,
-                    domain: null,
-                    about_product: application.elevator_pitch || null,
-                })),
-        ].sort((left, right) =>
+            })).sort((left, right) =>
             Number(right.cohort_year || 0) - Number(left.cohort_year || 0) ||
             left.startup_name.localeCompare(right.startup_name)
         );
@@ -231,6 +202,10 @@ const getStartupApplicantDirectory = async (req, res) => {
 
 const getStartupDirectory = async (req, res) => {
     try {
+        const investor = await Investor.findOne({ user: req.user.id }).select("nda_status").lean();
+        if (investor?.nda_status !== "SIGNED") {
+            return res.status(403).json({ success: false, message: "Sign the TRACE NDA to access the startup directory" });
+        }
         const category = req.query.category === "ANGEL_X_CURATED" ? "ANGEL_X_CURATED" : "TRACE_NETWORK";
         const { industry, startup_stage, source, location, readiness_category, search, investment_range: investmentRange } = req.query;
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -378,6 +353,12 @@ const getStartupDirectory = async (req, res) => {
 
 const getStartupById = async (req, res) => {
     try {
+        if (req.user.role === "INVESTOR") {
+            const investor = await Investor.findOne({ user: req.user.id }).select("nda_status").lean();
+            if (investor?.nda_status !== "SIGNED") {
+                return res.status(403).json({ success: false, message: "Sign the TRACE NDA to access startup profiles" });
+            }
+        }
         const { id } = req.params;
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({ success: false, message: "Invalid startup ID" });

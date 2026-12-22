@@ -72,7 +72,6 @@ export const AdminStartups = () => {
     const [saving, setSaving] = useState(false);
     const [assignCohortId, setAssignCohortId] = useState("");
     const load = () => {
-        setLoading(true);
         Promise.all([getAllStartups(), getAdminCohorts(), getCohortApplications(), getDashboardStats()])
             .then(([startupsRes, cohortsRes, intakeRes, dashboardRes]) => {
             setStartups(startupsRes.data);
@@ -80,6 +79,7 @@ export const AdminStartups = () => {
             setIntakeApplications(intakeRes.data);
             setSelectionCounts(dashboardRes.data);
         })
+            .catch((error) => toast.error(getErrorMessage(error, "Failed to load startups")))
             .finally(() => setLoading(false));
     };
     useEffect(() => {

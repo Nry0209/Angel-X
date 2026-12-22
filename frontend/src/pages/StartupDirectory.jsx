@@ -22,14 +22,15 @@ const investmentRanges = [
 export const StartupDirectory = () => {
     const [startups, setStartups] = useState([]);
     const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
-    const [loading, setLoading] = useState(true);
+    const [loadedQuery, setLoadedQuery] = useState("");
     const [search, setSearch] = useState("");
     const [industry, setIndustry] = useState("");
     const [investmentRange, setInvestmentRange] = useState("");
 
+    const queryKey = JSON.stringify([search, industry, investmentRange, pagination.page]);
+    const loading = loadedQuery !== queryKey;
     useEffect(() => {
         let cancelled = false;
-        setLoading(true);
         getStartupDirectory({
             category: "ANGEL_X_CURATED",
             search: search || undefined,
@@ -47,10 +48,10 @@ export const StartupDirectory = () => {
                 if (!cancelled) toast.error(error.response?.data?.message || "Unable to load the startup directory");
             })
             .finally(() => {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) setLoadedQuery(queryKey);
             });
         return () => { cancelled = true; };
-    }, [search, industry, investmentRange, pagination.page]);
+    }, [search, industry, investmentRange, pagination.page, queryKey]);
 
     return (
       <div>

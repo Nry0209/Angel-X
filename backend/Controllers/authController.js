@@ -314,7 +314,7 @@ const register = async (req, res) => {
         }
 
         const logoFile = req.files?.startup_logo?.[0];
-        if (logoFile) profileData.logo_url = `/startup-logos/${logoFile.filename}`;
+        if (logoFile) profileData.logo_url = `/uploads/${logoFile.filename}`;
         else delete profileData.logo_url;
         delete profileData.accuracy_confirmed;
         delete profileData.terms_privacy_confirmed;

@@ -9,7 +9,7 @@ import { Alert } from "@/components/Alert";
 import { login } from "@/api/auth";
 import { useAuthStore } from "@/store/authStore";
 import { getErrorMessage } from "@/lib/api";
-import { roleHome } from "@/routes/ProtectedRoute";
+import { roleHome } from "@/config/roleHome";
 export const Login = () => {
     const navigate = useNavigate();
     const location = useLocation();

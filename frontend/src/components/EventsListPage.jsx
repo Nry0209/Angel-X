@@ -67,7 +67,6 @@ export const EventsListPage = ({ showcase = false }) => {
     const [mine, setMine] = useState([]);
     const [loading, setLoading] = useState(true);
     const loadAll = () => {
-        setLoading(true);
         Promise.all([getEvents(), getMyEvents()])
             .then(([eventsRes, mineRes]) => {
             const events = eventsRes.data || [];

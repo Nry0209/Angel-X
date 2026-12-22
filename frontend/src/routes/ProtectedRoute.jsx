@@ -1,10 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
-export const roleHome = {
-    STARTUP: "/startup",
-    INVESTOR: "/investor",
-    "TRACE ADMIN": "/admin",
-};
+import { roleHome } from "@/config/roleHome";
 export const ProtectedRoute = ({ allowedRoles }) => {
     const { isAuthenticated, user } = useAuthStore();
     const location = useLocation();

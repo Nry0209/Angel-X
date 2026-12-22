@@ -322,10 +322,14 @@ const signDocument = async (req, res) => {
         ) ? "SIGNED" : "VERIFIED";
         await document.save();
         if (document.category === "NDA" && document.status === "SIGNED") {
-            await Investor.updateMany(
-                { user: { $in: document.visible_to } },
-                { $set: { nda_status: "SIGNED" } }
-            );
+            const signedUserIds = [document.owner, ...(document.visible_to || [])];
+            const users = await User.find({ _id: { $in: signedUserIds } }).select("_id role").lean();
+            const investorUserIds = users.filter((user) => user.role === "INVESTOR").map((user) => user._id);
+            const startupUserIds = users.filter((user) => user.role === "STARTUP").map((user) => user._id);
+            await Promise.all([
+                Investor.updateMany({ user: { $in: investorUserIds } }, { $set: { nda_status: "SIGNED" } }),
+                Startup.updateMany({ user: { $in: startupUserIds } }, { $set: { nda_status: "SIGNED" } }),
+            ]);
         }
         return res.json({
             success: true,
@@ -409,6 +413,40 @@ const serveUpload = async (req, res) => {
             const isAdmin = user?.role === "TRACE ADMIN";
             if (!isOwner && !isAdmin) return res.status(user ? 404 : 401).end();
             return res.download(filePath, pitch.file_name || filename);
+        }
+
+        const startupLogo = await Startup.findOne({ logo_url: fileUrl })
+            .populate("user", "role account_status")
+            .select("user cohort investor_visibility_consent investor_directory_visibility evaluation_status");
+        if (startupLogo) {
+            const isOwner = user && sameId(startupLogo.user?._id, user._id);
+            const isAdmin = user?.role === "TRACE ADMIN";
+            let memberCanView = isOwner || isAdmin;
+            if (user?.role === "STARTUP" && startupLogo.user?.account_status === "APPROVED") {
+                const viewer = await Startup.findOne({ user: user._id }).select("cohort");
+                memberCanView ||= Boolean(viewer?.cohort && String(viewer.cohort) === String(startupLogo.cohort));
+            }
+            if (user?.role === "INVESTOR" && startupLogo.user?.account_status === "APPROVED") {
+                const investor = await Investor.findOne({ user: user._id }).select("nda_status");
+                memberCanView ||= investor?.nda_status === "SIGNED" && startupLogo.investor_visibility_consent && (
+                    ["TRACE_NETWORK", "BOTH"].includes(startupLogo.investor_directory_visibility) ||
+                    (["ANGEL_X_CURATED", "BOTH"].includes(startupLogo.investor_directory_visibility) && startupLogo.evaluation_status === "PITCHING_SELECTED")
+                );
+            }
+            if (!memberCanView) return res.status(user ? 404 : 401).end();
+            res.set("X-Content-Type-Options", "nosniff");
+            return res.sendFile(filePath);
+        }
+
+        const investorPhoto = await Investor.findOne({ profile_photo_url: fileUrl })
+            .populate("user", "role account_status")
+            .select("user");
+        if (investorPhoto) {
+            const isOwner = user && sameId(investorPhoto.user?._id, user._id);
+            const isAdmin = user?.role === "TRACE ADMIN";
+            if (!isOwner && !isAdmin) return res.status(user ? 404 : 401).end();
+            res.set("X-Content-Type-Options", "nosniff");
+            return res.sendFile(filePath);
         }
 
         const event = await Event.findOne({
