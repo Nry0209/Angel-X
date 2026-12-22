@@ -12,6 +12,7 @@ import {
   FileText,
   X,
   Layers,
+  LockKeyhole,
 } from "lucide-react";
 import { StatusBadge } from "@/components/Badge";
 import { Button } from "@/components/Button";
@@ -63,11 +64,12 @@ export const EventDetailModal = ({
   if (!open || !event) return null;
 
   const imageUrl = event.image_url || event.photos?.[0];
-  const isOnline = Boolean(event.meeting_link);
+  const isOnline = Boolean(event.meeting_link || event.is_online);
+  const hasAccess = event.has_access !== false;
   const isRegistered =
     attendeceStatus === "REGISTERED" || attendeceStatus === "ATTENDED";
   const canJoin =
-    isOnline && (event.status === "UPCOMING" || event.status === "ONGOING");
+    hasAccess && isOnline && (event.status === "UPCOMING" || event.status === "ONGOING");
 
   const normalizeUrl = (url) => {
     if (!url) return "";
@@ -180,6 +182,15 @@ export const EventDetailModal = ({
 
         {/* Modal Body */}
         <div className="p-5 sm:p-6 space-y-5 max-h-[60vh] overflow-y-auto">
+          {!hasAccess && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+              <LockKeyhole className="mt-0.5 size-5 shrink-0 text-amber-700" />
+              <div>
+                <p className="font-bold">You don’t have access to this event</p>
+                <p className="mt-1 text-amber-800">You can view the event details, but joining and session materials aren’t available to your account.</p>
+              </div>
+            </div>
+          )}
           {/* Key Session Details Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {/* Date & Time */}
@@ -298,7 +309,7 @@ export const EventDetailModal = ({
           )}
 
           {/* Attendance Status Bar */}
-          <div className="flex items-center justify-between rounded-2xl bg-slate-50 border border-slate-100 p-3.5">
+          {hasAccess && <div className="flex items-center justify-between rounded-2xl bg-slate-50 border border-slate-100 p-3.5">
             <span className="text-xs font-medium text-slate-600">Your Registration:</span>
             {isRegistered ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700">
@@ -308,12 +319,12 @@ export const EventDetailModal = ({
             ) : (
               <span className="text-xs font-semibold text-slate-500">Not registered yet</span>
             )}
-          </div>
+          </div>}
         </div>
 
         {/* Modal Footer Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 p-4 sm:p-5">
-          <a
+          {hasAccess && <a
             href={buildGoogleCalendarUrl(event)}
             target="_blank"
             rel="noreferrer"
@@ -323,10 +334,10 @@ export const EventDetailModal = ({
               <CalendarDays className="size-3.5" />
               Add to Google Calendar
             </Button>
-          </a>
+          </a>}
 
           <div className="flex items-center gap-2 ml-auto">
-            {!isRegistered && !canJoin && (
+            {hasAccess && !isRegistered && !canJoin && (
               <Button
                 variant="primary"
                 size="sm"

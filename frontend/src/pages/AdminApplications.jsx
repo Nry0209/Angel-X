@@ -90,11 +90,11 @@ export const AdminApplications = () => {
     };
     const viewDetail = viewUser ? detailFor(viewUser) : null;
     return (<div>
-      <PageHeader title="Applications" subtitle="Review and approve startup and investor registrations."/>
+      <PageHeader title="Applications" subtitle="Review and approve startup and Angel registrations."/>
 
       <Tabs value={tab} onChange={(v) => setTab(v)} tabs={[
             { label: "Startup Applications", value: "STARTUP", count: users.filter((u) => u.role === "STARTUP").length },
-            { label: "Investor Applications", value: "INVESTOR", count: users.filter((u) => u.role === "INVESTOR").length },
+            { label: "Angel Applications", value: "INVESTOR", count: users.filter((u) => u.role === "INVESTOR").length },
         ]}/>
 
       <div className="mt-6">
@@ -173,7 +173,7 @@ export const AdminApplications = () => {
                 <Row label="Expected Selling Price" value={viewDetail.expected_selling_price ? `LKR ${Number(viewDetail.expected_selling_price).toLocaleString("en-LK")}` : undefined}/>
                 <Row label="Gross Sales Revenue YTD" value={viewDetail.revenue_ytd ? `LKR ${Number(viewDetail.revenue_ytd).toLocaleString("en-LK")}` : undefined}/>
                 <Row label="Previous Investment Received" value={viewDetail.previous_investment ? `LKR ${Number(viewDetail.previous_investment).toLocaleString("en-LK")}` : undefined}/>
-                <Row label="Investor Directory Consent" value={viewDetail.investor_visibility_consent ? "Given" : "Not given"}/>
+                <Row label="Angel Directory Consent" value={viewDetail.investor_visibility_consent ? "Given" : "Not given"}/>
                 <Row label="Accuracy Confirmation" value={viewDetail.registration_confirmations?.accuracy ? "Confirmed" : "Not confirmed"}/>
                 <Row label="Terms & Privacy Confirmation" value={viewDetail.registration_confirmations?.terms_privacy ? "Confirmed" : "Not confirmed"}/>
                 <Row label="Application Review Acknowledgement" value={viewDetail.registration_confirmations?.application_review_acknowledged ? "Confirmed" : "Not confirmed"}/>

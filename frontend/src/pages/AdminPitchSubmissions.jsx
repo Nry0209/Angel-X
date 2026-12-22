@@ -51,7 +51,7 @@ export const AdminPitchSubmissions = () => {
     };
     if (loading) return <PageLoader />;
     return <div>
-      <PageHeader title="Pitch Submissions" subtitle="Review startup pitch decks and videos. Only the submitting startup and TRACE admins can view these files; share any investor-requested video manually."/>
+      <PageHeader title="Pitch Submissions" subtitle="Review startup pitch decks and videos. Only the submitting startup and TRACE admins can view these files; share any Angel-requested video manually."/>
       {pitches.length === 0 ? <EmptyState icon={<FileText className="size-6"/>} title="No pitch submissions"/> : (
         <Table>
           <Thead><Th>Startup</Th><Th>Media</Th><Th>Pitch Type</Th><Th>File</Th><Th>Submitted</Th><Th>Status</Th><Th>Actions</Th></Thead>

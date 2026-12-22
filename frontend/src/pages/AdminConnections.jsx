@@ -43,7 +43,7 @@ export const AdminConnections = () => {
         }
     };
     return (<div>
-      <PageHeader title="Connection Requests" subtitle="Review investor interest and follow up on startup requests for investor contact details. Imported finalist requests include startup contact details for TRACE-admin follow-up."/>
+      <PageHeader title="Connection Requests" subtitle="Review Angel interest and follow up on startup requests for Angel contact details. Imported finalist requests include startup contact details for TRACE-admin follow-up."/>
 
       <div className="mb-6 max-w-xs">
         <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} placeholder="All statuses" options={[
@@ -63,7 +63,7 @@ export const AdminConnections = () => {
             <Th>Reason</Th>
             <Th>Date</Th>
             <Th>Status</Th>
-            <Th>Investor Contact Request</Th>
+            <Th>Angel Contact Request</Th>
             <Th>Actions</Th>
           </Thead>
           <Tbody>

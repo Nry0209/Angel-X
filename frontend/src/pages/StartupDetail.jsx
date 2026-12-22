@@ -109,7 +109,7 @@ export const StartupDetail = () => {
               <StartupLogo startup={startup}/>
               <div>
                 <h1 className="text-2xl font-bold text-slate-900">{startup.startup_name}</h1>
-                <p className="mt-2 text-sm text-slate-500">Angel X final investor-pitch participant</p>
+                <p className="mt-2 text-sm text-slate-500">Angel X final Angel-pitch participant</p>
               </div>
             </div>
             <Badge tone="primary">Cohort {startup.cohort_year}</Badge>
@@ -185,8 +185,8 @@ export const StartupDetail = () => {
 
             <Card className="border-primary-100 bg-primary-50 p-5">
               <p className="text-sm text-primary-900">
-                This startup was included as a final investor-pitch participant for its cohort. This does not confirm that an investment was made.
-                Contact details remain hidden from investors unless TRACE approves a request.
+                This startup was included as a final Angel-pitch participant for its cohort. This does not confirm that an investment was made.
+                Contact details remain hidden from Angels unless TRACE approves a request.
               </p>
             </Card>
           </div>
@@ -327,7 +327,7 @@ export const StartupDetail = () => {
           <p className="mt-1 text-sm text-primary-100">
             {startup.contact_access_status === "ACCEPTED"
                 ? "Contact access has been approved by TRACE."
-                : "TRACE reviews investor interest and coordinates consent before sharing contact details."}
+                : "TRACE reviews Angel interest and coordinates consent before sharing contact details."}
           </p>
           <p className="mt-2 text-xs text-primary-100">Pitch decks and videos are not available in the directory. Contact TRACE to request them; videos are shared manually by email.</p>
           <Button

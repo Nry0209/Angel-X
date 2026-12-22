@@ -72,12 +72,12 @@ export const AdminCohortDetail = () => {
         setBusy(true);
         try {
             await addInvestorToCohort(id, selectedInvestor);
-            toast.success("Investor added to cohort");
+            toast.success("Angel added to cohort");
             setSelectedInvestor("");
             load();
         }
         catch (err) {
-            toast.error(getErrorMessage(err, "Failed to add investor"));
+            toast.error(getErrorMessage(err, "Failed to add Angel"));
         }
         finally {
             setBusy(false);
@@ -116,15 +116,15 @@ export const AdminCohortDetail = () => {
         </Card>
 
         <Card>
-          <CardHeader title="Investor Network" subtitle={`${cohortInvestors.length} investors`}/>
+          <CardHeader title="Angel Network" subtitle={`${cohortInvestors.length} Angels`}/>
           <CardBody className="space-y-3">
             <div className="flex gap-2">
-              <Select value={selectedInvestor} onChange={(e) => setSelectedInvestor(e.target.value)} placeholder="Select an investor to add" options={availableInvestors.map((i) => ({ label: i.full_name, value: i._id }))}/>
+              <Select value={selectedInvestor} onChange={(e) => setSelectedInvestor(e.target.value)} placeholder="Select an Angel to add" options={availableInvestors.map((i) => ({ label: i.full_name, value: i._id }))}/>
               <Button onClick={handleAddInvestor} disabled={!selectedInvestor} loading={busy}>
                 <Plus className="size-4"/>
               </Button>
             </div>
-            {cohortInvestors.length === 0 ? (<p className="text-sm text-slate-400">No investors added yet.</p>) : (cohortInvestors.map((inv) => (<div key={inv._id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
+            {cohortInvestors.length === 0 ? (<p className="text-sm text-slate-400">No Angels added yet.</p>) : (cohortInvestors.map((inv) => (<div key={inv._id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
                   <span className="font-medium text-slate-800">{inv.full_name}</span>
                   <span className="text-xs text-slate-400">{inv.organization}</span>
                 </div>)))}

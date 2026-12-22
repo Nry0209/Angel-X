@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Pencil, X } from "lucide-react";
+import { Pencil, X, MapPin, Network, ArrowUpRight, BriefcaseBusiness, Layers3, Handshake, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -9,7 +9,9 @@ import { Textarea } from "@/components/Textarea";
 import { Select } from "@/components/Select";
 import { Checkbox } from "@/components/Checkbox";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
+import { FileUpload } from "@/components/FileUpload";
 import { PageLoader } from "@/components/Spinner";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { getMyProfile, updateInvestorProfile } from "@/api/profile";
 import { getErrorMessage } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
@@ -48,10 +50,19 @@ const displaySelections = (values = [], otherValue) => {
 };
 
 const Field = ({ label, value }) => (
-  <div>
+  <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
     <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
     <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-800">{value || "—"}</p>
   </div>
+);
+
+const FeatureCard = ({ icon: Icon, title, value }) => (
+  <article className="group flex min-h-56 flex-col rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+    <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-violet-100 text-violet-700"><Icon className="size-7"/></div>
+    <h3 className="text-lg font-bold text-slate-950">{title}</h3>
+    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-600">{value || "Details coming soon."}</p>
+    <span className="mt-auto flex size-10 items-center justify-center rounded-full border border-violet-100 text-violet-600"><ArrowUpRight className="size-5"/></span>
+  </article>
 );
 
 export const InvestorProfile = () => {
@@ -59,6 +70,7 @@ export const InvestorProfile = () => {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [photoFile, setPhotoFile] = useState(null);
   const [form, setForm] = useState({});
   useEffect(() => {
     getMyProfile()
@@ -114,9 +126,18 @@ export const InvestorProfile = () => {
         geographic_interests: form.geographic_interests,
         geographic_interest_other: form.geographic_interest_other,
       };
-      const response = await updateInvestorProfile(payload);
+      let updatePayload = payload;
+      if (photoFile) {
+        updatePayload = new FormData();
+        Object.entries(payload).forEach(([key, value]) => {
+          updatePayload.append(key, Array.isArray(value) ? JSON.stringify(value) : String(value ?? ""));
+        });
+        updatePayload.append("profile_photo", photoFile);
+      }
+      const response = await updateInvestorProfile(updatePayload);
       setInvestor({ ...response.data, user: investor.user });
       setForm(formFromInvestor(response.data));
+      setPhotoFile(null);
       setEditing(false);
       toast.success("Profile updated successfully");
     } catch (error) {
@@ -132,14 +153,19 @@ export const InvestorProfile = () => {
   if (editing) {
     return (
       <div>
-        <PageHeader title="Edit Investor Profile" action={<Button variant="secondary" onClick={() => {
+        <PageHeader title="Edit Angel Profile" action={<Button variant="secondary" onClick={() => {
           setForm(formFromInvestor(investor));
+          setPhotoFile(null);
           setEditing(false);
         }}><X className="size-4"/> Cancel</Button>}/>
         <form onSubmit={handleSave} className="space-y-6">
           <Card>
             <CardHeader title="Professional Information"/>
             <CardBody className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2 rounded-2xl border border-violet-100 bg-violet-50/40 p-4">
+                <FileUpload label="Angel profile photo" accept="image/png,image/jpeg,image/webp" hint="PNG, JPG, or WEBP · Up to 15 MB" value={photoFile} onChange={setPhotoFile}/>
+                {investor.profile_photo_url && !photoFile && <p className="mt-2 text-xs text-slate-500">A photo is already saved. Upload another photo to replace it.</p>}
+              </div>
               <Input label="Full Name" required value={form.full_name || ""} onChange={(event) => update("full_name", event.target.value)}/>
               <Input label="Organization" value={form.organization || ""} onChange={(event) => update("organization", event.target.value)}/>
               <Input label="Designation" value={form.designation || ""} onChange={(event) => update("designation", event.target.value)}/>
@@ -213,6 +239,7 @@ export const InvestorProfile = () => {
           <div className="flex justify-end gap-3">
             <Button type="button" variant="secondary" onClick={() => {
               setForm(formFromInvestor(investor));
+              setPhotoFile(null);
               setEditing(false);
             }}>Cancel</Button>
             <Button type="submit" loading={saving}>Save Changes</Button>
@@ -226,9 +253,42 @@ export const InvestorProfile = () => {
     <div>
       <PageHeader title="My Profile" action={<Button onClick={() => setEditing(true)}><Pencil className="size-4"/> Edit Profile</Button>}/>
       <div className="space-y-6">
-        <Card>
-          <CardHeader title="Professional Information"/>
-          <CardBody className="grid gap-4 sm:grid-cols-2">
+        <section className="grid items-center gap-8 rounded-3xl bg-gradient-to-br from-violet-50 via-white to-slate-50 p-6 sm:p-10 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
+          <div>
+            <p className="mb-3 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.24em] text-violet-600">Welcome to my profile <span className="h-px w-14 bg-violet-300"/></p>
+            <h2 className="text-4xl font-black leading-tight tracking-tight text-slate-950 sm:text-6xl">{investor.full_name || "Angel profile"}</h2>
+            <div className="mt-5 inline-flex flex-wrap items-center gap-x-4 gap-y-2 rounded-full bg-violet-100/70 px-4 py-2.5 text-sm font-medium text-slate-800">
+              <span className="inline-flex items-center gap-2"><MapPin className="size-4 text-violet-700"/>{[investor.city, investor.country || investor.location].filter(Boolean).join(", ") || "Location not provided"}</span>
+              {investor.organization && <span className="hidden h-5 w-px bg-violet-200 sm:block"/>}
+              {investor.organization && <span>{investor.organization}</span>}
+            </div>
+            {(investor.designation || investor.bio) && <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600">{investor.designation}{investor.designation && investor.bio ? " · " : ""}{investor.bio}</p>}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              {investor.linkedin_url && <a href={/^https?:\/\//i.test(investor.linkedin_url) ? investor.linkedin_url : `https://${investor.linkedin_url}`} target="_blank" rel="noreferrer" className="flex size-11 items-center justify-center rounded-xl border border-violet-100 bg-white text-slate-600 shadow-sm hover:text-violet-700" aria-label="LinkedIn profile"><Network className="size-5"/></a>}
+              {investor.organization && <span className="flex size-11 items-center justify-center rounded-xl border border-violet-100 bg-white text-slate-600 shadow-sm" title={investor.organization}><BriefcaseBusiness className="size-5"/></span>}
+            </div>
+          </div>
+          <div className="relative h-64 overflow-hidden rounded-2xl bg-slate-200 shadow-lg sm:h-80 lg:h-96">
+            {investor.profile_photo_url ? <ProtectedImage src={investor.profile_photo_url} alt={`${investor.full_name || "Angel"} profile photo`} className="h-full w-full object-cover"/> : <img src="/trace-hero.jpg" alt="TRACE Angel community" className="h-full w-full object-cover"/>}
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 to-transparent"/>
+            {investor.investment_ticket_size && <span className="absolute bottom-4 left-4 rounded-full border border-white/30 bg-white/90 px-4 py-2 text-xs font-bold text-violet-800">Typical ticket: {investor.investment_ticket_size}</span>}
+          </div>
+        </section>
+
+        <section className="border-t border-slate-200 pt-7">
+          <p className="mb-2 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.24em] text-violet-600">Featured <span className="h-px w-14 bg-violet-300"/></p>
+          <h2 className="mb-5 text-3xl font-semibold tracking-tight text-slate-950">Investment Profile</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <FeatureCard icon={Layers3} title="Investment Focus" value={displaySelections(investor.investment_domains, investor.investment_domain_other) || displaySelections(investor.preferred_sectors, investor.preferred_sector_other)}/>
+            <FeatureCard icon={TrendingUp} title="Investment Stages" value={displaySelections(investor.investment_stages, investor.investment_stage_other)}/>
+            <FeatureCard icon={BriefcaseBusiness} title="Capacity" value={investor.investment_capacity ? `Available capacity: ${formatCurrency(investor.investment_capacity)}` : investor.investment_ticket_size}/>
+            <FeatureCard icon={Handshake} title="Strategic Support" value={displaySelections(investor.strategic_contributions, investor.strategic_support_other) || displaySelections(investor.areas_of_expertise, investor.expertise_other)}/>
+          </div>
+        </section>
+
+        <Card className="overflow-hidden rounded-3xl border-slate-200/80">
+          <CardHeader title="Professional Information" subtitle="Contact and background" className="bg-slate-50/70"/>
+          <CardBody className="grid gap-3 sm:grid-cols-2">
             <Field label="Account Email" value={investor.user?.email}/>
             <Field label="Full Name" value={investor.full_name}/>
             <Field label="Organization" value={investor.organization}/>
@@ -241,18 +301,18 @@ export const InvestorProfile = () => {
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader title="Investment Focus"/>
-          <CardBody className="space-y-4">
+        <Card className="overflow-hidden rounded-3xl border-slate-200/80">
+          <CardHeader title="Investment Focus" subtitle="Sectors and stages of interest" className="bg-slate-50/70"/>
+          <CardBody className="grid gap-3 sm:grid-cols-2">
             <Field label="Industry Domains" value={displaySelections(investor.investment_domains, investor.investment_domain_other)}/>
             <Field label="Industries / Technologies" value={displaySelections(investor.preferred_sectors, investor.preferred_sector_other)}/>
             <Field label="Preferred Investment Stages" value={displaySelections(investor.investment_stages, investor.investment_stage_other)}/>
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader title="Investment Capacity"/>
-          <CardBody className="grid gap-4 sm:grid-cols-2">
+        <Card className="overflow-hidden rounded-3xl border-slate-200/80">
+          <CardHeader title="Investment Capacity" subtitle="Typical ticket and available capital" className="bg-slate-50/70"/>
+          <CardBody className="grid gap-3 sm:grid-cols-2">
             <Field label="Average Ticket Size" value={investor.investment_ticket_size === "Other" && investor.investment_ticket_size_other
               ? `Other - ${formatCurrency(investor.investment_ticket_size_other)}`
               : investor.investment_ticket_size}/>
@@ -264,17 +324,17 @@ export const InvestorProfile = () => {
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader title="Expertise & Strategic Support"/>
-          <CardBody className="space-y-4">
+        <Card className="overflow-hidden rounded-3xl border-slate-200/80">
+          <CardHeader title="Expertise & Strategic Support" subtitle="Ways you can support portfolio companies" className="bg-slate-50/70"/>
+          <CardBody className="grid gap-3 sm:grid-cols-2">
             <Field label="Areas of Expertise" value={displaySelections(investor.areas_of_expertise, investor.expertise_other)}/>
             <Field label="Strategic Support" value={displaySelections(investor.strategic_contributions, investor.strategic_support_other)}/>
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader title="Previous Investment Experience & Geographic Preferences"/>
-          <CardBody className="grid gap-4 sm:grid-cols-2">
+        <Card className="overflow-hidden rounded-3xl border-slate-200/80">
+          <CardHeader title="Previous Investment Experience & Geographic Preferences" subtitle="Track record and preferred markets" className="bg-slate-50/70"/>
+          <CardBody className="grid gap-3 sm:grid-cols-2">
             <Field label="Previously Invested" value={investor.has_prior_investment_experience ? "Yes" : investor.has_prior_investment_experience === false ? "No" : undefined}/>
             <Field label="Experience Details" value={investor.investment_experience}/>
             <Field label="Preferred Markets" value={displaySelections(investor.geographic_interests, investor.geographic_interest_other)}/>

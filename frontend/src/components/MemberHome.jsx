@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, BookOpen, Building2, CalendarDays, ChevronRight, Layers,
-  MessageCircleQuestion, Presentation, Rocket, Send, Users, Wallet,
+  LockKeyhole, MapPin, MessageCircleQuestion, Presentation, Rocket, Send, Users,
 } from "lucide-react";
 import { getEvents } from "@/api/events";
-import { getMyInvestments } from "@/api/investments";
 import { getMyProfile } from "@/api/profile";
 import { useFetch } from "@/hooks/useFetch";
-import { formatCurrency, formatDate, formatLabel } from "@/lib/format";
+import { formatDate, formatLabel } from "@/lib/format";
 import { EventDetailModal } from "./EventDetailModal";
+import { ProtectedImage } from "./ProtectedImage";
 import { InquiriesPage } from "./InquiriesPage";
 import { Spinner } from "./Spinner";
 
@@ -63,15 +63,6 @@ const investorCards = [
     iconBg: "bg-blue-100 text-blue-600",
   },
   {
-    id: "funding",
-    to: "#funding",
-    label: "Investment Summary",
-    desc: "Track your active portfolio and commitments.",
-    icon: Wallet,
-    cardBg: "border-emerald-100 bg-emerald-50/70 hover:border-emerald-300",
-    iconBg: "bg-emerald-100 text-emerald-700",
-  },
-  {
     id: "startups",
     to: "#startups",
     label: "Featured Startups",
@@ -107,7 +98,12 @@ const EventSchedule = ({ base, schedule }) => {
   return (
     <section id="events" tabIndex={-1} className="w-full border-b border-slate-200/70 bg-[#f6f6fa] py-10 sm:py-14 lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-center">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading title="Upcoming Events & Sessions" to={base + "/events"} action="All events" />
+        <div className="mb-8 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-800"><CalendarDays className="size-3.5"/>Networking &amp; Investment</span>
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">TRACE Angel X Events</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">Explore upcoming and past pitch sessions, founder-Angel roundtables, and cohort events.</p>
+          <Link to={base + "/events"} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 hover:underline">All events <ArrowRight className="size-4"/></Link>
+        </div>
         {schedule.loading ? <Spinner /> : schedule.error ? <p role="alert">{schedule.error}</p> :
           !events.length ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300/80 bg-white/80 p-8 text-center sm:p-14">
@@ -120,22 +116,26 @@ const EventSchedule = ({ base, schedule }) => {
               </div>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
               {events.slice(0, 3).map(event => (
-                <button key={event._id} type="button" onClick={() => setSelected(event)}
-                  className="group flex w-full min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-card transition hover:border-primary-300 hover:shadow-card-hover">
-                  <span className="flex w-14 shrink-0 flex-col items-center rounded-xl bg-primary-50 py-2 text-primary-700">
-                    <span className="text-[11px] font-bold uppercase tracking-widest">{formatDate(event.event_date, "MMM")}</span>
-                    <span className="text-xl font-bold leading-tight">{formatDate(event.event_date, "dd")}</span>
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold group-hover:text-primary-700">{event.event_name}</span>
-                    <span className="mt-1 block truncate text-sm text-slate-500">
-                      {[event.start_time, event.meeting_link ? "Online" : event.venue, event.attendece_status && formatLabel(event.attendece_status)].filter(Boolean).join(" · ")}
-                    </span>
-                  </span>
-                  <ChevronRight className="size-5 shrink-0 text-slate-400 group-hover:text-primary-700" />
-                </button>
+                <article key={event._id} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg">
+                  <button type="button" onClick={() => setSelected(event)} className="relative block h-48 w-full overflow-hidden bg-slate-900 text-left">
+                    <ProtectedImage src={event.image_url || event.photos?.[0] || "/trace-hero.jpg"} alt={event.event_name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105"/>
+                    <span className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-slate-950/20"/>
+                    <span className="absolute left-3 top-3 rounded-full bg-slate-950/75 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">{event.event_type ? formatLabel(event.event_type) : "TRACE Session"}</span>
+                    <span className="absolute right-3 top-3 rounded-full bg-orange-500 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">{formatLabel(event.status)}</span>
+                    <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-sm"><CalendarDays className="size-3.5 text-violet-700"/>{formatDate(event.event_date, "d MMMM yyyy")}</span>
+                  </button>
+                  <div className="flex flex-1 flex-col p-5">
+                    <button type="button" onClick={() => setSelected(event)} className="text-left text-lg font-bold leading-snug text-slate-950 transition-colors hover:text-violet-700">{event.event_name}</button>
+                    {event.description && <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-relaxed text-slate-600">{event.description}</p>}
+                    {event.has_access === false && <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800"><LockKeyhole className="size-3.5"/>You don’t have access to join this event.</p>}
+                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
+                      <span className="flex min-w-0 items-center gap-1.5 truncate text-slate-500"><MapPin className="size-4 shrink-0 text-violet-600"/>{event.venue || (event.is_online || event.meeting_link ? "Virtual" : "Venue to be announced")}</span>
+                      <button type="button" onClick={() => setSelected(event)} className="inline-flex shrink-0 items-center gap-1 font-semibold text-violet-700 hover:text-violet-900">View Details <ArrowRight className="size-4"/></button>
+                    </div>
+                  </div>
+                </article>
               ))}
             </div>
           )}
@@ -145,40 +145,7 @@ const EventSchedule = ({ base, schedule }) => {
   );
 };
 
-const FundingSummary = ({ base, pending }) => {
-  const investments = useFetch(getMyInvestments);
-  const records = investments.data?.data || [];
-  const funded = records.filter(i => ["COMPLETED", "PARTIALLY_INVESTED"].includes(i.investment_status) ||
-    ["ACTIVE", "COMPLETED"].includes(i.investment_stage));
-  const totals = funded.reduce((sum, item) => {
-    const currency = item.currency || "LKR";
-    sum[currency] = (sum[currency] || 0) + (item.amount_invested ?? item.amount ?? 0);
-    return sum;
-  }, {});
-  return (
-    <section id="funding" tabIndex={-1} className="w-full border-b border-slate-200/70 bg-white py-10 sm:py-14 lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-center">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <SectionHeading title="Investment Summary" to={base + "/investments"} action="Details" />
-        {investments.loading ? <Spinner /> : investments.error ? <p role="alert">{investments.error}</p> : <>
-          <p className="text-sm text-slate-500">Total invested</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-teal-800 sm:text-3xl">
-            {Object.entries(totals).map(([currency, amount]) => formatCurrency(amount, currency)).join(" · ") || formatCurrency(0, "LKR")}
-          </p>
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-slate-100 pt-6 text-sm text-slate-500">
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5">Active investments
-              <p className="mt-1 text-lg font-semibold text-slate-900">{records.filter(i => i.investment_stage === "ACTIVE").length}</p>
-            </div>
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-5">Pending requests
-              <p className="mt-1 text-lg font-semibold text-slate-900">{pending}</p>
-            </div>
-          </div>
-        </>}
-      </div>
-    </section>
-  );
-};
-
-export const MemberHome = ({ startup = false, pending, startupCount, children }) => {
+export const MemberHome = ({ startup = false, startupCount, children }) => {
   const base = startup ? "/startup" : "/investor";
   const profile = useFetch(getMyProfile);
   const schedule = useFetch(() => getEvents("UPCOMING"));
@@ -416,7 +383,6 @@ export const MemberHome = ({ startup = false, pending, startupCount, children })
       )}
 
       <EventSchedule base={base} schedule={schedule} />
-      {!startup && <FundingSummary base={base} pending={pending} />}
       {children}
       <InquiriesPage />
     </div>

@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const industryDomains = require("../../shared/industryDomains.json");
 
 const startupSchema = new mongoose.Schema(
     {
@@ -28,7 +29,7 @@ const startupSchema = new mongoose.Schema(
         location: String,
         country: String,
         city: String,
-        industry: String,
+        industry: { type: String, enum: industryDomains },
         industry_other: String,
         product_service_name: String,
         description: String,

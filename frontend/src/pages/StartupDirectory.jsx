@@ -55,7 +55,7 @@ export const StartupDirectory = () => {
     return (
       <div>
         <PageHeader title="Curated Startups"
-          subtitle="Explore Angel X finalists. Selection for the investor pitch does not guarantee funding."
+          subtitle="Explore Angel X finalists. Selection for the Angel pitch does not guarantee funding."
           action={<a
             href="https://github.com/Nry0209/TRACE-Startups"
             target="_blank"

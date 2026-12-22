@@ -1,74 +1,14 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Download, FileText, Play, Plus, Presentation, Upload } from "lucide-react";
+import { Download, FileText, Play, Presentation } from "lucide-react";
 import { StatusBadge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Spinner } from "@/components/Spinner";
-import { Modal } from "@/components/Modal";
-import { Select } from "@/components/Select";
-import { Textarea } from "@/components/Textarea";
-import { FileUpload } from "@/components/FileUpload";
 import { formatDate, formatLabel } from "@/lib/format";
 import { api, fileUrl, getErrorMessage } from "@/lib/api";
 import { downloadFile, openFile } from "@/lib/download";
-import { getMyPitchSubmissions, submitPitch } from "@/api/programme";
+import { getMyPitchSubmissions } from "@/api/programme";
 import { useFetch } from "@/hooks/useFetch";
-
-const PitchUpload = ({ onClose, onSubmitted }) => {
-  const [saving, setSaving] = useState(false);
-  const [mediaType, setMediaType] = useState("PITCH_DECK");
-  const [file, setFile] = useState(null);
-  const isVideo = mediaType === "PITCH_VIDEO";
-
-  const handleSubmit = async event => {
-    event.preventDefault();
-    if (!file) return toast.error("Choose a pitch file to submit");
-    if (file.size > 15 * 1024 * 1024) return toast.error("Choose a file up to 15 MB");
-    const formData = new FormData(event.currentTarget);
-    formData.append("file", file);
-    setSaving(true);
-    try {
-      const { data } = await submitPitch(formData);
-      onSubmitted(data, isVideo ? file : null);
-      toast.success("Pitch submitted for TRACE review");
-    } catch (error) {
-      toast.error(getErrorMessage(error, "Failed to submit pitch"));
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Modal open onClose={() => !saving && onClose()} title="Add a pitch deck or video"
-      description="Only your startup and TRACE administrators can view these files." size="lg">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Select id="pitch-media" name="media_type" label="Media Type" value={mediaType} onChange={event => {
-            setMediaType(event.target.value);
-            setFile(null);
-          }} options={[
-            { label: "Pitch Deck", value: "PITCH_DECK" },
-            { label: "Pitch Video", value: "PITCH_VIDEO" },
-          ]}/>
-          <Select id="pitch-type" name="pitch_type" label="Pitch Type" options={[
-            { label: "Initial Pitch", value: "INITIAL" },
-            { label: "Revised Pitch", value: "REVISED" },
-            { label: "Mini Pitch", value: "MINI_PITCH" },
-            { label: "Investor Pitch", value: "INVESTOR_PITCH" },
-          ]}/>
-        </div>
-        <FileUpload label={isVideo ? "Pitch Video" : "Pitch Deck"}
-          accept={isVideo ? "video/mp4,video/webm,video/quicktime" : ".pdf,.ppt,.pptx"}
-          hint={isVideo ? "MP4, WebM or MOV · Up to 15 MB" : "PDF, PPT or PPTX · Up to 15 MB"}
-          value={file} onChange={setFile} />
-        <Textarea name="notes" label="Notes for TRACE (optional)" maxLength={2000} rows={3} />
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={saving}><Upload className="size-4"/> Submit for Review</Button>
-        </div>
-      </form>
-    </Modal>
-  );
-};
 
 // Existing uploads need an authenticated request. Fetch only when the member plays one.
 const PitchVideo = ({ pitch, localFile }) => {
@@ -142,14 +82,8 @@ const PitchCard = ({ pitch, localFile }) => {
 };
 
 export const StartupPitches = () => {
-  const { data, setData, loading, error, refetch } = useFetch(getMyPitchSubmissions);
-  const [open, setOpen] = useState(false);
+  const { data, loading, error, refetch } = useFetch(getMyPitchSubmissions);
   const pitches = data?.data || [];
-  const addPitch = (pitch, file) => {
-    setData(current => ({ ...current, data: [{ ...pitch, localFile: file }, ...(current?.data || [])] }));
-    if (error) refetch();
-    setOpen(false);
-  };
   return (
     <section id="pitches" tabIndex={-1} className="w-full border-b border-slate-200/70 bg-white py-10 sm:py-14 lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-center">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -158,7 +92,6 @@ export const StartupPitches = () => {
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-100 text-orange-700"><Presentation className="size-5"/></span>
             <h2 className="text-xl font-bold tracking-tight text-slate-900">Pitch Decks &amp; Videos</h2>
           </div>
-          <Button onClick={() => setOpen(true)} disabled={loading}><Plus className="size-4"/> Add Event</Button>
         </div>
         {loading ? <Spinner /> : error ? (
           <div role="alert" className="flex items-center gap-3 text-sm">{error}<Button variant="secondary" onClick={refetch}>Retry</Button></div>
@@ -169,16 +102,15 @@ export const StartupPitches = () => {
             </span>
             <div>
               <p className="text-base font-semibold text-slate-900">No pitch decks or videos uploaded yet</p>
-              <p className="mt-1 text-sm text-slate-500">Share your pitch deck or video for the TRACE team to review.</p>
+              <p className="mt-1 text-sm text-slate-500">Upload a pitch presentation or video from My Profile → Edit Profile.</p>
             </div>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {pitches.map(pitch => <PitchCard key={pitch._id} pitch={pitch} localFile={pitch.localFile} />)}
+            {pitches.map(pitch => <PitchCard key={pitch._id} pitch={pitch} />)}
           </div>
         )}
       </div>
-      {open && <PitchUpload onClose={() => setOpen(false)} onSubmitted={addPitch} />}
     </section>
   );
 };

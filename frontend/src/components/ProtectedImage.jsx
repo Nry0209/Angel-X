@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { api, fileUrl, getErrorMessage, SERVER_BASE_URL } from "@/lib/api";
 
+const missingImageSources = new Set();
+
 export const ProtectedImage = ({ src, alt, className }) => {
     const [imageUrl, setImageUrl] = useState("");
     useEffect(() => {
@@ -17,6 +19,10 @@ export const ProtectedImage = ({ src, alt, className }) => {
                 setImageUrl(src);
                 return;
             }
+            if (missingImageSources.has(src)) {
+                setImageUrl("");
+                return;
+            }
             try {
                 const response = await api.get(fileUrl(src), { responseType: "blob" });
                 objectUrl = URL.createObjectURL(response.data);
@@ -25,7 +31,11 @@ export const ProtectedImage = ({ src, alt, className }) => {
             } catch (error) {
                 if (active) {
                     setImageUrl("");
-                    toast.error(getErrorMessage(error, "Unable to load image"));
+                    if (error.response?.status === 404) {
+                        missingImageSources.add(src);
+                    } else {
+                        toast.error(getErrorMessage(error, "Unable to load image"));
+                    }
                 }
             }
         };

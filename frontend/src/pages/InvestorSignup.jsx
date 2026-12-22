@@ -255,7 +255,7 @@ export const InvestorSignup = () => {
 
   return (
     <Card className="w-full max-w-4xl p-5 sm:p-8">
-      <h1 className="text-2xl font-bold text-slate-900">Join as an Investor</h1>
+      <h1 className="text-2xl font-bold text-slate-900">Join as an Angel</h1>
       <p className="mt-1 text-sm text-slate-500">Tell TRACE about your investment focus, capacity, and expertise to apply for TRACE Angel X.</p>
       {error && <Alert tone="danger" className="mt-5">{error}</Alert>}
 
@@ -302,7 +302,7 @@ export const InvestorSignup = () => {
 
             <section id="investment-focus" className="scroll-mt-6 space-y-4 border-t border-slate-100 pt-6">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">Investor Profile - Investment Focus</h2>
+                <h2 className="text-lg font-semibold text-slate-900">Angel Profile - Investment Focus</h2>
                 <p className="text-sm text-slate-500">Choose the broad domains and the specific industries or technologies you want to back.</p>
               </div>
               <MultiSelectDropdown label="Which industry domains are you interested in investing in?" options={industryDomains} value={form.investment_domains} onChange={(value) => update("investment_domains", value)}/>
@@ -369,7 +369,7 @@ export const InvestorSignup = () => {
               {form.has_prior_investment_experience === "Yes" && (
                 <Textarea
                   label="Briefly describe your previous investment experience"
-                  placeholder="Mention startups, industries, investment stages, or your experience as an angel investor, if applicable."
+                  placeholder="Mention startups, industries, investment stages, or your experience as an Angel, if applicable."
                   value={form.investment_experience}
                   onChange={(event) => update("investment_experience", event.target.value)}
                 />
@@ -422,7 +422,7 @@ export const InvestorSignup = () => {
             </section>
             <div className="flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row">
               <Button type="button" variant="secondary" onClick={() => setReviewing(false)}>Back to Application</Button>
-              <Button type="submit" loading={loading} disabled={loading}><CheckCircle2 className="size-4"/> Submit Investor Application</Button>
+              <Button type="submit" loading={loading} disabled={loading}><CheckCircle2 className="size-4"/> Submit Angel Application</Button>
             </div>
           </>
         )}

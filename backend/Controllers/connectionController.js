@@ -216,7 +216,7 @@ const createConnectionRequest = async (req, res) => {
         const admins = await User.find({ role: "TRACE ADMIN", account_status: "APPROVED" }).select("_id");
         const notifications = [
             notifyUsers(admins.map((admin) => admin._id), {
-                title: cohortApplication ? "New Startup Contact Request" : "New Investor Interest",
+                title: cohortApplication ? "New Startup Contact Request" : "New Angel Interest",
                 message: cohortApplication
                     ? "An investor requested contact details for an Angel X finalist. Review it in Connection Requests."
                     : "A TRACE investor expressed interest in a startup. Review it in Connection Requests.",
@@ -227,8 +227,8 @@ const createConnectionRequest = async (req, res) => {
         if (targetUser) {
             notifications.push(notifyUser({
                 user: targetUser._id,
-                title: "Investor Interest Received",
-                message: "An investor expressed interest in your startup. TRACE will review the request before sharing identities.",
+                title: "Angel Interest Received",
+                message: "An Angel expressed interest in your startup. TRACE will review the request before sharing identities.",
                 notification_type: "CONNECTION",
                 related_id: connection._id,
             }));
@@ -244,7 +244,7 @@ const createConnectionRequest = async (req, res) => {
         });
     } catch (error) {
         console.error("Failed to create investor interest:", error);
-        return res.status(500).json({ success: false, message: "Failed to create investor interest" });
+        return res.status(500).json({ success: false, message: "Failed to create Angel interest" });
     }
 };
 
@@ -292,7 +292,7 @@ const reviewConnection = async (req, res, status) => {
         if (!isCohortApplicationRequest) {
             await notifyUser({
                 user: connection.target._id,
-                title: status === "ACCEPTED" ? "Startup Consent Requested" : "Investor Interest Reviewed",
+                title: status === "ACCEPTED" ? "Startup Consent Requested" : "Angel Interest Reviewed",
                 message: status === "ACCEPTED"
                     ? "TRACE approved an investor interest for the next step. Review and consent to an introduction."
                     : "TRACE reviewed an investor interest and will not proceed with an introduction.",
@@ -317,10 +317,10 @@ const reviewConnection = async (req, res, status) => {
             details: `Connection request ${connection._id}`,
             related_id: connection._id,
         });
-        return res.json({ success: true, message: "Investor interest reviewed", data: connection });
+        return res.json({ success: true, message: "Angel interest reviewed", data: connection });
     } catch (error) {
         console.error("Failed to review investor interest:", error);
-        return res.status(500).json({ success: false, message: "Failed to review investor interest" });
+        return res.status(500).json({ success: false, message: "Failed to review Angel interest" });
     }
 };
 
@@ -427,8 +427,8 @@ const requestInvestorContact = async (req, res) => {
         connection.contact_requested_at = new Date();
         await connection.save();
         await notifyUsers(admins.map((admin) => admin._id), {
-            title: "Startup Requested Investor Contact",
-            message: `${startup.startup_name} requested contact details for investor ${investor.full_name}. Please coordinate the introduction manually.`,
+            title: "Startup Requested Angel Contact",
+            message: `${startup.startup_name} requested contact details for Angel ${investor.full_name}. Please coordinate the introduction manually.`,
             notification_type: "CONNECTION",
             related_id: connection._id,
         });
@@ -439,7 +439,7 @@ const requestInvestorContact = async (req, res) => {
         });
     } catch (error) {
         console.error("Failed to request investor contact:", error);
-        return res.status(500).json({ success: false, message: "Failed to request investor contact" });
+        return res.status(500).json({ success: false, message: "Failed to request Angel contact" });
     }
 };
 

@@ -17,7 +17,7 @@ import { formatDate, formatLabel } from "@/lib/format";
 const categories = [
   { label: "Startup", value: "STARTUP" },
   { label: "Investment", value: "INVESTMENT" },
-  { label: "Investor", value: "INVESTOR" },
+  { label: "Angel", value: "INVESTOR" },
   { label: "Angel X Program", value: "ANGEL_X" },
   { label: "Event", value: "EVENT" },
   { label: "Technical", value: "TECHNICAL" },

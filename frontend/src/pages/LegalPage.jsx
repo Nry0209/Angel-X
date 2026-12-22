@@ -5,7 +5,7 @@ export const LegalPage = ({ title, children }) => (<div className="mx-auto max-w
 export const PrivacyPolicy = () => (<LegalPage title="Privacy Policy">
     <p>
       TRACE Angel X, an initiative of TRACE Sri Lanka, collects information you provide during registration —
-      including startup and investor profile details, documents, and communications — solely to operate the Angel X
+      including startup and Angel profile details, documents, and communications — solely to operate the Angel X
       program.
     </p>
     <p>

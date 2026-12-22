@@ -18,23 +18,27 @@ import {
 export const startupNav = [
   { label: "Home", path: "/startup", icon: Home, end: true },
   { label: "Angel X Cohort", path: "/startup/cohort", icon: Layers },
-  { label: "Investments", path: "/startup/investments", icon: Wallet },
-  { label: "Documents", path: "/startup/documents", icon: FileText },
+  { label: "Investment", path: "/startup/investments", icon: Wallet, children: [
+    { label: "Investment Overview", path: "/startup/investments", icon: Wallet, end: true },
+    { label: "Documents", path: "/startup/documents", icon: FileText },
+  ] },
 ];
 
 export const investorNav = [
   { label: "Home", path: "/investor", icon: Home, end: true },
-  { label: "TRACE Startup Network", path: "/investor/startups", icon: Building2 },
-  { label: "Investment History", path: "/investor/investments", icon: History },
-  { label: "Documents", path: "/investor/documents", icon: FileText },
-  { label: "Connection Requests", path: "/investor/connections", icon: Handshake },
+  { label: "Angel X Cohort", path: "/investor/startups", icon: Layers },
+  { label: "Investment", path: "/investor/investments", icon: Wallet, children: [
+    { label: "Investment Overview", path: "/investor/investments", icon: History, end: true },
+    { label: "Documents", path: "/investor/documents", icon: FileText },
+    { label: "Connection Requests", path: "/investor/connections", icon: Handshake },
+  ] },
 ];
 
 export const adminNav = [
   { label: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
   { label: "Applications", path: "/admin/applications", icon: ClipboardCheck },
   { label: "Startups", path: "/admin/startups", icon: Building2 },
-  { label: "Investors", path: "/admin/investors", icon: Users },
+  { label: "Angels", path: "/admin/investors", icon: Users },
   { label: "Cohorts", path: "/admin/cohorts", icon: Layers },
   { label: "Events", path: "/admin/events", icon: CalendarDays },
   { label: "Connection Requests", path: "/admin/connections", icon: Handshake },

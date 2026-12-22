@@ -13,6 +13,7 @@ const {
     updateStartupProfile,
     updateInvestorProfile,
 } = require("../Controllers/profileController");
+const upload = require("../middleware/upload");
 
 const router = express.Router();
 
@@ -29,7 +30,7 @@ router.post(
 router.put(
     "/startup", 
     authenticate,
-     authorizeRole("STARTUP"), updateStartupProfile
+     authorizeRole("STARTUP"), upload.single("startup_logo"), updateStartupProfile
     );
 
     router.post(
@@ -41,7 +42,7 @@ router.put(
 router.put(
     "/investor", 
     authenticate,
-     authorizeRole("INVESTOR"), updateInvestorProfile
+     authorizeRole("INVESTOR"), upload.single("profile_photo"), updateInvestorProfile
     );
 
 module.exports = router;

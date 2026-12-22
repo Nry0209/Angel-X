@@ -6,6 +6,7 @@ import {
   Clock,
   MapPin,
   Video,
+  LockKeyhole,
 } from "lucide-react";
 import { Card } from "@/components/Card";
 import { Badge, StatusBadge } from "@/components/Badge";
@@ -30,7 +31,7 @@ export const EventCard = ({
     setAttendeceStatus(event.attendece_status);
   }, [event.attendece_status]);
 
-  const isOnline = Boolean(event.meeting_link);
+  const isOnline = Boolean(event.meeting_link || event.is_online);
   const canJoin =
     isOnline && (event.status === "UPCOMING" || event.status === "ONGOING");
   const imageUrl = event.image_url || event.photos?.[0];
@@ -147,8 +148,15 @@ export const EventCard = ({
           </p>
         )}
 
+        {event.has_access === false && (
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium leading-relaxed text-amber-900">
+            <LockKeyhole className="mt-0.5 size-4 shrink-0" />
+            <span>You don’t have access to join this event. You can view its details here.</span>
+          </div>
+        )}
+
         {/* Attendance / Registration Status Badge */}
-        {attendeceStatus && (
+        {attendeceStatus && event.has_access !== false && (
           <div className="mt-3 flex items-center gap-1.5">
             {isRegistered ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">

@@ -78,7 +78,7 @@ const InvestmentSuccess = () => {
 
 export const StartupInvestments = () => (
   <div>
-    <PageHeader title="Investments" subtitle="Record meetings, review investor introductions and share your funding milestone." />
+    <PageHeader title="Investments" subtitle="Record meetings, review Angel introductions and share your funding milestone." />
     <InvestmentSuccess />
     <section id="opportunities" tabIndex={-1} className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
       <InvestmentOpportunities />

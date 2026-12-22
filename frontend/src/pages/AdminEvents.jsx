@@ -38,7 +38,7 @@ const eventTypes = [
   { label: "Kickoff", value: "KICKOFF" },
   { label: "Capacity Building", value: "CAPACITY_BUILDING" },
   { label: "Mini Pitch", value: "MINI_PITCH" },
-  { label: "Investor Session", value: "INVESTOR_SESSION" },
+  { label: "Angel Session", value: "INVESTOR_SESSION" },
   { label: "Startup Session", value: "STARTUP_SESSION" },
   { label: "Angels Meetup", value: "ANGELS_MEETUP" },
   { label: "Closed Door Pitch", value: "CLOSED_DOOR_PITCH" },
@@ -545,7 +545,7 @@ export const AdminEvents = () => {
                 onChange={() => toggleAudience("STARTUP")}
               />
               <Checkbox
-                label="Investors"
+                label="Angels"
                 checked={form.target_audience.includes("INVESTOR")}
                 onChange={() => toggleAudience("INVESTOR")}
               />

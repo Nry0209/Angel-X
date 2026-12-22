@@ -55,14 +55,14 @@ export const StartupInvestorNetwork = () => {
         }
     };
     return (<div>
-      <PageHeader title="Investor Network" subtitle="Discover approved TRACE Angel X investors."/>
+      <PageHeader title="Angel Network" subtitle="Discover approved Angels in the TRACE Angel X community."/>
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search investors..." className="sm:max-w-xs"/>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search Angels..." className="sm:max-w-xs"/>
         <Select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} placeholder="All investment stages" options={stageOptions.map((s) => ({ label: s, value: s }))} className="sm:max-w-xs"/>
       </div>
 
-      {loading ? (<PageLoader />) : filtered.length === 0 ? (<EmptyState icon={<Users className="size-6"/>} title="No investors found"/>) : (<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {loading ? (<PageLoader />) : filtered.length === 0 ? (<EmptyState icon={<Users className="size-6"/>} title="No Angels found"/>) : (<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((inv) => (<InvestorCard key={inv._id} investor={inv} onRequestIntro={() => setSelected(inv)}/>))}
         </div>)}
 

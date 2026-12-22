@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const investmentDomains = require("../../shared/industryDomains.json");
 
 const investorSchema = new mongoose.Schema(
     {
@@ -19,13 +20,14 @@ const investorSchema = new mongoose.Schema(
         official_email: String,
         phone: String,
         linkedin_url: String,
+        profile_photo_url: String,
         location: String,
         country: String,
         city: String,
         bio: String,
         investment_experience: String,
         has_prior_investment_experience: Boolean,
-        investment_domains: [String],
+        investment_domains: [{ type: String, enum: investmentDomains }],
         investment_domain_other: String,
         preferred_sectors: [String],
         preferred_sector_other: String,

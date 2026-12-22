@@ -104,7 +104,7 @@ const validateDocumentLinks = async (userId, role, relatedStartupId, relatedInve
     if (role === "INVESTOR") {
         const ownInvestor = await Investor.findOne({ user: userId }).select("_id");
         if (relatedInvestorId && String(ownInvestor?._id) !== String(relatedInvestorId)) {
-            return { error: "You can only link documents to your own investor profile" };
+            return { error: "You can only link documents to your own Angel profile" };
         }
     }
     if (startup && investor) {
@@ -124,7 +124,7 @@ const validateDocumentLinks = async (userId, role, relatedStartupId, relatedInve
             requester: investor.user,
             target: userId,
         });
-        if (!connection) return { error: "Investor profile can only be linked after an approved TRACE introduction" };
+        if (!connection) return { error: "Angel profile can only be linked after an approved TRACE introduction" };
     } else if (role === "INVESTOR" && startup) {
         const connection = await ConnectionRequest.exists({
             status: "ACCEPTED",
@@ -153,7 +153,7 @@ const uploadDocument = async (req, res) => {
         const recipients = await validateRecipients(req.user.id, req.user.role, parseRecipients(visible_to));
         if (recipients.error) return res.status(400).json({ success: false, message: recipients.error });
         if (!recipients.recipients.length) {
-            return res.status(400).json({ success: false, message: "Select at least one investor to share this document with" });
+            return res.status(400).json({ success: false, message: "Select at least one Angel to share this document with" });
         }
         const document = await Document.create({
             title: title || req.file.originalname,

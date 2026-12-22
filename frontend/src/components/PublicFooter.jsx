@@ -17,7 +17,7 @@ export const PublicFooter = () => {
 
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
               Sri Lanka's premier technology & startup investment network. Connecting
-              investment-ready startups with vetted angel investors, corporate capital,
+              investment-ready startups with vetted Angels, corporate capital,
               and growth opportunities.
             </p>
           </div>
@@ -63,7 +63,7 @@ export const PublicFooter = () => {
               </li>
               <li>
                 <Link to="/#investors" className="transition-colors hover:text-white">
-                  For Investors
+                  For Angels
                 </Link>
               </li>
               <li>

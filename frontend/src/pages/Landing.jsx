@@ -9,10 +9,10 @@ import { getPublicEvents } from "@/api/events";
 import { formatDate } from "@/lib/format";
 
 const steps = [
-    { icon: UserCheck, title: "Register", text: "Startups and investors submit their application through TRACE Angel X." },
+    { icon: UserCheck, title: "Register", text: "Startups and Angels submit their application through TRACE Angel X." },
     { icon: ShieldCheck, title: "Get Verified", text: "TRACE reviews every application to keep the ecosystem trusted and curated." },
     { icon: Users, title: "Connect", text: "Approved members access the network, events and introduction requests." },
-    { icon: LineChart, title: "Grow", text: "Startups build investment readiness while investors track real opportunities." },
+    { icon: LineChart, title: "Grow", text: "Startups build investment readiness while Angels track real opportunities." },
 ];
 
 export const Landing = () => {
@@ -69,7 +69,7 @@ export const Landing = () => {
 
               {/* Description */}
               <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-100 drop-shadow sm:text-lg">
-                Connecting investment-ready startups with angel investors, industry expertise and growth opportunities.
+                Connecting investment-ready startups with Angels, industry expertise and growth opportunities.
               </p>
 
               {/* CTA Buttons */}
@@ -81,7 +81,7 @@ export const Landing = () => {
                 </Link>
                 <Link to="/signup/investor">
                   <Button size="lg" variant="outline" className="gap-2 border-primary-300/50 bg-primary-950/45 px-6 font-semibold text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-primary-300 hover:bg-primary-900/60">
-                    Join as an Investor <ArrowRight className="size-4.5" />
+                    Join as an Angel <ArrowRight className="size-4.5" />
                   </Button>
                 </Link>
               </div>
@@ -115,7 +115,7 @@ export const Landing = () => {
             </h2>
             <div className="mt-5 space-y-4 text-base leading-relaxed text-slate-600">
               <p>
-                TRACE Angel X is a premier investment-focused initiative powered by TRACE Sri Lanka. We bridge the gap between high-potential, technology-driven startups and seasoned angel investors who provide more than just capital.
+                TRACE Angel X is a premier investment-focused initiative powered by TRACE Sri Lanka. We bridge the gap between high-potential, technology-driven startups and seasoned Angels who provide more than just capital.
               </p>
               <p>
                 Through structured annual cohorts, we take founders through an intensive readiness journey — refining pitch decks, solidifying unit economics, and preparing governance — culminating in curated, closed-door demo sessions where real investments take place.
@@ -135,13 +135,13 @@ export const Landing = () => {
               },
               {
                 icon: Award,
-                label: "Vetted Investors",
-                text: "A trusted network of verified angel investors, syndicates, and institutional venture partners.",
+                label: "Vetted Angels",
+                text: "A trusted network of verified Angels, syndicates, and institutional venture partners.",
               },
               {
                 icon: LineChart,
                 label: "Structured Readiness",
-                text: "Hands-on pitch coaching, financial model auditing, and investor-readiness masterclasses by industry leaders.",
+                text: "Hands-on pitch coaching, financial model auditing, and Angel-readiness masterclasses by industry leaders.",
               },
               {
                 icon: Rocket,
@@ -182,7 +182,7 @@ export const Landing = () => {
         </div>
       </section>
 
-      {/* For Startups / For Investors */}
+      {/* For Startups / For Angels */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-2">
           <Card id="startups" className="scroll-mt-20 flex flex-col p-8">
@@ -194,8 +194,8 @@ export const Landing = () => {
               {[
             "Build investment readiness",
             "Access expert sessions",
-            "Prepare for investor pitches",
-            "Connect with potential investors",
+            "Prepare for Angel pitches",
+            "Connect with potential Angels",
         ].map((item) => (<li key={item} className="flex items-center gap-2">
                   <CheckCircle2 className="size-4 shrink-0 text-primary-600"/> {item}
                 </li>))}
@@ -209,7 +209,7 @@ export const Landing = () => {
             <div className="flex size-11 items-center justify-center rounded-lg bg-primary-50 text-primary-700">
               <Search className="size-6"/>
             </div>
-            <h3 className="mt-4 text-xl font-bold text-slate-900">For Investors</h3>
+            <h3 className="mt-4 text-xl font-bold text-slate-900">For Angels</h3>
             <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
               {[
             "Discover promising startups",
@@ -222,7 +222,7 @@ export const Landing = () => {
             </ul>
             <Link to="/signup/investor" className="mt-6">
               <Button fullWidth variant="secondary">
-                Join as an Investor
+                Join as an Angel
               </Button>
             </Link>
           </Card>
@@ -240,7 +240,7 @@ export const Landing = () => {
               TRACE Angel X Events
             </h2>
             <p className="mt-2.5 max-w-xl text-base text-slate-600">
-              Explore upcoming and past pitch sessions, founder-investor roundtables, and cohort events.
+              Explore upcoming and past pitch sessions, founder-Angel roundtables, and cohort events.
             </p>
           </div>
 
@@ -356,7 +356,7 @@ export const Landing = () => {
             </Link>
             <Link to="/signup/investor">
               <Button size="lg" variant="outline" className="border-white/50 font-semibold text-white hover:bg-white/10">
-                Join as an Investor
+                Join as an Angel
               </Button>
             </Link>
           </div>

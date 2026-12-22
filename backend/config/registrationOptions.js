@@ -1,19 +1,4 @@
-const industryDomains = [
-    "IT & Computer Science",
-    "Engineering & Technology",
-    "Medical & Healthcare",
-    "Ayurveda & Traditional Medicine",
-    "Agriculture & Agritech",
-    "Biotechnology & Life Sciences",
-    "Environmental Science & Sustainability",
-    "Food Science & Technology",
-    "Business, Management & Economics",
-    "Social Sciences & Humanities",
-    "Natural & Physical Sciences",
-    "Construction & Built Environment",
-    "Transport & Automotive Technology",
-    "Other",
-];
+const industryDomains = require("../../shared/industryDomains.json");
 
 const investmentStages = ["Pre-Seed", "Seed", "Series A / Growth", "Other"];
 const investmentDomains = industryDomains;

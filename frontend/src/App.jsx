@@ -100,9 +100,9 @@ function App() {
           </Route>
         </Route>
 
-        {/* Investor dashboard */}
+        {/* Angel dashboard */}
         <Route element={<ProtectedRoute allowedRoles={["INVESTOR"]}/>}>
-          <Route path="/investor" element={<DashboardLayout navItems={investorNav} roleLabel="Investor" basePath="/investor"/>}>
+          <Route path="/investor" element={<DashboardLayout navItems={investorNav} roleLabel="Angel" basePath="/investor"/>}>
             <Route index element={<InvestorDashboard />}/>
             <Route path="profile" element={<InvestorProfile />}/>
             <Route path="startups" element={<StartupDirectory />}/>

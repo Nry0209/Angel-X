@@ -21,13 +21,13 @@ export const InvestorNetworkPage = () => {
         .filter((inv) => (typeof inv.user === "string" ? inv.user : inv.user._id) !== currentUserId)
         .filter((inv) => inv.full_name.toLowerCase().includes(search.toLowerCase()));
     return (<div>
-      <PageHeader title="Investor Network" subtitle="Connect with fellow TRACE Angel X investors."/>
+      <PageHeader title="Angel Network" subtitle="Connect with fellow Angels in the TRACE Angel X community."/>
 
       <div className="mb-6">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search investors..." className="sm:max-w-xs"/>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search Angels..." className="sm:max-w-xs"/>
       </div>
 
-      {loading ? (<PageLoader />) : filtered.length === 0 ? (<EmptyState icon={<Users className="size-6"/>} title="No investors found"/>) : (<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {loading ? (<PageLoader />) : filtered.length === 0 ? (<EmptyState icon={<Users className="size-6"/>} title="No Angels found"/>) : (<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((inv) => (<InvestorCard key={inv._id} investor={inv} viewPath={`/investor/network/${inv._id}`}/>))}
         </div>)}
     </div>);

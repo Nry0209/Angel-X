@@ -50,7 +50,7 @@ export const AdminDocuments = () => {
         load().finally(() => setLoading(false));
         getAllInvestors()
             .then((response) => setInvestors((response.data || []).filter((investor) => investor.user?.account_status === "APPROVED")))
-            .catch((error) => toast.error(getErrorMessage(error, "Failed to load investors")));
+            .catch((error) => toast.error(getErrorMessage(error, "Failed to load Angels")));
     }, []);
     const handleOpen = async (doc) => {
         try {
@@ -86,7 +86,7 @@ export const AdminDocuments = () => {
             return;
         }
         if (!recipients.length) {
-            toast.error("Select at least one investor");
+            toast.error("Select at least one Angel");
             return;
         }
         setUploading(true);
@@ -114,7 +114,7 @@ export const AdminDocuments = () => {
     return (<div>
       <PageHeader
         title="Documents"
-        subtitle="Manage NDA and MOU files. Select the investors who can view and sign each document."
+        subtitle="Manage NDA and MOU files. Select the Angels who can view and sign each document."
         action={<Button onClick={() => setUploadOpen(true)}><Upload className="size-4"/> Upload NDA / MOU</Button>}
       />
 
@@ -167,15 +167,15 @@ export const AdminDocuments = () => {
         <Button onClick={handleUpload} loading={uploading}>Upload and Share</Button>
       </>}>
         <div className="space-y-4">
-          <Input label="Title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Investor NDA"/>
+          <Input label="Title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Angel NDA"/>
           <Select label="Document type" value={category} onChange={(event) => setCategory(event.target.value)} options={[
             { label: "NDA", value: "NDA" },
             { label: "MOU", value: "MOU" },
           ]}/>
           <FileUpload label="NDA / MOU file" value={file} onChange={setFile}/>
           <div className="space-y-2">
-            <p className="text-sm font-medium text-slate-700">Share with investors</p>
-            {investors.length === 0 ? <p className="text-sm text-slate-500">No approved investors found.</p> : investors.map((investor) => {
+            <p className="text-sm font-medium text-slate-700">Share with Angels</p>
+            {investors.length === 0 ? <p className="text-sm text-slate-500">No approved Angels found.</p> : investors.map((investor) => {
                 const userId = investor.user?._id;
                 if (!userId) return null;
                 const label = [investor.full_name, investor.organization, investor.user?.email].filter(Boolean).join(" · ");
@@ -189,7 +189,7 @@ export const AdminDocuments = () => {
                 />;
             })}
           </div>
-          <p className="text-xs text-slate-500">Selected investors can view and sign this document online. Other members cannot access it.</p>
+          <p className="text-xs text-slate-500">Selected Angels can view and sign this document online. Other members cannot access it.</p>
         </div>
       </Modal>
       <Modal open={Boolean(reviewing)} onClose={() => setReviewing(null)} title="Review Confidential Document" footer={<>

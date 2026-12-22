@@ -53,7 +53,7 @@ export const StartupIntroductions = () => {
             toast.success("TRACE has been asked to coordinate the contact manually");
             await load();
         } catch (error) {
-            toast.error(getErrorMessage(error, "Unable to request investor contact"));
+            toast.error(getErrorMessage(error, "Unable to request Angel contact"));
         } finally {
             setContactRequestingId(null);
         }
@@ -67,16 +67,16 @@ export const StartupIntroductions = () => {
 
     return (
       <div>
-        <h2 className="text-xl font-bold tracking-tight">Investor Introductions</h2>
-        <p className="mt-1 mb-4 text-sm text-slate-600">Review investor profiles and decide whether TRACE can make an introduction.</p>
+        <h2 className="text-xl font-bold tracking-tight">Angel Introductions</h2>
+        <p className="mt-1 mb-4 text-sm text-slate-600">Review Angel profiles and decide whether TRACE can make an introduction.</p>
         {requests.length === 0 ? (
-          <EmptyState icon={<Handshake className="size-6"/>} title="No introduction requests yet" description="Investor profiles will appear here after TRACE reviews their interest."/>
+          <EmptyState icon={<Handshake className="size-6"/>} title="No introduction requests yet" description="Angel profiles will appear here after TRACE reviews their interest."/>
         ) : (
           <div className="space-y-4">
             {requests.map((item) => (
               <Card key={item._id}>
                 <CardHeader
-                  title={item.investor_profile?.full_name || item.requester?.email || "An investor"}
+                  title={item.investor_profile?.full_name || item.requester?.email || "An Angel"}
                   subtitle={`${item.source === "TRACE_NETWORK" ? "TRACE Startup Network" : "Angel X Curated"} · ${formatDate(item.createdAt)}`}
                   action={<StatusBadge status={item.status}/>}
                 />
@@ -84,7 +84,7 @@ export const StartupIntroductions = () => {
                   {item.reason && <p className="text-sm text-slate-600">{item.reason}</p>}
                   {item.investor_profile && (
                     <section className="rounded-xl border border-primary-100 bg-primary-50/50 p-4">
-                      <h3 className="mb-3 text-sm font-semibold text-slate-800">Investor Profile</h3>
+                      <h3 className="mb-3 text-sm font-semibold text-slate-800">Angel Profile</h3>
                       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <InvestorField label="Organization" value={item.investor_profile.organization}/>
                         <InvestorField label="Designation" value={item.investor_profile.designation}/>
@@ -113,7 +113,7 @@ export const StartupIntroductions = () => {
                   )}
                   {item.status === "STARTUP_CONSENT_PENDING" && (
                     <>
-                      <p className="text-sm text-slate-600">TRACE reviewed this interest. Review the investor profile above and decide whether to proceed with the introduction. Contact details remain private.</p>
+                      <p className="text-sm text-slate-600">TRACE reviewed this interest. Review the Angel profile above and decide whether to proceed with the introduction. Contact details remain private.</p>
                       <div className="flex flex-wrap gap-2">
                         <Button loading={savingId === item._id} onClick={() => decide(item._id, true)}>Consent to Introduction</Button>
                         <Button variant="secondary" disabled={savingId === item._id} onClick={() => decide(item._id, false)}>Decline</Button>
@@ -122,7 +122,7 @@ export const StartupIntroductions = () => {
                   )}
                   {item.status === "ACCEPTED" && item.source === "ANGEL_X" && (
                     <div className="space-y-3 rounded-lg bg-primary-50 p-4">
-                      <p className="text-sm text-slate-700">TRACE has approved the introduction. Investor email and phone are hidden. TRACE will connect you manually. Request TRACE to coordinate contact details when you are ready.</p>
+                      <p className="text-sm text-slate-700">TRACE has approved the introduction. Angel email and phone are hidden. TRACE will connect you manually. Request TRACE to coordinate contact details when you are ready.</p>
                       <Button
                         variant="secondary"
                         disabled={Boolean(item.contact_requested_at) || contactRequestingId === item._id}
@@ -135,7 +135,7 @@ export const StartupIntroductions = () => {
                   )}
                   {item.status === "ACCEPTED" && item.source !== "ANGEL_X" && (
                     <p className="text-sm text-slate-600">
-                      TRACE has approved the introduction. Investor contact: {item.requester?.email || "Unavailable"}.
+                      TRACE has approved the introduction. Angel contact: {item.requester?.email || "Unavailable"}.
                     </p>
                   )}
                 </CardBody>

@@ -42,7 +42,7 @@ const selectionStageLabels = {
     ROUND_1: "Round 1",
     ROUND_2: "Round 2",
     MINI_PITCH: "Mini Pitch",
-    ANGEL_X_FINALIST: "Angel X Finalist (Final Investor Pitch)",
+    ANGEL_X_FINALIST: "Angel X Finalist (Final Angel Pitch)",
 };
 
 const getSelectionCompanyKey = (application) => {
@@ -203,7 +203,7 @@ export const AdminStartups = () => {
             { label: `Round 1 (${selectionStageCounts.ROUND_1})`, value: "ROUND_1" },
             { label: `Round 2 (${selectionStageCounts.ROUND_2})`, value: "ROUND_2" },
             { label: `Mini Pitch (${selectionStageCounts.MINI_PITCH})`, value: "MINI_PITCH" },
-            { label: `Final Investor Pitch (${selectionStageCounts.ANGEL_X_FINALIST})`, value: "ANGEL_X_FINALIST" },
+            { label: `Final Angel Pitch (${selectionStageCounts.ANGEL_X_FINALIST})`, value: "ANGEL_X_FINALIST" },
             { label: `Not yet classified (${selectionStageCounts.UNCLASSIFIED})`, value: "UNCLASSIFIED" },
         ]} className="sm:max-w-xs"/>
         <Select value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="All industries" options={industries.map((i) => ({ label: i, value: i }))} className="sm:max-w-xs"/>
@@ -225,7 +225,7 @@ export const AdminStartups = () => {
         <span className="rounded-full bg-slate-100 px-3 py-1">Round 1: {selectionStageCounts.ROUND_1}</span>
         <span className="rounded-full bg-slate-100 px-3 py-1">Round 2: {selectionStageCounts.ROUND_2}</span>
         <span className="rounded-full bg-slate-100 px-3 py-1">Mini Pitch: {selectionStageCounts.MINI_PITCH}</span>
-        <span className="rounded-full bg-slate-100 px-3 py-1">Final Investor Pitch: {selectionStageCounts.ANGEL_X_FINALIST}</span>
+        <span className="rounded-full bg-slate-100 px-3 py-1">Final Angel Pitch: {selectionStageCounts.ANGEL_X_FINALIST}</span>
       </div>
       {(industry || stage) && <p className="-mt-3 mb-4 text-xs text-slate-500">Industry and stage filters apply to registered startup profiles; imported applications remain visible because those fields were not collected.</p>}
       {selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection-stage filters apply to imported cohort applications; registered startup profiles are hidden while a selection stage is selected.</p>}
@@ -386,7 +386,7 @@ export const AdminStartups = () => {
               hint="Comma-separated, e.g. ANGEL_X, TRACE_NETWORK"
             />
             <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-sm font-semibold text-slate-800">Investor Directory</p>
+              <p className="text-sm font-semibold text-slate-800">Angel Directory</p>
               <p className="mt-1 text-xs text-slate-500">
                 Startup consent: {form.investor_visibility_consent ? "Given" : "Not given"} · Evaluation: {(form.evaluation_status || "APPLICATION_RECEIVED").replace(/_/g, " ")}
               </p>

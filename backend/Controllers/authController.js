@@ -89,7 +89,7 @@ const register = async (req, res) => {
         if(!["STARTUP","INVESTOR"].includes(role)){
             return res.status(400).json({
                 success: false,
-                message: "Only Startup and Investor registration is allowed",
+                message: "Only Startup and Angel registration is allowed",
             });
         }
 
@@ -302,7 +302,7 @@ const register = async (req, res) => {
         }
         if (role === "INVESTOR") {
             if (profileData.investment_capacity < 3000000) {
-                return res.status(400).json({ success: false, message: "Investor applications must meet the LKR 3,000,000 minimum investment-capacity guideline" });
+                return res.status(400).json({ success: false, message: "Angel applications must meet the LKR 3,000,000 minimum investment-capacity guideline" });
             }
             if (profileData.investment_range_min !== undefined &&
                 profileData.investment_range_max !== undefined &&

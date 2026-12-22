@@ -96,7 +96,7 @@ export const AdminInvestments = () => {
     };
     const handleSave = async () => {
         if (!form.startup || (form.investment_type !== "TRACE" && !form.investor)) {
-            toast.error("Startup and the selected investor are required");
+            toast.error("Startup and the selected Angel are required");
             return;
         }
         setSaving(true);
@@ -136,7 +136,7 @@ export const AdminInvestments = () => {
       {loading ? (<PageLoader />) : investments.length === 0 ? (<EmptyState icon={<Wallet className="size-6"/>} title="No investment records yet" action={<Button onClick={openCreate}>Add your first investment</Button>}/>) : (<Table>
           <Thead>
             <Th>Startup</Th>
-            <Th>Investor</Th>
+            <Th>Angel</Th>
             <Th>Type</Th>
             <Th>Date</Th>
             <Th>Invested</Th>
@@ -167,13 +167,13 @@ export const AdminInvestments = () => {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? "Edit Investment" : "Add Investment"}>
         <div className="space-y-4">
           <Select label="Startup" required value={form.startup} onChange={(e) => setForm((f) => ({ ...f, startup: e.target.value }))} options={startups.map((s) => ({ label: s.startup_name, value: s._id }))} placeholder="Select startup"/>
-          <Select label="Investor Type" value={form.investment_type} onChange={(e) => setForm((f) => ({ ...f, investment_type: e.target.value, investor: e.target.value === "TRACE" ? "" : f.investor }))} options={[
-            { label: "Individual Angel Investor", value: "ANGEL" },
-            { label: "Corporate Investor", value: "CORPORATE" },
+          <Select label="Angel Type" value={form.investment_type} onChange={(e) => setForm((f) => ({ ...f, investment_type: e.target.value, investor: e.target.value === "TRACE" ? "" : f.investor }))} options={[
+            { label: "Individual Angel", value: "ANGEL" },
+            { label: "Corporate Angel", value: "CORPORATE" },
             { label: "TRACE", value: "TRACE" },
             { label: "Joint / Co-investment", value: "JOINT" },
           ]}/>
-          {form.investment_type !== "TRACE" && <Select label="Investor" required value={form.investor} onChange={(e) => setForm((f) => ({ ...f, investor: e.target.value }))} options={investors.map((i) => ({ label: i.full_name, value: i._id }))} placeholder="Select investor"/>}
+          {form.investment_type !== "TRACE" && <Select label="Angel" required value={form.investor} onChange={(e) => setForm((f) => ({ ...f, investor: e.target.value }))} options={investors.map((i) => ({ label: i.full_name, value: i._id }))} placeholder="Select an Angel"/>}
           <Select label="Investment Source" value={form.source} onChange={(e) => setForm((f) => ({ ...f, source: e.target.value }))} options={[
             { label: "Angel X", value: "ANGEL_X" },
             { label: "TRACE Network", value: "TRACE_NETWORK" },

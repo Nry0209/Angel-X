@@ -296,11 +296,11 @@ export const PublicEventDetail = () => {
 
                   <h3 className="mt-3 text-xl font-bold text-white">Join TRACE Angel X</h3>
                   <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                    Access closed-door demo days, syndicate meetings, and connect directly with vetted investors.
+                    Access closed-door demo days, syndicate meetings, and connect directly with vetted Angels.
                   </p>
 
                   <p className="mt-3 text-xs leading-relaxed text-slate-300">
-                    Event details are public. Registration is limited to approved TRACE Angel X startup and investor members, with access checked against the event audience and cohort.
+                    Event details are public. Registration is limited to approved TRACE Angel X startup and Angel members, with access checked against the event audience and cohort.
                   </p>
 
                   <div className="mt-5 space-y-2.5">
@@ -317,7 +317,7 @@ export const PublicEventDetail = () => {
 
                     <Link to="/signup/investor" className="block">
                       <Button fullWidth variant="outline" className="border-white/40 text-white hover:bg-white/10 font-semibold">
-                        Join as an Investor
+                        Join as an Angel
                       </Button>
                     </Link>
                   </div>

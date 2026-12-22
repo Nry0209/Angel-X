@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Startup = require("../models/Startup");
+const { industryDomains } = require("../config/registrationOptions");
 const CohortApplication = require("../models/CohortApplication");
 const User = require("../models/User");
 const ConnectionRequest = require("../models/ConnectionRequest");
@@ -462,6 +463,9 @@ const updateStartupAdmin = async (req, res) => {
             "evaluation_status", "pitch_status",
         ];
         const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
+        if (updates.industry !== undefined && !industryDomains.includes(updates.industry)) {
+            return res.status(400).json({ success: false, message: "Select a valid startup domain" });
+        }
         const visibility = updates.investor_directory_visibility;
         if (updates.country !== undefined || updates.city !== undefined) {
             const existing = await Startup.findById(id).select("country city");

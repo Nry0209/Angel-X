@@ -55,7 +55,7 @@ export const StartupCard = ({ startup, viewPath }) => {
         </span>
       )}
       <span className="absolute bottom-3 left-3 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-sm">
-        Final investor pitch
+        Final Angel pitch
       </span>
     </div>
 

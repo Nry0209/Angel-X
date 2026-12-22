@@ -1,6 +1,6 @@
 const Startup = require("../models/Startup");
 const Investor = require("../models/Investor");
-const { industryDomains } = require("../config/registrationOptions");
+const { industryDomains, investmentDomains } = require("../config/registrationOptions");
 
 const getMyProfile = async (req, res) => {
     try{
@@ -84,6 +84,20 @@ const updateStartupProfile = async (req, res) => {
             });
         }
 
+        if (req.file) {
+            startup.logo_url = `/startup-logos/${req.file.filename}`;
+        }
+
+        for (const field of ["co_founders", "supporting_document_urls"]) {
+            if (typeof req.body[field] === "string") {
+                try {
+                    req.body[field] = JSON.parse(req.body[field]);
+                } catch {
+                    // Keep plain text values compatible with existing profile edits.
+                }
+            }
+        }
+
         const editableFields = [
             "startup_name", "founder_name", "founder_designation", "co_founders",
             "registered_business_name", "company_registration_number",
@@ -121,9 +135,7 @@ const updateStartupProfile = async (req, res) => {
                 startup[field] = req.body[field];
             }
         }
-        if (req.body.industry !== undefined &&
-            !industryDomains.includes(req.body.industry) &&
-            req.body.industry !== startup.industry) {
+        if (req.body.industry !== undefined && !industryDomains.includes(req.body.industry)) {
             return res.status(400).json({ success: false, message: "Select a valid startup domain" });
         }
         if (req.body.industry === "Other" && !String(req.body.industry_other || "").trim()) {
@@ -176,7 +188,7 @@ const updateStartupProfile = async (req, res) => {
             if (existing) {
                 return res.status(409).json({
                     success: false,
-                    message: "Investor profile already exists",
+                    message: "Angel profile already exists",
                 });
             }
 
@@ -189,13 +201,13 @@ const updateStartupProfile = async (req, res) => {
 
             return res.status(201).json({
                 success: true,
-                message: "Investor profile created successfully",
+                message: "Angel profile created successfully",
                 data: investor,
             });
         } catch (error) {
             return res.status(500).json({
                 success: false,
-                message: "Failed to create investor profile",
+                message: "Failed to create Angel profile",
                 error: error.message,
             });
         }
@@ -224,8 +236,32 @@ const updateInvestorProfile = async (req, res) => {
         if (!investor){
             return res.status(404).json({
                 success: false,
-                message: "Investor profile not found",
+                message: "Angel profile not found",
             });
+        }
+        if (req.file) {
+            if (!["image/png", "image/jpeg", "image/webp"].includes(req.file.mimetype)) {
+                return res.status(400).json({ success: false, message: "Angel photo must be a PNG, JPG, or WEBP image" });
+            }
+            investor.profile_photo_url = `/uploads/${req.file.filename}`;
+        }
+        const arrayFields = [
+            "investment_domains", "preferred_sectors", "investment_stages",
+            "areas_of_expertise", "strategic_contributions", "geographic_interests",
+        ];
+        for (const field of arrayFields) {
+            if (typeof req.body[field] !== "string") continue;
+            try {
+                const parsed = JSON.parse(req.body[field]);
+                if (!Array.isArray(parsed)) throw new Error("not an array");
+                req.body[field] = parsed;
+            } catch {
+                return res.status(400).json({ success: false, message: `Invalid ${field.replace(/_/g, " ")} value` });
+            }
+        }
+        if (Array.isArray(req.body.investment_domains) &&
+            req.body.investment_domains.some((domain) => !investmentDomains.includes(domain))) {
+            return res.status(400).json({ success: false, message: "Select valid investment domains" });
         }
         const effectiveCapacity = req.body.investment_capacity === undefined
             ? Number(investor.investment_capacity)
@@ -322,13 +358,13 @@ const updateInvestorProfile = async (req, res) => {
 
         res.json({
             success: true,
-            message: "Investor profile updated",
+            message: "Angel profile updated",
             data: investor,
         });
     } catch (error) {
         res.status(500).json({
             success: false,
-            message: "Failed to update investor profile",
+            message: "Failed to update Angel profile",
             error: error.message,
         });
     }

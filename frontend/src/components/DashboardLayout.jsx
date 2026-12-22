@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
-import { LogOut, Menu, Settings, User, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Settings, User, X } from "lucide-react";
 import { Sidebar } from "@/components/Sidebar";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useAuthStore } from "@/store/authStore";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [investmentMenuOpen, setInvestmentMenuOpen] = useState(false);
   const profileRef = useRef(null);
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
@@ -102,30 +103,39 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
 
   return (
     <div className="member-portal flex min-h-screen flex-col bg-[#f6f6fa] text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-18 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/40 text-white backdrop-blur-md">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex shrink-0 items-center gap-3">
             <Link to={basePath} aria-label="Angel X home">
-              <img src="/logo.png" alt="TRACE Angel X" className="h-10 w-auto object-contain sm:h-11 xl:h-12" />
+              <img src="/logo.png" alt="TRACE Angel X" className="h-12 w-auto object-contain sm:h-14" />
             </Link>
-            <span className="hidden border-l border-slate-200 pl-3 text-xs font-semibold text-primary-700 sm:inline lg:hidden xl:inline">{roleLabel}</span>
+            <span className="hidden border-l border-white/25 pl-3 text-xs font-semibold text-white/80 sm:inline lg:hidden xl:inline">{roleLabel}</span>
           </div>
           <div className="flex h-full items-center gap-2 sm:gap-5">
-            <nav aria-label="Main" className="hidden h-full items-stretch gap-4 lg:flex xl:gap-6">
-              {navItems.map(({ path, label, end, icon: Icon }) => (
+            <nav aria-label="Main" className="hidden h-full items-center gap-7 lg:flex">
+              {navItems.map(({ path, label, end, children }) => children ? (
+                <div key={path} className="relative flex h-full items-center gap-1">
+                  <button type="button" aria-label={`${label} menu`} aria-expanded={investmentMenuOpen} onClick={() => setInvestmentMenuOpen(open => !open)} className={cn("inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium transition-colors", children.some(child => location.pathname === child.path) ? "text-white" : "text-white/90 hover:text-white")}>
+                    {label}<ChevronDown className={cn("size-3.5 transition-transform", investmentMenuOpen && "rotate-180")}/>
+                  </button>
+                  {investmentMenuOpen && <div className="absolute right-0 top-full z-50 min-w-52 rounded-xl border border-slate-200 bg-white p-1.5 text-slate-800 shadow-xl">
+                    {children.map(child => <NavLink key={child.path} to={child.path} end={child.end} onClick={() => setInvestmentMenuOpen(false)} className={({ isActive }) => cn("block rounded-lg px-3 py-2.5 text-sm transition-colors", isActive ? "bg-violet-50 font-semibold text-violet-800" : "text-slate-700 hover:bg-slate-50")}>{child.label}</NavLink>)}
+                  </div>}
+                </div>
+              ) : (
                 <NavLink key={path} to={path} end={end}
                   className={({ isActive }) => cn(
-                    "flex items-center gap-2 border-b-[3px] pt-[3px] text-[13px] whitespace-nowrap font-semibold xl:text-sm transition-colors",
-                    isActive ? "border-primary-600 text-primary-700" : "border-transparent text-slate-600 hover:text-primary-700"
+                    "whitespace-nowrap text-sm font-medium transition-colors",
+                    isActive ? "text-white" : "text-white/90 hover:text-white"
                   )}>
-                  <Icon className="hidden size-4 xl:block" />{label}
+                  {label}
                 </NavLink>
               ))}
             </nav>
-            <div className="hidden h-6 w-px bg-slate-200 lg:block" aria-hidden="true" />
+            <div className="hidden h-5 w-px bg-white/20 lg:block" aria-hidden="true" />
             {/* Notification Bell & Compact Profile Avatar */}
             <div className="flex items-center gap-2.5 shrink-0">
-              <NotificationBell basePath={basePath} isDark={false} />
+              <NotificationBell basePath={basePath} isDark />
 
               {/* Small Circular Profile Avatar Button */}
               <div className="relative" ref={profileRef}>
@@ -206,7 +216,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="flex size-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="flex size-9 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 lg:hidden"
               aria-expanded={mobileOpen}
               aria-label="Toggle navigation"
             >
@@ -220,26 +230,26 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs"
+            className="absolute inset-0 bg-slate-950/70 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-72 bg-white shadow-2xl flex flex-col text-slate-900">
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-5">
+          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-slate-950/95 text-white shadow-2xl">
+            <div className="flex h-20 shrink-0 items-center justify-between border-b border-white/10 px-5">
               <div className="flex items-center gap-2">
                 <img
                   src="/logo.png"
                   alt="TRACE Angel X"
-                  className="h-8 w-auto object-contain"
+                  className="h-10 w-auto object-contain"
                 />
                 {roleLabel && (
-                  <span className="rounded-md bg-primary-50 px-2 py-0.5 text-[10px] font-bold uppercase text-primary-700">
+                  <span className="rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase text-white/80">
                     {roleLabel}
                   </span>
                 )}
               </div>
               <button
                 onClick={() => setMobileOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="text-white/60 hover:text-white"
               >
                 <X className="size-5" />
               </button>
@@ -254,8 +264,8 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
                     cn(
                       "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
                       isActive
-                        ? "bg-primary-50 text-primary-800 font-semibold"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                        ? "bg-white/10 font-semibold text-white"
+                        : "text-white/80 hover:bg-white/10 hover:text-white"
                     )
                   }
                 >
@@ -264,8 +274,8 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
                 </NavLink>
               )}
               {navItems?.map((item) => (
+                <div key={item.path}>
                 <NavLink
-                  key={item.path}
                   to={item.path}
                   end={item.end}
                   onClick={() => setMobileOpen(false)}
@@ -281,24 +291,28 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
                   <item.icon className="size-4 shrink-0 text-primary-600" />
                   {item.label}
                 </NavLink>
+                {item.children && <div className="ml-6 mt-1 space-y-1 border-l border-white/15 pl-3">
+                  {item.children.map(child => <NavLink key={child.path} to={child.path} end={child.end} onClick={() => setMobileOpen(false)} className={({ isActive }) => cn("flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors", isActive ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/10 hover:text-white")}><child.icon className="size-3.5 shrink-0"/>{child.label}</NavLink>)}
+                </div>}
+                </div>
               ))}
             </nav>
 
-            <div className="border-t border-slate-100 p-4">
+            <div className="border-t border-white/10 p-4">
               <div className="mb-3 flex items-center gap-2 px-1">
-                <div className="flex size-8 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-800">
+                <div className="flex size-8 items-center justify-center rounded-full bg-primary-700 text-xs font-bold text-white">
                   {user?.email?.charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1 leading-tight">
-                  <p className="truncate text-xs font-semibold text-slate-800">
+                  <p className="truncate text-xs font-semibold text-white">
                     {user?.email}
                   </p>
-                  <p className="text-[10px] text-slate-400">{roleLabel}</p>
+                  <p className="text-[10px] text-white/50">{roleLabel}</p>
                 </div>
               </div>
               <button
                 onClick={logout}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-danger-50 hover:text-danger-600 hover:border-danger-200"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-white/80 hover:border-danger-400/40 hover:bg-danger-500/10 hover:text-danger-300"
               >
                 <LogOut className="size-3.5" />
                 Logout
@@ -308,7 +322,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
         </div>
       )}
 
-      <main className={isHome ? "w-full flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8"}>
+      <main className={isHome ? "relative z-10 -mt-20 w-full flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8"}>
         <Outlet />
       </main>
     </div>

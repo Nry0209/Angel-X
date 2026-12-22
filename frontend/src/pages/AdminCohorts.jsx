@@ -74,7 +74,7 @@ export const AdminCohorts = () => {
                 {c.description && <p className="mt-2 line-clamp-2 text-sm text-slate-500">{c.description}</p>}
                 <div className="mt-4 flex gap-4 text-xs text-slate-400">
                   <span>{c.startups.length} startups</span>
-                  <span>{c.investors.length} investors</span>
+                  <span>{c.investors.length} Angels</span>
                 </div>
               </Card>
             </Link>))}

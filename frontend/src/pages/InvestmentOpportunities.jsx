@@ -45,7 +45,7 @@ export const InvestmentOpportunities = () => {
         (opportunity.progress_updates || []).map((update, index) => ({
             ...update,
             opportunity_id: opportunity._id,
-            investor_name: opportunity.investor?.full_name || "Investor",
+            investor_name: opportunity.investor?.full_name || "Angel",
             row_id: `${opportunity._id}-${update.created_at || ""}-${index}`,
         }))
     ).sort((left, right) =>
@@ -64,7 +64,7 @@ export const InvestmentOpportunities = () => {
                 ...progress,
                 meeting_occurred: form.meeting_occurred === "true",
             });
-            toast.success("Daily investor update saved");
+            toast.success("Daily Angel update saved");
             setFormOpen(false);
             await load();
         } catch (error) {
@@ -78,16 +78,16 @@ export const InvestmentOpportunities = () => {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold tracking-tight">Investment Opportunities</h2>
-          <p className="mt-1 text-sm text-slate-500">Record daily updates on meetings and discussions with investors.</p>
+          <p className="mt-1 text-sm text-slate-500">Record daily updates on meetings and discussions with Angels.</p>
         </div>
         <Button onClick={openForm} disabled={opportunities.length === 0}><Plus className="size-4"/> Add Daily Update</Button>
       </div>
       {opportunities.length === 0 ? <EmptyState icon={<Handshake className="size-6"/>} title="No approved introductions yet" description="You can add meeting updates once TRACE approves an introduction."/> : updates.length === 0 ? (
-        <EmptyState icon={<Handshake className="size-6"/>} title="No daily updates yet" description="Add an update to track your meetings and discussions with an investor."/>
+        <EmptyState icon={<Handshake className="size-6"/>} title="No daily updates yet" description="Add an update to track your meetings and discussions with an Angel."/>
       ) : (
         <Table>
           <Thead>
-            <Th>Investor</Th><Th>Date</Th><Th>Time</Th><Th>Meeting Method</Th><Th>Venue</Th>
+            <Th>Angel</Th><Th>Date</Th><Th>Time</Th><Th>Meeting Method</Th><Th>Venue</Th>
             <Th>Meeting Done</Th><Th>Continuity</Th><Th>Comments</Th>
           </Thead>
           <Tbody>{updates.map((update) => <Tr key={update.row_id}>
@@ -102,16 +102,16 @@ export const InvestmentOpportunities = () => {
           </Tr>)}</Tbody>
         </Table>
       )}
-      <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Add Daily Investor Update" size="lg">
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Add Daily Angel Update" size="lg">
         <form onSubmit={saveProgress} className="space-y-4">
           <Select
-            label="Investor"
+            label="Angel"
             required
             value={form.opportunity_id}
             onChange={(event) => setForm((current) => ({ ...current, opportunity_id: event.target.value }))}
             options={opportunities.map((opportunity) => ({
                 value: opportunity._id,
-                label: opportunity.investor?.full_name || "Investor",
+                label: opportunity.investor?.full_name || "Angel",
             }))}
           />
           <div className="grid gap-4 sm:grid-cols-2">

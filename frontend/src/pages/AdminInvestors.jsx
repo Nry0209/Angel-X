@@ -62,7 +62,7 @@ export const AdminInvestors = () => {
             setCohorts(cohortsRes.data);
             setCohortInvestors(cohortInvestorsRes.data);
         })
-            .catch((err) => toast.error(getErrorMessage(err, "Failed to load investors")))
+            .catch((err) => toast.error(getErrorMessage(err, "Failed to load Angels")))
             .finally(() => setLoading(false));
     };
     useEffect(() => {
@@ -110,12 +110,12 @@ export const AdminInvestors = () => {
             if (assignCohortId && assignCohortId !== (typeof editTarget.cohort === "string" ? editTarget.cohort : editTarget.cohort?._id)) {
                 await addInvestorToCohort(assignCohortId, editTarget._id);
             }
-            toast.success("Investor updated");
+            toast.success("Angel updated");
             setEditTarget(null);
             load();
         }
         catch (err) {
-            toast.error(getErrorMessage(err, "Failed to update investor"));
+            toast.error(getErrorMessage(err, "Failed to update Angel"));
         }
         finally {
             setSaving(false);
@@ -128,7 +128,7 @@ export const AdminInvestors = () => {
         const newStatus = user.account_status === "SUSPENDED" ? "APPROVED" : "SUSPENDED";
         try {
             await setUserStatus(user._id, newStatus);
-            toast.success(`Investor ${newStatus === "SUSPENDED" ? "suspended" : "reactivated"}`);
+            toast.success(`Angel ${newStatus === "SUSPENDED" ? "suspended" : "reactivated"}`);
             load();
         }
         catch (err) {
@@ -136,10 +136,10 @@ export const AdminInvestors = () => {
         }
     };
     return (<div>
-      <PageHeader title="Investors" subtitle="Registered investors and private cohort records. Imported investors do not have website accounts."/>
+      <PageHeader title="Angels" subtitle="Registered Angels and private cohort records. Imported Angels do not have website accounts."/>
 
       <div className="mb-6 flex flex-col gap-3 sm:flex-row">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search investors, organizations, email, or phone..." className="sm:max-w-xs"/>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search Angels, organizations, email, or phone..." className="sm:max-w-xs"/>
         <Select value={sector} onChange={(e) => setSector(e.target.value)} placeholder="All sectors" options={sectors.map((s) => ({ label: s, value: s }))} className="sm:max-w-xs"/>
         <Select value={ndaFilter} onChange={(e) => setNdaFilter(e.target.value)} placeholder="All NDA statuses" options={[
             { label: `NDA signed (${cohortInvestors.filter((investor) => investor.nda_signed).length})`, value: "SIGNED" },
@@ -147,9 +147,9 @@ export const AdminInvestors = () => {
         ]} className="sm:max-w-xs"/>
       </div>
 
-      {loading ? (<PageLoader />) : filtered.length === 0 && filteredCohortInvestors.length === 0 ? (<EmptyState icon={<Users className="size-6"/>} title="No investors found"/>) : (<Table>
+      {loading ? (<PageLoader />) : filtered.length === 0 && filteredCohortInvestors.length === 0 ? (<EmptyState icon={<Users className="size-6"/>} title="No Angels found"/>) : (<Table>
           <Thead>
-            <Th>Investor</Th>
+            <Th>Angel</Th>
             <Th>Organization / Designation</Th>
             <Th>Email</Th>
             <Th>Phone</Th>
@@ -214,7 +214,7 @@ export const AdminInvestors = () => {
           </Tbody>
         </Table>)}
 
-      <Modal open={Boolean(cohortInvestorDetail)} onClose={() => setCohortInvestorDetail(null)} title="Private Cohort Investor" size="lg">
+      <Modal open={Boolean(cohortInvestorDetail)} onClose={() => setCohortInvestorDetail(null)} title="Private Cohort Angel" size="lg">
         {cohortInvestorDetail && (
           <div className="space-y-3 text-sm">
             {cohortInvestorFields.map(([label, key]) => (
@@ -233,7 +233,7 @@ export const AdminInvestors = () => {
         )}
       </Modal>
 
-      <Modal open={Boolean(editTarget)} onClose={() => setEditTarget(null)} title="Edit Investor" size="lg">
+      <Modal open={Boolean(editTarget)} onClose={() => setEditTarget(null)} title="Edit Angel" size="lg">
         {editTarget && (<div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Full Name" value={form.full_name || ""} onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}/>

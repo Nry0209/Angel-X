@@ -36,9 +36,9 @@ export const StartupCohort = () => {
               {cohort.description && <p className="mt-2 text-sm text-slate-600">{cohort.description}</p>}
               <div className="my-4 flex flex-wrap gap-4 rounded-xl bg-primary-50 p-3 text-sm font-medium text-primary-800">
                 <span className="flex items-center gap-2"><CalendarRange className="size-4" />{formatDate(cohort.start_date)} – {formatDate(cohort.end_date)}</span>
-                <span className="flex items-center gap-2"><Users className="size-4" />{cohort.investor_count ?? cohort.investors?.length ?? 0} investors</span>
+                <span className="flex items-center gap-2"><Users className="size-4" />{cohort.investor_count ?? cohort.investors?.length ?? 0} Angels</span>
               </div>
-              <p className="text-sm text-slate-600">TRACE keeps investor identities private and coordinates <Link className="font-semibold text-primary-700 hover:underline" to="/startup/investments#introductions">investor introductions</Link> with consent.</p>
+              <p className="text-sm text-slate-600">TRACE keeps Angel identities private and coordinates <Link className="font-semibold text-primary-700 hover:underline" to="/startup/investments#introductions">Angel introductions</Link> with consent.</p>
             </>}
           </>}
         </section>

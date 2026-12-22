@@ -75,7 +75,7 @@ export const Login = () => {
           </Link>
           <Link to="/signup/investor" className="flex-1">
             <Button variant="outline" size="md" fullWidth className="font-medium">
-              Join as Investor
+              Join as Angel
             </Button>
           </Link>
         </div>

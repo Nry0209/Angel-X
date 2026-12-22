@@ -21,7 +21,7 @@ export const InvestorDetail = () => {
     }, [id]);
 
     if (loading) return <PageLoader />;
-    if (!investor) return <p className="text-sm text-slate-500">Investor not found.</p>;
+    if (!investor) return <p className="text-sm text-slate-500">Angel not found.</p>;
 
     return (
       <div>

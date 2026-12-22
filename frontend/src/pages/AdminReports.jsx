@@ -16,7 +16,7 @@ export const AdminReports = () => {
         return <PageLoader />;
     const memberData = [
         { name: "Startups", registered: stats.registeredStartups, approved: stats.approvedStartups },
-        { name: "Investors", registered: stats.registeredInvestors, approved: stats.approvedInvestors },
+        { name: "Angels", registered: stats.registeredInvestors, approved: stats.approvedInvestors },
     ];
     const investmentData = [
         { name: "In Discussion", value: stats.investmentDiscussions },
@@ -27,7 +27,7 @@ export const AdminReports = () => {
 
       <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Registered Startups" value={stats.registeredStartups} hint={`${stats.approvedStartups} approved`}/>
-        <StatCard label="Registered Investors" value={stats.registeredInvestors} hint={`${stats.approvedInvestors} approved`}/>
+        <StatCard label="Registered Angels" value={stats.registeredInvestors} hint={`${stats.approvedInvestors} approved`}/>
         <StatCard label="Active Cohorts" value={stats.activeCohorts}/>
         <StatCard label="Total Events" value={stats.totalEvents}/>
         <StatCard label="Investment Discussions" value={stats.investmentDiscussions}/>

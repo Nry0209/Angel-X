@@ -13,6 +13,14 @@ const getUserCohort = async (user) => {
     return null;
 };
 
+const userCanAccessEvent = async (user, event) => {
+    if (user.role === "TRACE ADMIN") return true;
+    if (!event.target_audience?.includes(user.role)) return false;
+    if (!event.cohort) return true;
+    const cohortId = await getUserCohort(user);
+    return Boolean(cohortId && String(cohortId) === String(event.cohort._id || event.cohort));
+};
+
 const parsePublicListing = (value) => {
     if (value === undefined) return { value: undefined };
     if (value === true || value === "true") return { value: true };
@@ -296,14 +304,6 @@ const getEvents = async (req, res) => {
 
         if (status) filter.status = status;
 
-        if (req.user.role !== "TRACE ADMIN") {
-            filter.target_audience = req.user.role;
-            const cohortId = await getUserCohort(req.user);
-            filter.$or = cohortId
-                ? [{ cohort: null }, { cohort: cohortId }]
-                : [{ cohort: null }];
-        }
-
         const events = await Event.find(filter)
             .populate("cohort", "cohort_name year")
             .sort({ event_date: 1 });
@@ -313,13 +313,21 @@ const getEvents = async (req, res) => {
             participations = await EventParticipant.find({ user: req.user.id }).select("event attendece_status");
         }
 
-        const data = events.map((event) => {
+        const data = await Promise.all(events.map(async (event) => {
             const p = participations.find((item) => String(item.event) === String(event._id));
+            const hasAccess = await userCanAccessEvent(req.user, event);
+            const eventData = event.toObject();
+            if (!hasAccess) {
+                eventData.is_online = Boolean(eventData.meeting_link);
+                delete eventData.meeting_link;
+                eventData.materials = [];
+            }
             return {
-                ...event.toObject(),
+                ...eventData,
+                has_access: hasAccess,
                 attendece_status: p ? p.attendece_status : undefined,
             };
-        });
+        }));
 
         return res.json({ success: true, data });
     } catch (error) {
@@ -340,13 +348,7 @@ const getEvent = async (req, res) => {
         if (!event) {
             return res.status(404).json({ success: false, message: "Event not found" });
         }
-        if (req.user.role !== "TRACE ADMIN" && !event.target_audience.includes(req.user.role)) {
-            return res.status(404).json({ success: false, message: "Event not found" });
-        }
-        if (req.user.role !== "TRACE ADMIN" && event.cohort &&
-            String(await getUserCohort(req.user)) !== String(event.cohort._id || event.cohort)) {
-            return res.status(404).json({ success: false, message: "Event not found" });
-        }
+        const hasAccess = await userCanAccessEvent(req.user, event);
 
         const [participants, participantCount, userParticipation] = await Promise.all([
             req.user.role === "TRACE ADMIN"
@@ -356,10 +358,17 @@ const getEvent = async (req, res) => {
             EventParticipant.findOne({ event: id, user: req.user.id }).select("attendece_status"),
         ]);
 
+        const eventData = event.toObject();
+        if (!hasAccess) {
+            eventData.is_online = Boolean(eventData.meeting_link);
+            delete eventData.meeting_link;
+            eventData.materials = [];
+        }
         return res.json({
             success: true,
             data: {
-                ...event.toObject(),
+                ...eventData,
+                has_access: hasAccess,
                 participants,
                 participant_count: participantCount,
                 attendece_status: userParticipation ? userParticipation.attendece_status : undefined,

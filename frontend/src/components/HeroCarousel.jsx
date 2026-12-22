@@ -14,8 +14,8 @@ const slides = [
     },
     {
         icon: Users2,
-        title: "Angel Investors",
-        text: "A trusted network of angel investors and corporate capital, vetted by TRACE.",
+        title: "Angels",
+        text: "A trusted network of Angels and corporate capital, vetted by TRACE.",
     },
     {
         icon: TrendingUp,

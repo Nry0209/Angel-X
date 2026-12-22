@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Investor = require("../models/Investor");
+const { investmentDomains } = require("../config/registrationOptions");
 
 const getInvestors = async (req, res) => {
     try {
@@ -55,6 +56,10 @@ const updateInvestorAdmin = async (req, res) => {
             "visibility",
         ];
         const updates = Object.fromEntries(Object.entries(req.body).filter(([field]) => allowed.includes(field)));
+        if (Array.isArray(updates.investment_domains) &&
+            updates.investment_domains.some((domain) => !investmentDomains.includes(domain))) {
+            return res.status(400).json({ success: false, message: "Select valid investment domains" });
+        }
         if (updates.linkedin_url !== undefined &&
             !/^https?:\/\/(www\.)?linkedin\.com\/in\/[A-Za-z0-9_%/-]+\/?$/i.test(String(updates.linkedin_url).trim())) {
             return res.status(400).json({ success: false, message: "A valid LinkedIn profile URL is required" });

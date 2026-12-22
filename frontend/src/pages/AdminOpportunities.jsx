@@ -58,7 +58,7 @@ export const AdminOpportunities = () => {
       <PageHeader title="Investment Pipeline" subtitle="Manage TRACE-reviewed introductions and discussion progress."/>
       {opportunities.length === 0 ? <EmptyState icon={<Handshake className="size-6"/>} title="No investment opportunities"/> : (
         <Table>
-          <Thead><Th>Startup</Th><Th>Investor</Th><Th>Source</Th><Th>Status</Th><Th>Updated</Th><Th>Action</Th></Thead>
+          <Thead><Th>Startup</Th><Th>Angel</Th><Th>Source</Th><Th>Status</Th><Th>Updated</Th><Th>Action</Th></Thead>
           <Tbody>{opportunities.map((opportunity) => <Tr key={opportunity._id}>
             <Td>{opportunity.startup?.startup_name || "—"}</Td>
             <Td>{opportunity.investor?.full_name || "—"}</Td>
