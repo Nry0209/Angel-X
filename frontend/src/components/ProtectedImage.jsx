@@ -4,42 +4,47 @@ import { api, fileUrl, getErrorMessage, SERVER_BASE_URL } from "@/lib/api";
 
 const missingImageSources = new Set();
 
-export const ProtectedImage = ({ src, alt, className }) => {
+export const ProtectedImage = ({ src, alt, className, fallback = "" }) => {
     const [imageUrl, setImageUrl] = useState("");
     useEffect(() => {
         let active = true;
         let objectUrl;
+        const normalized = typeof src === "string" ? src.trim().replaceAll("\\", "/") : "";
+        const resolved = /^uploads\//.test(normalized) ? `/${normalized}` : normalized;
+        const useFallback = () => {
+            if (active) setImageUrl(fallback || "");
+        };
         const load = async () => {
-            if (!src) {
-                setImageUrl("");
+            if (!resolved) {
+                useFallback();
                 return;
             }
-            if (src.startsWith("/") && !src.startsWith("/uploads/")) {
-                setImageUrl(src);
+            if (resolved.startsWith("/") && !resolved.startsWith("/uploads/")) {
+                setImageUrl(resolved);
                 return;
             }
-            if (src.startsWith("blob:") || src.startsWith("data:") ||
-                (/^https?:\/\//i.test(src) && !src.startsWith(`${SERVER_BASE_URL}/uploads/`))) {
-                setImageUrl(src);
+            if (resolved.startsWith("blob:") || resolved.startsWith("data:") ||
+                (/^https?:\/\//i.test(resolved) && !resolved.startsWith(`${SERVER_BASE_URL}/uploads/`))) {
+                setImageUrl(resolved);
                 return;
             }
-            if (missingImageSources.has(src)) {
-                setImageUrl("");
+            if (missingImageSources.has(resolved)) {
+                useFallback();
                 return;
             }
             try {
-                const response = await api.get(fileUrl(src), { responseType: "blob" });
+                const response = await api.get(fileUrl(resolved), { responseType: "blob" });
                 objectUrl = URL.createObjectURL(response.data);
                 if (active) setImageUrl(objectUrl);
                 else URL.revokeObjectURL(objectUrl);
             } catch (error) {
                 if (active) {
-                    setImageUrl("");
                     if (error.response?.status === 404) {
-                        missingImageSources.add(src);
-                    } else {
+                        missingImageSources.add(resolved);
+                    } else if (!fallback) {
                         toast.error(getErrorMessage(error, "Unable to load image"));
                     }
+                    setImageUrl(fallback || "");
                 }
             }
         };
@@ -48,6 +53,15 @@ export const ProtectedImage = ({ src, alt, className }) => {
             active = false;
             if (objectUrl) URL.revokeObjectURL(objectUrl);
         };
-    }, [src]);
-    return imageUrl ? <img src={imageUrl} alt={alt} className={className}/> : null;
+    }, [src, fallback]);
+    return imageUrl ? (
+        <img
+            src={imageUrl}
+            alt={alt}
+            className={className}
+            onError={() => {
+                if (fallback && imageUrl !== fallback) setImageUrl(fallback);
+            }}
+        />
+    ) : null;
 };

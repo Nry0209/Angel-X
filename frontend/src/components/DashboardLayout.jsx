@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { ChevronDown, LogOut, Menu, Settings, User, X } from "lucide-react";
 import { Sidebar } from "@/components/Sidebar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { PublicFooter } from "@/components/PublicFooter";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/cn";
 
@@ -325,6 +326,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
       <main className={isHome ? "relative z-10 -mt-20 w-full flex-1" : "mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8"}>
         <Outlet />
       </main>
+      <PublicFooter />
     </div>
   );
 };

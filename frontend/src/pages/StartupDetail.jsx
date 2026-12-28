@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
-import { ArrowLeft, Building2, ExternalLink, Globe, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowLeft, BarChart3, Building2, CheckCircle2, CircleDollarSign, ExternalLink, Globe, Handshake, Info, Layers, Mail, MapPin, Megaphone, PieChart, Phone, Target } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/Card";
 import { Badge, StageBadge } from "@/components/Badge";
 import { Button } from "@/components/Button";
@@ -18,32 +18,40 @@ import { getCuratedStartupLogo } from "@/data/curatedStartupLogos";
 import { useAuthStore } from "@/store/authStore";
 import { getMyProfile } from "@/api/profile";
 
-const StartupLogo = ({ startup }) => {
+const StartupLogo = ({ startup, className = "size-20" }) => {
     const [failed, setFailed] = useState(false);
     const mappedLogo = getCuratedStartupLogo(startup.startup_name);
     const logoUrl = startup.logo_url || mappedLogo;
     const isStaticLogo = startup.logo_url?.startsWith("/startup-logos/") || (!startup.logo_url && Boolean(mappedLogo));
 
     return (
-      <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-primary-950 via-primary-800 to-slate-900 p-2 shadow-sm">
-        <Building2 className="size-9 text-white/40"/>
+      <div className={`relative flex ${className} shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-gradient-to-br from-primary-950 via-primary-800 to-slate-900 p-2 shadow-xl`}>
+        <Building2 className="size-12 text-white/40"/>
         {logoUrl && !failed && (isStaticLogo ? (
           <img
             src={logoUrl}
             alt={`${startup.startup_name} logo`}
-            className="absolute inset-0 h-full w-full bg-white object-contain p-2"
+            className="absolute inset-0 h-full w-full bg-white object-contain p-3"
             onError={() => setFailed(true)}
           />
         ) : (
           <ProtectedImage
             src={logoUrl}
             alt={`${startup.startup_name} logo`}
-            className="absolute inset-0 h-full w-full bg-white object-contain p-2"
+            className="absolute inset-0 h-full w-full bg-white object-contain p-3"
           />
         ))}
       </div>
     );
 };
+
+const parseFundAllocation = (value) => String(value || "")
+    .split(/[;,\n]+/)
+    .map((entry) => {
+        const match = entry.trim().match(/^(.+?)(?:\s*[:–-]\s*|\s+)(\d+(?:\.\d+)?)\s*%$/);
+        return match ? { label: match[1].trim(), value: Number(match[2]) } : null;
+    })
+    .filter((item) => item && item.label && Number.isFinite(item.value));
 
 export const StartupDetail = () => {
     const { id } = useParams();
@@ -171,98 +179,104 @@ export const StartupDetail = () => {
         </div>);
     }
     if (startup.record_type === "COHORT_APPLICATION") {
+        const fundAllocation = parseFundAllocation(startup.use_of_funds_and_vision);
         return (<div>
           <button onClick={() => navigate(-1)} className="mb-4 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800">
             <ArrowLeft className="size-4"/> Back
           </button>
 
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <StartupLogo startup={startup}/>
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900">{startup.startup_name}</h1>
-                <p className="mt-2 text-sm text-slate-500">Angel X final Angel-pitch participant</p>
+          <section className="relative mb-5 overflow-hidden rounded-2xl border border-primary-200 bg-gradient-to-r from-white via-white to-primary-50 px-5 py-5 shadow-sm sm:px-8 sm:py-6">
+            <div aria-hidden="true" className="absolute -bottom-20 -right-8 h-40 w-64 rotate-[-18deg] rounded-full bg-primary-200/50 blur-2xl" />
+            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
+              <StartupLogo startup={startup} className="size-24 sm:size-28" />
+              <span aria-hidden="true" className="hidden h-20 w-px shrink-0 bg-primary-200 sm:block" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="primary" className="border border-primary-200 bg-primary-100">Angel X Curated</Badge>
+                  {startup.cohort_year && <Badge tone="primary" className="border border-primary-200 bg-white">Cohort {startup.cohort_year}</Badge>}
+                </div>
+                <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-3xl">{startup.startup_name}</h1>
+                <p className="mt-1 text-sm text-slate-600">Final Angel pitch participant</p>
               </div>
             </div>
-            <Badge tone="primary">Cohort {startup.cohort_year}</Badge>
-          </div>
+          </section>
 
-          <div className="space-y-6">
-            <Card>
-              <CardHeader title="Startup Pitch"/>
+          <div className="grid items-start gap-4 lg:grid-cols-[1.05fr_1fr]">
+            <Card className="overflow-hidden border-primary-100 bg-white shadow-sm">
+              <CardHeader title="Startup Pitch" className="bg-primary-50/80" action={<Megaphone className="size-5 text-primary-700" />} />
               <CardBody>
-                <p className="whitespace-pre-wrap text-sm text-slate-600">{startup.description || "No pitch description provided."}</p>
-                <p className="mt-3 text-xs text-slate-500">Pitch decks and videos are not displayed here. Contact TRACE to request pitch materials; videos are shared manually by email.</p>
-                <div className="mt-4 flex flex-wrap gap-4 text-sm">
-                  {startup.website_or_social && (
-                    <a href={startup.website_or_social} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-primary-700 hover:text-primary-800">
-                      <Globe className="size-4"/> Website / Social
-                    </a>
-                  )}
+                <p className="whitespace-pre-wrap text-sm leading-6 text-slate-800">{startup.description || "No pitch description provided."}</p>
+                <div className="mt-4 flex items-start gap-2 border-t border-primary-100 pt-3 text-sm leading-5 text-slate-600">
+                  <Info className="mt-0.5 size-4 shrink-0 text-primary-700" />
+                  <p>Pitch decks and videos are not displayed here. Contact TRACE to request pitch materials; videos are shared manually by email.</p>
                 </div>
+                {startup.website_or_social && <a href={startup.website_or_social} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-primary-400 bg-white px-4 py-2.5 text-sm font-bold text-primary-800 transition hover:bg-primary-50">
+                  <Globe className="size-4" /> Website / Social <ExternalLink className="size-3.5" />
+                </a>}
               </CardBody>
             </Card>
 
-            <Card>
-              <CardHeader title="Investment Information"/>
-              <CardBody className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Investment Sought (LKR)</p>
-                  <p className="mt-1 text-sm text-slate-700">{startup.investment_sought_lkr || "—"}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Equity Offered</p>
-                  <p className="mt-1 text-sm text-slate-700">{startup.equity_offered_percent ? `${startup.equity_offered_percent}%` : "—"}</p>
-                </div>
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Gross Sales Revenue YTD</p>
-                  <p className="mt-1 text-sm text-slate-700">
-                    {[startup.gross_sales_revenue_ytd_a, startup.gross_sales_revenue_ytd_b].filter(Boolean).join(" / ") || "—"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Seeking Investment</p>
-                  <p className="mt-1 text-sm text-slate-700">{startup.investment_seeking ? "Yes" : "Not specified"}</p>
-                </div>
-              </CardBody>
-            </Card>
-
-            {startup.use_of_funds_and_vision && (
-              <Card>
-                <CardHeader title="Use of Funds and Vision"/>
-                <CardBody>
-                  <p className="whitespace-pre-wrap text-sm text-slate-600">{startup.use_of_funds_and_vision}</p>
+            <div className="space-y-4">
+              <Card className="overflow-hidden border-primary-100 bg-white shadow-sm">
+                <CardHeader title="Investment Information" className="bg-primary-50/80" action={<Layers className="size-5 text-primary-700" />} />
+                <CardBody className="grid grid-cols-1 gap-y-3 sm:grid-cols-2 sm:gap-x-4">
+                  <div className="flex items-center gap-3 sm:border-r sm:border-primary-100 sm:pr-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700"><CircleDollarSign className="size-5" /></span>
+                    <div className="min-w-0"><p className="text-xs text-slate-600">Investment Sought (LKR)</p><p className="font-bold text-slate-950">{startup.investment_sought_lkr || "Not specified"}</p></div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700"><PieChart className="size-5" /></span>
+                    <div><p className="text-xs text-slate-600">Equity Offered</p><p className="font-bold text-slate-950">{startup.equity_offered_percent ? `${startup.equity_offered_percent}%` : "Not specified"}</p></div>
+                  </div>
+                  <div className="flex items-center gap-3 border-t border-primary-100 pt-3 sm:border-r sm:pr-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700"><BarChart3 className="size-5" /></span>
+                    <div><p className="text-xs text-slate-600">Gross Sales Revenue YTD</p><p className="font-bold text-slate-950">{[startup.gross_sales_revenue_ytd_a, startup.gross_sales_revenue_ytd_b].filter(Boolean).join(" / ") || "Not specified"}</p></div>
+                  </div>
+                  <div className="flex items-center gap-3 border-t border-primary-100 pt-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700"><Handshake className="size-5" /></span>
+                    <div><p className="text-xs text-slate-600">Seeking Investment</p><p className="font-bold text-slate-950">{startup.investment_seeking ? "Yes" : "Not specified"}</p></div>
+                  </div>
                 </CardBody>
               </Card>
-            )}
 
-            <Card className="bg-primary-900 p-6 text-center text-white">
-              {requestApproved ? <h3 className="text-lg font-semibold">Connection approved</h3> : <h3 className="text-lg font-semibold">Request a connection through TRACE</h3>}
-              <p className="mt-1 text-sm text-primary-100">
-                {requestApproved
-                  ? "TRACE approved this request. Founder contact details are shown here when available."
-                  : isStartupViewer
-                  ? "An admin will review your request. If approved, the founder’s name and contact details will be shown here."
-                  : viewerNdaStatus === "SIGNED"
-                  ? "Your request will be sent to an admin to review and coordinate the introduction."
-                  : "Your request will notify an admin. They will check your NDA; if it is not signed, they will reject the request and email you."}
-              </p>
-              {!requestApproved && <Button variant="secondary" className="mt-4" disabled={requestPending} onClick={() => setRequestOpen(true)}>
-                {requestApproved ? "Request Approved" : requestPending ? "Request Sent for Review" : "Request Contact / Connect"}
-              </Button>}
-              {requestApproved && startup.founder_name && <p className="mt-3 text-sm font-semibold">Founder: {startup.founder_name}</p>}
-              {requestApproved && startup.official_email && <p className="mt-1 text-sm">Contact email: {startup.official_email}</p>}
-              {requestApproved && startup.phone && <p className="mt-1 text-sm">Phone: {startup.phone}</p>}
-            </Card>
-
-            <Card className="border-primary-100 bg-primary-50 p-5">
-              <p className="text-sm text-primary-900">
-                This startup was included as a final Angel-pitch participant for its cohort. This does not confirm that an investment was made.
-                Founder contact details remain private until TRACE approves a connection request.
-              </p>
-            </Card>
+              <Card className="overflow-hidden border-primary-100 bg-white shadow-sm">
+                <CardHeader title="Use of Funds and Vision" className="bg-primary-50/80" action={<Target className="size-5 text-primary-700" />} />
+                <CardBody>
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-slate-800">{fundAllocation.length > 0 ? fundAllocation.map((item) => `${item.label}: ${item.value}%`).join(", ") : startup.use_of_funds_and_vision || "Use of funds and vision details have not been provided."}</p>
+                </CardBody>
+              </Card>
+            </div>
           </div>
 
+          <Card className="mt-5 border-primary-200 bg-gradient-to-r from-primary-50 via-white to-primary-50 shadow-sm">
+            <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="min-w-0 flex-1 border-l-4 border-primary-600 pl-4">
+                <h2 className="text-lg font-extrabold text-primary-950">{requestApproved ? "Connection approved" : "Request a connection through TRACE"}</h2>
+                <p className="mt-1 text-sm leading-5 text-slate-700">
+                  {requestApproved
+                    ? "TRACE approved this request. Founder contact details are shown here when available."
+                    : isStartupViewer
+                    ? "An admin will review your request. If approved, the founder’s name and contact details will be shown here."
+                    : viewerNdaStatus === "SIGNED"
+                    ? "Your request will be sent to an admin to review and coordinate the introduction."
+                    : "Your request will notify an admin. They will check your NDA; if it is not signed, they will reject the request and email you."}
+                </p>
+                {requestApproved && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-primary-950">
+                  {startup.founder_name && <span>Founder: {startup.founder_name}</span>}
+                  {startup.official_email && <span>Contact email: {startup.official_email}</span>}
+                  {startup.phone && <span>Phone: {startup.phone}</span>}
+                </div>}
+              </div>
+              {!requestApproved && <Button className="shrink-0" disabled={requestPending} onClick={() => setRequestOpen(true)}>
+                {requestPending ? <><CheckCircle2 className="size-4" /> Request Sent for Review</> : "Request Contact / Connect"}
+              </Button>}
+            </div>
+          </Card>
+
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-primary-50 px-4 py-3 text-xs leading-5 text-primary-900">
+            <Info className="mt-0.5 size-4 shrink-0" />
+            <span>This startup was included as a final Angel-pitch participant for its cohort. This does not confirm that an investment was made. Founder contact details remain private until TRACE approves a connection request.</span>
+          </p>
           <Modal
             open={requestOpen}
             onClose={() => setRequestOpen(false)}

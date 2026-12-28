@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { CalendarDays, ChevronRight, LockKeyhole, MapPin, ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -25,10 +25,10 @@ const EventListItem = ({ event, onRegistered }) => {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold text-slate-900 transition-colors group-hover:text-primary-700">{event.event_name}</span>
           <span className="mt-1 block truncate text-sm text-slate-500">
-            {[event.start_time, venue || "Venue to be announced", event.attendece_status && formatLabel(event.attendece_status)].filter(Boolean).join(" · ")}
+            {[event.start_time, venue || "Venue to be announced", event.attendece_status && formatLabel(event.attendece_status)].filter(Boolean).join(" Â· ")}
           </span>
-          {event.has_access === false && <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-amber-800"><LockKeyhole className="size-3"/>No access to join · Details only</span>}
         </span>
+        {event.has_access === false && <LockKeyhole className="size-4 shrink-0 text-amber-700" aria-label="No access to join" />}
         <ChevronRight className="size-5 shrink-0 text-slate-400 transition group-hover:text-primary-700" />
       </button>
       <EventDetailModal event={event} open={detailsOpen} onClose={() => setDetailsOpen(false)} onRegistered={onRegistered}/>
@@ -41,16 +41,16 @@ const StartupEventCard = ({ event, onRegistered }) => {
     return (<>
       <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-lg">
         <button type="button" onClick={() => setDetailsOpen(true)} className="relative block h-48 w-full overflow-hidden bg-slate-900 text-left">
-          <ProtectedImage src={imageUrl} alt={event.event_name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105"/>
+          <ProtectedImage src={imageUrl} fallback="/event.jpeg" alt={event.event_name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105"/>
           <span className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-slate-950/20"/>
           <span className="absolute left-3 top-3 rounded-full bg-slate-950/75 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">{event.event_type ? formatLabel(event.event_type) : "TRACE Session"}</span>
           <span className="absolute right-3 top-3 rounded-full bg-orange-500 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-white">{formatLabel(event.status)}</span>
+          {event.has_access === false && <span className="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full bg-slate-950/75 text-white shadow" title="No access to join" aria-label="No access to join"><LockKeyhole className="size-4" /></span>}
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-sm"><CalendarDays className="size-3.5 text-violet-700"/>{formatDate(event.event_date, "d MMMM yyyy")}</span>
         </button>
         <div className="flex flex-1 flex-col p-5">
           <button type="button" onClick={() => setDetailsOpen(true)} className="text-left text-lg font-bold leading-snug text-slate-950 transition-colors hover:text-violet-700">{event.event_name}</button>
           {event.description && <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-relaxed text-slate-600">{event.description}</p>}
-          {event.has_access === false && <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800"><LockKeyhole className="size-3.5"/>You don’t have access to join this event.</p>}
           <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-sm">
             <span className="flex min-w-0 items-center gap-1.5 truncate text-slate-500"><MapPin className="size-4 shrink-0 text-violet-600"/>{event.venue || (event.is_online || event.meeting_link ? "Virtual" : "Venue to be announced")}</span>
             <button type="button" onClick={() => setDetailsOpen(true)} className="inline-flex shrink-0 items-center gap-1 font-semibold text-violet-700 hover:text-violet-900">View Details <ArrowRight className="size-4"/></button>

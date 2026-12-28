@@ -125,16 +125,17 @@ export const EventDetailModal = ({
 
       {/* Modal Dialog Box */}
       <div
-        className="relative w-full max-w-2xl rounded-3xl bg-white shadow-2xl border border-slate-200/80 overflow-hidden my-auto z-10 animate-in fade-in zoom-in-95 duration-150"
+        className="relative grid max-h-[80vh] w-full max-w-6xl grid-cols-1 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl my-auto z-10 animate-in fade-in zoom-in-95 duration-150 lg:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.1fr)]"
         role="dialog"
         aria-modal="true"
       >
         {/* Cover Photo Header */}
         {imageUrl ? (
-          <div className="relative h-52 sm:h-60 w-full overflow-hidden bg-slate-900">
+          <div className="relative h-48 w-full overflow-hidden bg-slate-900 sm:h-56 lg:h-[min(70vh,36rem)]">
             <ProtectedImage
               src={imageUrl}
               alt={event.event_name}
+              fallback="/event.jpeg"
               className="h-full w-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent" />
@@ -150,6 +151,7 @@ export const EventDetailModal = ({
                 {formatLabel(event.event_type) !== "—" ? formatLabel(event.event_type) : "TRACE Session"}
               </span>
               <StatusBadge status={event.status} />
+              {!hasAccess && <span className="grid size-8 place-items-center rounded-full bg-slate-950/70 text-white" title="No access to join" aria-label="No access to join"><LockKeyhole className="size-4" /></span>}
             </div>
             <div className="absolute bottom-4 left-5 right-5 z-10">
               <h2 className="text-xl sm:text-2xl font-black text-white leading-tight drop-shadow-sm">
@@ -157,44 +159,30 @@ export const EventDetailModal = ({
               </h2>
             </div>
           </div>
-        ) : (
-          <div className="flex items-start justify-between border-b border-slate-100 p-5 sm:p-6 bg-slate-50/70">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-700 border border-primary-100">
-                  {formatLabel(event.event_type) !== "—" ? formatLabel(event.event_type) : "TRACE Session"}
-                </span>
-                <StatusBadge status={event.status} />
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
-                {event.event_name}
-              </h2>
-            </div>
-            <button
-              onClick={onClose}
-              className="rounded-full p-2 text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition-colors"
-              aria-label="Close"
-            >
-              <X className="size-5" />
-            </button>
-          </div>
-        )}
+        ) : null}
 
-        {/* Modal Body */}
-        <div className="p-5 sm:p-6 space-y-5 max-h-[60vh] overflow-y-auto">
-          {!hasAccess && (
-            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-              <LockKeyhole className="mt-0.5 size-5 shrink-0 text-amber-700" />
-              <div>
-                <p className="font-bold">You don’t have access to this event</p>
-                <p className="mt-1 text-amber-800">You can view the event details, but joining and session materials aren’t available to your account.</p>
-              </div>
+
+        <div className="flex min-h-0 flex-col overflow-hidden">
+        {!imageUrl && <div className="flex items-start justify-between border-b border-slate-100 bg-slate-50/70 p-5 sm:p-6">
+          <div>
+            <div className="mb-2 flex items-center gap-2">
+              <span className="rounded-full border border-primary-100 bg-primary-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-700">
+                {formatLabel(event.event_type) !== "â€”" ? formatLabel(event.event_type) : "TRACE Session"}
+              </span>
+              <StatusBadge status={event.status} />
             </div>
-          )}
+            <h2 className="text-xl font-black leading-tight text-slate-900 sm:text-2xl">{event.event_name}</h2>
+          </div>
+          <button onClick={onClose} className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-slate-700" aria-label="Close">
+            <X className="size-5" />
+          </button>
+        </div>}
+        {/* Modal Body */}
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
           {/* Key Session Details Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 auto-rows-fr gap-3.5 sm:grid-cols-2">
             {/* Date & Time */}
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+            <div className="flex min-h-28 flex-col rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
               <div className="flex items-center gap-2 text-primary-700 mb-1.5">
                 <CalendarDays className="size-4" />
                 <span className="text-xs font-bold uppercase tracking-wider">Date & Time</span>
@@ -211,7 +199,7 @@ export const EventDetailModal = ({
             </div>
 
             {/* Venue / Meeting link */}
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+            <div className="flex min-h-28 flex-col rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
               <div className="flex items-center gap-2 text-purple-700 mb-1.5">
                 {isOnline ? <Video className="size-4" /> : <MapPin className="size-4" />}
                 <span className="text-xs font-bold uppercase tracking-wider">
@@ -230,7 +218,7 @@ export const EventDetailModal = ({
 
             {/* Speaker / Host */}
             {event.speaker && (
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+              <div className="flex min-h-28 flex-col rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                 <div className="flex items-center gap-2 text-blue-700 mb-1.5">
                   <User className="size-4" />
                   <span className="text-xs font-bold uppercase tracking-wider">Speaker / Host</span>
@@ -241,7 +229,7 @@ export const EventDetailModal = ({
 
             {/* Cohort (if linked) */}
             {event.cohort && (
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
+              <div className="flex min-h-28 flex-col rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
                 <div className="flex items-center gap-2 text-emerald-700 mb-1.5">
                   <Layers className="size-4" />
                   <span className="text-xs font-bold uppercase tracking-wider">Cohort</span>
@@ -364,6 +352,7 @@ export const EventDetailModal = ({
               Close
             </Button>
           </div>
+        </div>
         </div>
       </div>
     </div>

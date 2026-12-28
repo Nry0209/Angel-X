@@ -1,4 +1,6 @@
 const mongoose = require("mongoose");
+const { stat } = require("node:fs/promises");
+const path = require("node:path");
 const Event = require("../models/Event");
 const EventParticipant = require("../models/EventsParticipant");
 const Startup = require("../models/Startup");
@@ -270,13 +272,34 @@ const setEventStatus = async (req, res, status) => {
 const cancelEvent = (req, res) => setEventStatus(req, res, "CANCELLED");
 const completeEvent = (req, res) => setEventStatus(req, res, "COMPLETED");
 
+// A restored database can contain event images that are missing from local storage.
+// Omit those references from public responses without changing the saved event.
+const publicEventPhotos = async (event) => {
+    const sources = [...new Set([event.image_url, ...(event.photos || [])].filter(Boolean))];
+    const available = await Promise.all(sources.map(async (src) => {
+        if (!src.startsWith("/uploads/")) return src;
+        const filename = src.slice("/uploads/".length);
+        if (!/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(filename)) return null;
+        try {
+            const file = await stat(path.join(__dirname, "..", "uploads", filename));
+            return file.isFile() ? src : null;
+        } catch (error) {
+            if (error.code !== "ENOENT") console.error("Could not read event photo:", error.code);
+            return null;
+        }
+    }));
+    const photos = available.filter(Boolean);
+    return { ...event, image_url: photos[0], photos };
+};
+
 const getPublicEvents = async (req, res) => {
     try {
         const events = await Event.find({ public_listing: true })
-            .select("event_name event_type description full_description highlights agenda event_date start_time end_time venue address speaker status image_url public_listing")
+            .select("event_name event_type description full_description highlights agenda event_date start_time end_time venue address speaker status image_url photos public_listing")
             .sort({ event_date: 1 })
+            .lean();
 
-        return res.json({ success: true, data: events });
+        return res.json({ success: true, data: await Promise.all(events.map(publicEventPhotos)) });
     } catch (error) {
         return res.status(500).json({ success: false, message: "Failed to retrieve events" });
     }
@@ -288,9 +311,10 @@ const getPublicEventById = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid event ID" });
         }
         const event = await Event.findOne({ _id: req.params.id, public_listing: true })
-            .select("event_name event_type description full_description highlights agenda event_date start_time end_time venue address speaker image_url photos status");
+            .select("event_name event_type description full_description highlights agenda event_date start_time end_time venue address speaker image_url photos status")
+            .lean();
         if (!event) return res.status(404).json({ success: false, message: "Event not found" });
-        return res.json({ success: true, data: event });
+        return res.json({ success: true, data: await publicEventPhotos(event) });
     } catch (error) {
         console.error("Failed to retrieve public event:", error);
         return res.status(500).json({ success: false, message: "Failed to retrieve event" });

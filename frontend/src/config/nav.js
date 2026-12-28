@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 
 export const startupNav = [
-  { label: "Home", path: "/startup", icon: Home, end: true },
+  { label: "Home", path: "/", icon: Home, end: true },
+  { label: "Dashboard", path: "/startup", icon: LayoutDashboard, end: true },
   { label: "Angel X Cohort", path: "/startup/cohort", icon: Layers },
   { label: "Investment", path: "/startup/investments", icon: Wallet, children: [
     { label: "Investment Overview", path: "/startup/investments", icon: Wallet, end: true },
@@ -25,13 +26,10 @@ export const startupNav = [
 ];
 
 export const investorNav = [
-  { label: "Home", path: "/investor", icon: Home, end: true },
+  { label: "Home", path: "/", icon: Home, end: true },
+  { label: "Dashboard", path: "/investor", icon: LayoutDashboard, end: true },
   { label: "Angel X Cohort", path: "/investor/startups", icon: Layers },
-  { label: "Investment", path: "/investor/investments", icon: Wallet, children: [
-    { label: "Investment Overview", path: "/investor/investments", icon: History, end: true },
-    { label: "Documents", path: "/investor/documents", icon: FileText },
-    { label: "Connection Requests", path: "/investor/connections", icon: Handshake },
-  ] },
+  { label: "Connection Requests", path: "/investor/connections", icon: Handshake },
 ];
 
 export const adminNav = [

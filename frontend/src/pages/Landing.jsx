@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Award, Building2, CalendarDays, CheckCircle2, ChevronDown, LineChart, MapPin, Rocket, ShieldCheck, Sparkles, UserCheck, Users, } from "lucide-react";
-import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { getPublicEvents } from "@/api/events";
 import { formatDate } from "@/lib/format";
-import { getEventImage } from "@/lib/eventImage";
-import { fileUrl } from "@/lib/api";
+import { PublicEventPhotos } from "@/components/PublicEventPhotos";
 
 const steps = [
     { icon: UserCheck, title: "Register", text: "Startups and Angels submit their application through TRACE Angel X." },
@@ -16,6 +14,38 @@ const steps = [
     { icon: Users, title: "Connect", text: "Approved members access the network, events and introduction requests." },
     { icon: LineChart, title: "Grow", text: "Startups build investment readiness while Angels track real opportunities." },
 ];
+
+const paths = [
+    {
+        id: "startups",
+        title: "For Startups",
+        image: "/Angel-startups.jpeg",
+        alt: "Startup founders gathered at TRACE",
+        benefits: ["Build investment readiness", "Access expert sessions", "Prepare for Angel pitches", "Connect with potential Angels"],
+        to: "/signup/startup",
+        action: "Join as a Startup",
+    },
+    {
+        id: "investors",
+        title: "For Investors",
+        image: "/Investor.jpeg",
+        alt: "Investors and founders meeting at TRACE events",
+        benefits: ["Discover promising startups", "Explore startup profiles", "Connect through TRACE", "Track investment opportunities"],
+        to: "/signup/investor",
+        action: "Join Investors",
+    },
+];
+
+const signupLink = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary-700 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-400";
+
+const SectionHeading = ({ title, children }) => (
+  <div className="mx-auto mb-10 max-w-3xl text-center sm:mb-12">
+    <h2 className="text-balance text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+      {title}
+    </h2>
+    <p className="mt-4 text-pretty text-base leading-relaxed text-slate-600 sm:text-lg">{children}</p>
+  </div>
+);
 
 export const Landing = () => {
     const [events, setEvents] = useState(null);
@@ -83,16 +113,11 @@ export const Landing = () => {
 
               {/* CTA Buttons */}
               <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                <Link to="/signup/startup">
-                  <Button size="lg" className="gap-2 border-none bg-gradient-to-r from-primary-600 via-primary-700 to-primary-800 px-6 font-semibold text-white shadow-lg shadow-primary-950/40 transition-all hover:scale-105 hover:from-primary-700 hover:to-primary-900">
-                    Join as a Startup <ArrowRight className="size-4.5" />
-                  </Button>
-                </Link>
-                <Link to="/signup/investor">
-                  <Button size="lg" variant="outline" className="gap-2 border-primary-300/50 bg-primary-950/45 px-6 font-semibold text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:border-primary-300 hover:bg-primary-900/60">
-                    Join as an Angel <ArrowRight className="size-4.5" />
-                  </Button>
-                </Link>
+                {paths.map(({ id, to, action }) => (
+                  <Link key={id} to={to} className={`${signupLink} shadow-lg shadow-primary-950/40`}>
+                    {action} <ArrowRight className="size-4.5" />
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
@@ -112,30 +137,13 @@ export const Landing = () => {
         {/* Content sections below Hero */}
         <div className="bg-white">
 
-      {/* About (Next Screen) */}
-      <section id="about" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-24 sm:px-6 sm:py-32 lg:px-8">
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700">
-              <Sparkles className="size-3.5"/> The TRACE Investment Ecosystem
-            </span>
-            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              About Angel X
-            </h2>
-            <div className="mt-5 space-y-4 text-base leading-relaxed text-slate-600">
-              <p>
-                TRACE Angel X is a premier investment-focused initiative powered by TRACE Sri Lanka. We bridge the gap between high-potential, technology-driven startups and seasoned Angels who provide more than just capital.
-              </p>
-              <p>
-                Through structured annual cohorts, we take founders through an intensive readiness journey — refining pitch decks, solidifying unit economics, and preparing governance — culminating in curated, closed-door demo sessions where real investments take place.
-              </p>
-              <p className="text-sm font-medium text-primary-900">
-                Our mission is to establish a transparent, trustworthy venture pipeline that fuels Sri Lankan innovation on global stages.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
+      {/* About */}
+      <section id="about" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <SectionHeading title="About Angel X">
+          TRACE Sri Lanka connects technology startups with experienced angel investors. Each year,
+          founders work with experts to refine their pitches, review their finances and prepare for private investor meetings.
+        </SectionHeading>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 icon: Building2,
@@ -158,97 +166,86 @@ export const Landing = () => {
                 text: "Recurring cohort programs running 2026, 2027 and beyond, with continuous post-deal tracking and scaling support.",
               },
             ].map((item) => (
-              <Card key={item.label} className="flex flex-col justify-between p-6 transition-all hover:border-primary-200 hover:shadow-md">
-                <div>
-                  <div className="flex size-11 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
-                    <item.icon className="size-5.5"/>
-                  </div>
-                  <p className="mt-4 text-base font-bold text-slate-900">{item.label}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-500">{item.text}</p>
+              <Card key={item.label} className="p-6 text-center">
+                <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+                  <item.icon className="size-6"/>
                 </div>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">{item.label}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.text}</p>
               </Card>
             ))}
-          </div>
         </div>
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="scroll-mt-20 bg-slate-50 py-20">
+      <section id="how-it-works" className="scroll-mt-20 border-y border-primary-200/70 bg-primary-100/70 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-center text-2xl font-bold text-slate-900 sm:text-3xl">How It Works</h2>
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <SectionHeading title="How It Works">
+            Follow four steps from your first application to meeting founders and investors through TRACE.
+          </SectionHeading>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step, i) => (<div key={step.title} className="relative">
                 <Card className="h-full p-6 text-center">
                   <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-primary-800 text-white">
                     <step.icon className="size-6"/>
                   </div>
                   <p className="mt-4 text-sm font-semibold text-primary-700">Step {i + 1}</p>
-                  <p className="mt-1 text-base font-semibold text-slate-900">{step.title}</p>
-                  <p className="mt-2 text-sm text-slate-500">{step.text}</p>
+                  <h3 className="mt-1 text-lg font-bold text-slate-900">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.text}</p>
                 </Card>
               </div>))}
           </div>
         </div>
       </section>
 
-      {/* For Startups / For Angels */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card id="startups" className="scroll-mt-20 flex items-center gap-4 p-5 sm:gap-6 sm:p-8">
-            <div className="flex min-w-0 flex-1 flex-col">
-              <h3 className="text-xl font-bold text-slate-900">For Startups</h3>
-              <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
-                {["Build investment readiness", "Access expert sessions", "Prepare for Angel pitches", "Connect with potential Angels"].map((item) => (<li key={item} className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 shrink-0 text-primary-600"/> {item}
-                </li>))}
-              </ul>
-              <Link to="/signup/startup" className="mt-6">
-                <Button fullWidth>Join as a Startup</Button>
-              </Link>
-            </div>
-            <img src="/Angel-startups.jpeg" alt="Startup founders" loading="lazy" className="aspect-square w-24 shrink-0 rounded-xl border border-slate-200 object-cover shadow-sm sm:w-40"/>
-          </Card>
-
-          <Card id="investors" className="scroll-mt-20 flex items-center gap-4 p-5 sm:gap-6 sm:p-8">
-            <div className="flex min-w-0 flex-1 flex-col">
-              <h3 className="text-xl font-bold text-slate-900">For Angels</h3>
-              <ul className="mt-4 flex-1 space-y-2.5 text-sm text-slate-600">
-                {["Discover promising startups", "Explore startup profiles", "Connect through TRACE", "Track investment opportunities"].map((item) => (<li key={item} className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 shrink-0 text-primary-600"/> {item}
-                </li>))}
-              </ul>
-              <Link to="/signup/investor" className="mt-6">
-                <Button fullWidth variant="secondary">Join as an Angel</Button>
-              </Link>
-            </div>
-            <img src="/Investor.jpeg" alt="Angel investor" loading="lazy" className="aspect-square w-24 shrink-0 rounded-xl border border-slate-200 object-cover shadow-sm sm:w-40"/>
-          </Card>
+      {/* Startup and investor paths */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <SectionHeading title="Two Paths, One Vision">
+          Choose your path to raise funding for your startup or invest in Sri Lankan founders.
+        </SectionHeading>
+        <div className="grid gap-8 md:grid-cols-2">
+          {paths.map((path) => (
+            <Card key={path.id} id={path.id} className="flex scroll-mt-24 flex-col overflow-hidden rounded-2xl">
+              <img
+                src={path.image}
+                alt={path.alt}
+                loading="lazy"
+                className="aspect-[16/9] w-full object-cover brightness-125"
+              />
+              <div className="flex flex-1 flex-col p-6 sm:p-8">
+                <h3 className="text-2xl font-bold tracking-tight text-slate-900">{path.title}</h3>
+                <ul className="mt-4 flex-1 space-y-3 text-slate-600">
+                  {path.benefits.map((benefit) => (
+                    <li key={benefit} className="flex items-start gap-3">
+                      <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary-600"/>
+                      {benefit}
+                    </li>
+                  ))}
+                </ul>
+                <Link to={path.to} className={`${signupLink} mt-7`}>
+                  {path.action} <ArrowRight className="size-4.5" />
+                </Link>
+              </div>
+            </Card>
+          ))}
         </div>
       </section>
 
       {/* Events preview */}
-      <section id="events" className="scroll-mt-20 bg-slate-50 py-24 sm:py-28">
+      <section id="events" className="scroll-mt-20 border-y border-primary-200/70 bg-primary-100/70 py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100 px-3 py-1 text-xs font-semibold text-primary-800">
-              <CalendarDays className="size-3.5"/> Networking & Investment
-            </span>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              TRACE Angel X Events
-            </h2>
-            <p className="mt-2.5 max-w-xl text-base text-slate-600">
-              Explore upcoming and past pitch sessions, founder-Angel roundtables, and cohort events.
-            </p>
-          </div>
+          <SectionHeading title="TRACE Angel X Events">
+            Explore upcoming and past pitch sessions, founder-investor roundtables and cohort events.
+          </SectionHeading>
 
-          <div className="mt-12">
+          <div>
             {events === null && <PageLoader />}
             {events && events.length === 0 && (
               <EmptyState icon={<CalendarDays className="size-6"/>} title="No events listed yet" description="TRACE Angel X events will be listed here as they are scheduled."/>
             )}
             {events && events.length > 0 && (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {events.map((event) => (
+                {events.map((event, index) => (
                   <Link
                     key={event._id}
                     to={`/events/${event._id}`}
@@ -256,28 +253,21 @@ export const Landing = () => {
                   >
                     {/* Event Photo with Floating Badges */}
                     <div className="relative h-48 w-full overflow-hidden bg-slate-100 sm:h-52">
-                      <img
-                        src={fileUrl(getEventImage(event))}
-                        alt={event.event_name}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-
-                      {/* Event Type Floating Badge */}
-                      <span className="absolute top-3 left-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-semibold text-white shadow-sm backdrop-blur-md">
-                        {event.event_type?.replace(/_/g, " ") || "TRACE Angel X"}
-                      </span>
-
-                      {/* Top Right Status Badge */}
-                      <span className="absolute top-3 right-3 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
-                        {event.status?.replace(/_/g, " ") || "EVENT"}
-                      </span>
-
-                      {/* Date Badge over image */}
-                      <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-sm backdrop-blur-xs">
-                        <CalendarDays className="size-3.5 text-primary-600" />
-                        <span>{formatDate(event.event_date, "d MMMM yyyy")}</span>
+                      <PublicEventPhotos event={event} previewIndex={index} />
+                      <div className="absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2 text-xs font-semibold text-white">
+                        <span className="rounded-full bg-slate-950/85 px-2.5 py-1">
+                          {event.event_type && event.event_type !== "OTHER" ? event.event_type.replace(/_/g, " ") : "TRACE Angel X"}
+                        </span>
+                        <span className="rounded-full bg-primary-700 px-2.5 py-1">
+                          {event.status || "EVENT"}
+                        </span>
                       </div>
+                      {event.event_date && (
+                        <div className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-sm">
+                          <CalendarDays className="size-3.5 text-primary-600" />
+                          <span>{formatDate(event.event_date, "d MMMM yyyy")}</span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Event Content */}
@@ -311,15 +301,15 @@ export const Landing = () => {
                         )}
                       </div>
 
-                      <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-xs">
+                      <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-sm">
                         {event.venue ? (
-                          <p className="flex items-center gap-1.5 font-medium text-slate-500">
+                          <p className="flex min-w-0 items-center gap-1.5 font-medium text-slate-600">
                             <MapPin className="size-4 shrink-0 text-primary-600" />
                             <span className="max-w-[180px] truncate">{event.venue}</span>
                           </p>
                         ) : <div />}
 
-                        <span className="inline-flex items-center gap-1 font-semibold text-primary-700 transition-transform group-hover:translate-x-1">
+                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary-700 transition-transform group-hover:translate-x-1">
                           View Details <ArrowRight className="size-3.5" />
                         </span>
                       </div>
@@ -334,25 +324,28 @@ export const Landing = () => {
 
       {/* CTA */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="relative flex flex-col items-center gap-4 overflow-hidden rounded-2xl border border-primary-800/40 bg-gradient-to-br from-primary-950 via-primary-900 to-primary-950 p-10 text-center text-white shadow-2xl sm:p-14">
-          <div className="pointer-events-none absolute -right-14 -top-14 size-48 rounded-full bg-primary-500/30 blur-3xl"/>
-          <div className="pointer-events-none absolute -bottom-14 -left-14 size-48 rounded-full bg-accent-500/20 blur-3xl"/>
-          <h2 className="relative text-2xl font-bold sm:text-3xl lg:text-4xl">Ready to be part of Angel X?</h2>
-          <p className="relative max-w-xl text-base text-white/80 sm:text-lg">
+        <div className="relative flex flex-col items-center gap-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-900 p-10 text-center text-white shadow-lg sm:p-14">
+          <div className="pointer-events-none absolute -right-20 -top-20 size-56 rounded-full bg-primary-600/15 blur-3xl"/>
+          <div className="pointer-events-none absolute -bottom-20 -left-20 size-56 rounded-full bg-slate-600/20 blur-3xl"/>
+          <h2 className="relative text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">Ready to be part of Angel X?</h2>
+          <p className="relative max-w-xl text-base text-slate-300 sm:text-lg">
             Whether you're building the next great startup or looking for your next investment, TRACE Angel X is
             where it starts.
           </p>
-          <div className="relative mt-3 flex flex-wrap justify-center gap-4">
-            <Link to="/signup/startup">
-              <Button size="lg" className="border-none bg-primary-600 font-semibold text-white shadow-md hover:bg-primary-700">
-                Join as a Startup
-              </Button>
-            </Link>
-            <Link to="/signup/investor">
-              <Button size="lg" variant="outline" className="border-white/50 font-semibold text-white hover:bg-white/10">
-                Join as an Angel
-              </Button>
-            </Link>
+          <div className="relative mt-4 flex flex-wrap justify-center gap-3.5">
+            {paths.map(({ id, to, action }, index) => (
+              <Link
+                key={id}
+                to={to}
+                className={
+                  index === 0
+                    ? "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-semibold text-slate-900 shadow-sm transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                    : "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                }
+              >
+                {action}
+              </Link>
+            ))}
           </div>
         </div>
       </section>

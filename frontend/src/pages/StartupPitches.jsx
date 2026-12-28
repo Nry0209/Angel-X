@@ -85,7 +85,7 @@ export const StartupPitches = () => {
   const { data, loading, error, refetch } = useFetch(getMyPitchSubmissions);
   const pitches = data?.data || [];
   return (
-    <section id="pitches" tabIndex={-1} className="w-full border-b border-slate-200/70 bg-white py-10 sm:py-14 lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-center">
+    <section id="pitches" tabIndex={-1} className="w-full border-b border-slate-200/70 bg-slate-100/75 py-10 sm:py-14 lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-center">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
