@@ -5,6 +5,7 @@ export const getAdminActivity = () => api.get("/admin/activity").then((r) => r.d
 export const getPendingApplications = () => api.get("/admin/applications").then((r) => r.data);
 export const getCohortApplications = (year) => api.get("/admin/cohort-applications", { params: year ? { year } : {} }).then((r) => r.data);
 export const getCohortInvestors = (year) => api.get("/admin/cohort-investors", { params: year ? { year } : {} }).then((r) => r.data);
+export const updateCohortInvestorNda = (id, ndaSigned) => api.put(`/admin/cohort-investors/${id}`, { nda_signed: ndaSigned }).then((r) => r.data);
 export const approveApplication = (id) => api.put(`/admin/applications/${id}/approve`).then((r) => r.data);
 export const rejectApplication = (id) => api.put(`/admin/applications/${id}/reject`).then((r) => r.data);
 export const requestApplicationInformation = (id, message) => api.post(`/admin/applications/${id}/request-information`, { message }).then((r) => r.data);

@@ -15,7 +15,7 @@ import { Button } from "@/components/Button";
 import { MultiSelectDropdown } from "@/components/MultiSelectDropdown";
 import { getAllInvestors, updateInvestorAdmin } from "@/api/investors";
 import { getAdminCohorts, addInvestorToCohort } from "@/api/cohorts";
-import { getCohortInvestors, setUserStatus } from "@/api/admin";
+import { getCohortInvestors, setUserStatus, updateCohortInvestorNda } from "@/api/admin";
 import { getErrorMessage } from "@/lib/api";
 import {
     expertiseOptions,
@@ -75,11 +75,13 @@ export const AdminInvestors = () => {
         ...cohortInvestors.flatMap((investor) => String(investor.investment_interests || "").split(/[;,]/).map((value) => value.trim()).filter(Boolean)),
     ])), [investors, cohortInvestors]);
     const filtered = investors.filter((i) => {
-        const matchesSearch = i.full_name.toLowerCase().includes(search.toLowerCase());
+        const matchesSearch = [i.full_name, i.organization, i.official_email, i.phone, typeof i.user === "string" ? "" : i.user?.email]
+            .some((value) => String(value || "").toLowerCase().includes(search.trim().toLowerCase()));
         const matchesSector = !sector ||
             i.investment_domains?.includes(sector) ||
             i.preferred_sectors?.includes(sector);
-        return !ndaFilter && matchesSearch && matchesSector;
+        const matchesNda = !ndaFilter || (ndaFilter === "SIGNED" ? i.nda_status === "SIGNED" : i.nda_status !== "SIGNED");
+        return matchesSearch && matchesSector && matchesNda;
     });
     const filteredCohortInvestors = cohortInvestors.filter((investor) => {
         const searchTerm = search.trim().toLowerCase();
@@ -134,6 +136,15 @@ export const AdminInvestors = () => {
             toast.error(getErrorMessage(err, "Failed to update access"));
         }
     };
+    const handleCohortNdaToggle = async (investor) => {
+        try {
+            await updateCohortInvestorNda(investor._id, !investor.nda_signed);
+            toast.success(`NDA marked ${investor.nda_signed ? "not signed" : "signed"}`);
+            load();
+        } catch (err) {
+            toast.error(getErrorMessage(err, "Failed to update NDA status"));
+        }
+    };
     return (<div>
       <PageHeader title="Angels" subtitle="Registered Angels and private cohort records. Imported Angels do not have website accounts."/>
 
@@ -141,8 +152,8 @@ export const AdminInvestors = () => {
         <SearchInput value={search} onChange={setSearch} placeholder="Search Angels, organizations, email, or phone..." className="sm:max-w-xs"/>
         <Select value={sector} onChange={(e) => setSector(e.target.value)} placeholder="All sectors" options={sectors.map((s) => ({ label: s, value: s }))} className="sm:max-w-xs"/>
         <Select value={ndaFilter} onChange={(e) => setNdaFilter(e.target.value)} placeholder="All NDA statuses" options={[
-            { label: `NDA signed (${cohortInvestors.filter((investor) => investor.nda_signed).length})`, value: "SIGNED" },
-            { label: `No NDA record (${cohortInvestors.filter((investor) => !investor.nda_signed).length})`, value: "NOT_SIGNED" },
+            { label: `NDA signed (${investors.filter((investor) => investor.nda_status === "SIGNED").length + cohortInvestors.filter((investor) => investor.nda_signed).length})`, value: "SIGNED" },
+            { label: `Not signed (${investors.filter((investor) => investor.nda_status !== "SIGNED").length + cohortInvestors.filter((investor) => !investor.nda_signed).length})`, value: "NOT_SIGNED" },
         ]} className="sm:max-w-xs"/>
       </div>
 
@@ -166,7 +177,7 @@ export const AdminInvestors = () => {
                   <Td>{inv.official_email || user?.email || "—"}</Td>
                   <Td>{inv.phone || "—"}</Td>
                   <Td>{typeof inv.cohort === "string" ? "—" : inv.cohort?.cohort_name || "—"}</Td>
-                  <Td><span className="text-xs text-slate-500">Not recorded</span></Td>
+                  <Td><span className={inv.nda_status === "SIGNED" ? "rounded-full bg-success-50 px-2 py-1 text-xs font-medium text-success-700" : "rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600"}>{inv.nda_status === "SIGNED" ? "Signed" : "Not signed"}</span></Td>
                   <Td>{user && <StatusBadge status={user.account_status}/>}</Td>
                   <Td>
                     <div className="flex gap-2">
@@ -207,6 +218,13 @@ export const AdminInvestors = () => {
                     >
                       <Eye className="size-3.5"/> View details
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCohortNdaToggle(investor)}
+                      className="rounded-lg px-2 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50"
+                    >
+                      Mark {investor.nda_signed ? "not signed" : "signed"}
+                    </button>
                   </Td>
                 </Tr>
             ))}
@@ -220,7 +238,7 @@ export const AdminInvestors = () => {
               <div key={key} className="grid grid-cols-3 gap-3 border-b border-slate-50 pb-2">
                 <span className="text-slate-400">{label}</span>
                 <span className="col-span-2 break-words whitespace-pre-wrap text-slate-700">
-                  {key === "nda_signed" ? (cohortInvestorDetail[key] ? "Yes" : "No matching record") : cohortInvestorDetail[key] || "—"}
+                      {key === "nda_signed" ? (cohortInvestorDetail[key] ? "Signed" : "Not signed") : cohortInvestorDetail[key] || "—"}
                 </span>
               </div>
             ))}
@@ -244,6 +262,10 @@ export const AdminInvestors = () => {
             </div>
             <Textarea label="Bio" value={form.bio || ""} onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value }))}/>
             <Input label="LinkedIn Profile" type="url" value={form.linkedin_url || ""} onChange={(e) => setForm((f) => ({ ...f, linkedin_url: e.target.value }))}/>
+            <Select label="NDA Status" value={form.nda_status || "PENDING"} onChange={(e) => setForm((f) => ({ ...f, nda_status: e.target.value }))} options={[
+              { label: "Not signed", value: "PENDING" },
+              { label: "Signed", value: "SIGNED" },
+            ]}/>
             <MultiSelectDropdown label="Industry Domains" options={industryDomains} value={form.investment_domains || []} onChange={(value) => setForm((f) => ({ ...f, investment_domains: value }))}/>
             {form.investment_domains?.includes("Other") && <Input label="Other Domain" value={form.investment_domain_other || ""} onChange={(e) => setForm((f) => ({ ...f, investment_domain_other: e.target.value }))}/>}
             <MultiSelectDropdown label="Industries / Technologies" options={preferredSectorOptions} value={form.preferred_sectors || []} onChange={(value) => setForm((f) => ({ ...f, preferred_sectors: value }))}/>

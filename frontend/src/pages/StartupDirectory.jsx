@@ -44,7 +44,7 @@ const StartupPeerCard = ({ startup, viewPath }) => {
           <p className="line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{startup.about_product || "Product description not provided."}</p>
         </div>
         <Link to={viewPath} className="mt-4 inline-flex w-fit rounded-lg bg-primary-50 px-3 py-2 text-sm font-semibold text-primary-800 hover:bg-primary-100">
-          View brief and request connection
+          Connect
         </Link>
       </article>
     );
@@ -90,7 +90,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
         <PageHeader title={isStartupViewer ? "Angel X Curated Startups" : "Curated Startups"}
           subtitle={isStartupViewer ? "View other startups by cohort year, domain and product description." : "Explore Angel X finalists. Selection for the Angel pitch does not guarantee funding."}
           action={!isStartupViewer && <a
-            href="https://github.com/Nry0209/TRACE-Startups"
+            href="https://www.tracesrilanka.lk/community/startups"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-primary-800 transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"

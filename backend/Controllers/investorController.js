@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Investor = require("../models/Investor");
 const { investmentDomains } = require("../config/registrationOptions");
+const AdminActivity = require("../models/AdminActivity");
 
 const getInvestors = async (req, res) => {
     try {
@@ -56,11 +57,14 @@ const updateInvestorAdmin = async (req, res) => {
             "visibility",
         ];
         const updates = Object.fromEntries(Object.entries(req.body).filter(([field]) => allowed.includes(field)));
+        for (const field of ["investment_ticket_size_other", "investment_range_min", "investment_range_max", "investment_capacity", "minimum_deal_amount"]) {
+            if (updates[field] === "" || updates[field] === null) delete updates[field];
+        }
         if (Array.isArray(updates.investment_domains) &&
             updates.investment_domains.some((domain) => !investmentDomains.includes(domain))) {
             return res.status(400).json({ success: false, message: "Select valid investment domains" });
         }
-        if (updates.linkedin_url !== undefined &&
+        if (updates.linkedin_url !== undefined && String(updates.linkedin_url).trim() &&
             !/^https?:\/\/(www\.)?linkedin\.com\/in\/[A-Za-z0-9_%/-]+\/?$/i.test(String(updates.linkedin_url).trim())) {
             return res.status(400).json({ success: false, message: "A valid LinkedIn profile URL is required" });
         }
@@ -84,20 +88,18 @@ const updateInvestorAdmin = async (req, res) => {
         }
         const currentInvestor = await Investor.findById(req.params.id);
         if (!currentInvestor) return res.status(404).json({ success: false, message: "Investor not found" });
+        if (updates.investment_capacity !== undefined &&
+            (!Number.isFinite(Number(updates.investment_capacity)) || Number(updates.investment_capacity) < 3000000)) {
+            return res.status(400).json({ success: false, message: "Investment capacity must meet the LKR 3,000,000 programme guideline" });
+        }
         const effectiveCapacity = updates.investment_capacity === undefined
-            ? Number(currentInvestor.investment_capacity)
+            ? Number(currentInvestor.investment_capacity || 0)
             : Number(updates.investment_capacity);
         const effectiveMinimumDeal = updates.minimum_deal_amount === undefined
             ? Number(currentInvestor.minimum_deal_amount || 0)
             : Number(updates.minimum_deal_amount);
-        const effectiveLinkedIn = updates.linkedin_url === undefined ? currentInvestor.linkedin_url : updates.linkedin_url;
-        if (!/^https?:\/\/(www\.)?linkedin\.com\/in\/[A-Za-z0-9_%/-]+\/?$/i.test(String(effectiveLinkedIn || "").trim())) {
-            return res.status(400).json({ success: false, message: "A valid LinkedIn profile URL is required" });
-        }
-        if (!Number.isFinite(effectiveCapacity) || effectiveCapacity < 3000000) {
-            return res.status(400).json({ success: false, message: "Investment capacity must meet the LKR 3,000,000 programme guideline" });
-        }
-        if (effectiveMinimumDeal > effectiveCapacity) {
+        if ((updates.minimum_deal_amount !== undefined || updates.investment_capacity !== undefined) &&
+            effectiveMinimumDeal > effectiveCapacity) {
             return res.status(400).json({ success: false, message: "Minimum deal amount cannot exceed available investment capacity" });
         }
         const investor = await Investor.findByIdAndUpdate(req.params.id, updates, {
@@ -105,6 +107,12 @@ const updateInvestorAdmin = async (req, res) => {
             runValidators: true,
         });
         if (!investor) return res.status(404).json({ success: false, message: "Investor not found" });
+        await AdminActivity.create({
+            admin: req.user.id,
+            action: "UPDATED_INVESTOR",
+            details: `${investor.full_name}${updates.nda_status ? `: NDA ${updates.nda_status.toLowerCase()}` : ""}`,
+            related_id: investor._id,
+        });
         return res.json({ success: true, message: "Investor updated successfully", data: investor });
     } catch (error) {
         return res.status(400).json({ success: false, message: "Investor update failed", error: error.message });

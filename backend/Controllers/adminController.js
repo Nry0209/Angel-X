@@ -219,6 +219,33 @@ const getCohortInvestors = async (req, res) => {
     }
 };
 
+const updateCohortInvestor = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid cohort investor ID" });
+        }
+        if (typeof req.body.nda_signed !== "boolean") {
+            return res.status(400).json({ success: false, message: "NDA status must be true or false" });
+        }
+        const investor = await CohortInvestor.findByIdAndUpdate(
+            req.params.id,
+            { $set: { nda_signed: req.body.nda_signed } },
+            { new: true, runValidators: true }
+        );
+        if (!investor) return res.status(404).json({ success: false, message: "Cohort investor not found" });
+        await AdminActivity.create({
+            admin: req.user.id,
+            action: "UPDATED_COHORT_INVESTOR_NDA",
+            details: `${investor.full_name}: NDA ${investor.nda_signed ? "signed" : "not signed"} (${investor.cohort_year})`,
+            related_id: investor._id,
+        });
+        return res.json({ success: true, message: "Cohort investor updated", data: investor });
+    } catch (error) {
+        console.error("Failed to update cohort investor:", error);
+        return res.status(500).json({ success: false, message: "Failed to update cohort investor" });
+    }
+};
+
 const requestApplicationInformation = async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -617,6 +644,7 @@ module.exports = {
     getPendingApplications,
     getCohortApplications,
     getCohortInvestors,
+    updateCohortInvestor,
     requestApplicationInformation,
     approveUser,
     rejectUser,

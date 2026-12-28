@@ -16,6 +16,7 @@ const {
     getPendingApplications,
     getCohortApplications,
     getCohortInvestors,
+    updateCohortInvestor,
     requestApplicationInformation,
     approveUser,
     rejectUser,
@@ -61,6 +62,7 @@ router.post("/cohorts/:id/investors/:investorId", addInvestorToCohort);
 router.get("/applications",getPendingApplications);
 router.get("/cohort-applications", getCohortApplications);
 router.get("/cohort-investors", getCohortInvestors);
+router.put("/cohort-investors/:id", updateCohortInvestor);
 router.post("/applications/:id/request-information", requestApplicationInformation);
 router.put("/applications/:id/approve",approveUser);
 router.put("/applications/:id/reject",rejectUser);
