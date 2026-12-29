@@ -185,10 +185,12 @@ export const StartupSignup = () => {
   ];
 
   return (
-    <Card className="w-full max-w-4xl p-5 sm:p-8">
-      <AuthBrandPanel detail="Startup registration" />
-      <h1 className="text-2xl font-bold text-slate-900">{reviewing ? "Review Your Startup Application" : "Join as a Startup"}</h1>
-      <p className="mt-1 text-sm text-slate-500">{reviewing ? "Check your details before submitting." : "Tell TRACE about your startup and your journey to investment."}</p>
+    <Card className="auth-light-card relative overflow-hidden w-full max-w-4xl rounded-3xl p-6 sm:p-9">
+      <AuthBrandPanel
+        eyebrow="TRACE Angel X · Startup Registration"
+        title={reviewing ? "Review Your Startup Application" : "Join as a Startup"}
+        subtitle={reviewing ? "Check your details before submitting." : "Tell TRACE about your startup and your journey to investment."}
+      />
       {!reviewing && <div className="mt-5"><div className="mb-2 flex justify-between text-xs font-medium text-slate-500"><span>Application progress</span><span>{progress} of 5</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-primary-600 transition-all" style={{ width: `${progress * 20}%` }}/></div></div>}
       {error && <Alert tone="danger" className="mt-5">{error}</Alert>}
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">

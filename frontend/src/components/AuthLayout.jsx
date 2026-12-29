@@ -54,12 +54,12 @@ export const AuthLayout = () => {
           }
         }}
       >
-        <div className="relative my-auto flex w-full max-w-2xl justify-center">
+        <div className="relative my-auto flex w-full max-w-4xl justify-center">
           <div className="relative w-fit max-w-full">
             {/* Close 'X' Button that returns to Home */}
             <Link
               to="/"
-              className="absolute -top-3.5 -right-3.5 z-50 flex size-9 items-center justify-center rounded-full bg-white text-slate-500 shadow-xl ring-1 ring-slate-200 transition-all hover:bg-slate-100 hover:text-slate-900 hover:scale-105"
+              className="absolute -top-3.5 -right-3.5 z-50 flex size-9 items-center justify-center rounded-full bg-white text-slate-500 shadow-xl ring-1 ring-slate-200 transition-all hover:scale-105 hover:bg-slate-100 hover:text-slate-900"
               title="Close and return to Home"
               aria-label="Close and return to Home"
             >

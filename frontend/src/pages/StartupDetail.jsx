@@ -25,7 +25,7 @@ const StartupLogo = ({ startup, className = "size-20" }) => {
     const isStaticLogo = startup.logo_url?.startsWith("/startup-logos/") || (!startup.logo_url && Boolean(mappedLogo));
 
     return (
-      <div className={`relative flex ${className} shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#d1c1da] bg-gradient-to-br from-[#eee8f2] via-[#e4d9eb] to-[#d5c5df] p-2 shadow-sm`}>
+      <div className={`relative flex ${className} shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-primary-200 bg-gradient-to-br from-primary-50 via-primary-100 to-primary-200 p-2 shadow-sm`}>
         <Building2 className="size-12 text-primary-700/40"/>
         {logoUrl && !failed && (isStaticLogo ? (
           <img
@@ -224,14 +224,14 @@ export const StartupDetail = () => {
             <ArrowLeft className="size-4"/> Back
           </button>
 
-          <section className="relative mb-5 overflow-hidden rounded-2xl border border-[#d1c1da] bg-gradient-to-r from-white via-[#f2edf5] to-[#e4d9eb] px-5 py-5 shadow-sm sm:px-8 sm:py-6">
+          <section className="relative mb-5 overflow-hidden rounded-2xl border border-primary-200 bg-gradient-to-r from-white via-primary-50 to-primary-100 px-5 py-5 shadow-sm sm:px-8 sm:py-6">
             <div aria-hidden="true" className="absolute -bottom-20 -right-8 h-40 w-64 rotate-[-18deg] rounded-full bg-primary-300/25 blur-2xl" />
             <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
               <StartupLogo startup={startup} className="size-24 sm:size-28" />
               <span aria-hidden="true" className="hidden h-20 w-px shrink-0 bg-primary-200 sm:block" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="primary" className="border border-[#d1c1da] bg-[#e7ddea]">{isFinalist ? "Angel X Curated" : "Angel X Application"}</Badge>
+                  <Badge tone="primary" className="border border-primary-200 bg-primary-100">{isFinalist ? "Angel X Curated" : "Angel X Application"}</Badge>
                   {startup.cohort_year && <Badge tone="primary" className="border border-primary-200 bg-white">Cohort {startup.cohort_year}</Badge>}
                 </div>
                 <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-3xl">{startup.startup_name}</h1>
@@ -243,7 +243,7 @@ export const StartupDetail = () => {
           <div className="grid items-stretch gap-4 lg:grid-cols-[1.55fr_0.9fr]">
             <div className="space-y-4">
               <Card className="overflow-hidden border-primary-100 bg-white shadow-sm">
-                <CardHeader title="Startup Pitch" className="bg-[#e7ddea]" action={<Megaphone className="size-5 text-primary-700" />} />
+                <CardHeader title="Startup Pitch" className="bg-primary-100/70" action={<Megaphone className="size-5 text-primary-700" />} />
                 <CardBody>
                   <p className="whitespace-pre-wrap text-sm leading-6 text-slate-800">{startup.description || "No pitch description provided."}</p>
                   <div className="mt-4 flex items-start gap-2 border-t border-primary-100 pt-3 text-sm leading-5 text-slate-600">
@@ -257,11 +257,11 @@ export const StartupDetail = () => {
               </Card>
 
               <Card className="overflow-hidden border-primary-100 bg-white shadow-sm">
-                <CardHeader title="Investment Information" className="bg-[#e7ddea]" action={<Layers className="size-5 text-primary-700" />} />
+                <CardHeader title="Investment Information" className="bg-primary-100/70" action={<Layers className="size-5 text-primary-700" />} />
                 <CardBody className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl bg-[#f0eaf3] p-3"><p className="text-xs text-slate-600">Investment Sought (LKR)</p><p className="mt-1 font-bold text-slate-950">{startup.investment_sought_lkr || "Not specified"}</p></div>
-                  <div className="rounded-xl bg-[#f0eaf3] p-3"><p className="text-xs text-slate-600">Equity Offered</p><p className="mt-1 font-bold text-slate-950">{startup.equity_offered_percent ? `${startup.equity_offered_percent}%` : "Not specified"}</p></div>
-                  <div className="rounded-xl bg-[#f0eaf3] p-3"><p className="text-xs text-slate-600">Gross Sales Revenue YTD</p><p className="mt-1 font-bold text-slate-950">{[startup.gross_sales_revenue_ytd_a, startup.gross_sales_revenue_ytd_b].filter(Boolean).join(" / ") || "Not specified"}</p></div>
+                  <div className="rounded-xl bg-primary-50 p-3"><p className="text-xs text-slate-600">Investment Sought (LKR)</p><p className="mt-1 font-bold text-slate-950">{startup.investment_sought_lkr || "Not specified"}</p></div>
+                  <div className="rounded-xl bg-primary-50 p-3"><p className="text-xs text-slate-600">Equity Offered</p><p className="mt-1 font-bold text-slate-950">{startup.equity_offered_percent ? `${startup.equity_offered_percent}%` : "Not specified"}</p></div>
+                  <div className="rounded-xl bg-primary-50 p-3"><p className="text-xs text-slate-600">Gross Sales Revenue YTD</p><p className="mt-1 font-bold text-slate-950">{[startup.gross_sales_revenue_ytd_a, startup.gross_sales_revenue_ytd_b].filter(Boolean).join(" / ") || "Not specified"}</p></div>
                   <div className="flex items-center gap-3 border-t border-primary-100 pt-3 sm:col-span-3">
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700"><Handshake className="size-5" /></span>
                     <div><p className="text-xs text-slate-600">Seeking Investment</p><p className="font-bold text-slate-950">{startup.investment_seeking ? "Yes" : "Not specified"}</p></div>
@@ -270,7 +270,7 @@ export const StartupDetail = () => {
               </Card>
             </div>
 
-            <Card className="relative overflow-hidden border-primary-100 bg-gradient-to-b from-white via-white to-[#eee8f2] shadow-sm">
+            <Card className="relative overflow-hidden border-primary-100 bg-gradient-to-b from-white via-white to-primary-50 shadow-sm">
               <CardHeader title="Use of Funds and Vision" className="bg-white/80" action={<Target className="size-5 text-primary-700" />} />
               <CardBody className="relative z-10 space-y-5">
                 {fundAllocation.length > 0 && <FundAllocationChart items={fundAllocation} investmentAmount={startup.investment_sought_lkr} />}
@@ -279,7 +279,7 @@ export const StartupDetail = () => {
             </Card>
           </div>
 
-          <Card className="mt-5 border-[#d1c1da] bg-gradient-to-r from-[#e9e1ee] via-white to-[#e9e1ee] shadow-sm">
+          <Card className="mt-5 border-primary-200 bg-gradient-to-r from-primary-100/70 via-white to-primary-100/70 shadow-sm">
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0 flex-1 border-l-4 border-primary-600 pl-4">
                 <h2 className="text-lg font-extrabold text-primary-950">{!isFinalist ? "Application stage" : requestApproved ? "Connection approved" : "Request a connection through TRACE"}</h2>
@@ -306,7 +306,7 @@ export const StartupDetail = () => {
             </div>
           </Card>
 
-          <p className="mt-3 flex items-start gap-2 rounded-xl bg-[#e9e1ee] px-4 py-3 text-xs leading-5 text-primary-900">
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-primary-100/70 px-4 py-3 text-xs leading-5 text-primary-900">
             <Info className="mt-0.5 size-4 shrink-0" />
             <span>{isFinalist ? "This startup was included as a final Angel-pitch participant for its cohort. This does not confirm that an investment was made. Founder contact details remain private until TRACE approves a connection request." : `This startup is listed at the ${selectionStageLabel} stage. Angel introductions are available for the final curated list.`}</span>
           </p>
@@ -459,7 +459,7 @@ export const StartupDetail = () => {
           </Card>
         )}
 
-        <Card className="border border-[#d1c1da] bg-[#e7ddea] p-6 text-center text-slate-950">
+        <Card className="border border-primary-200 bg-primary-100 p-6 text-center text-slate-950">
           <h3 className="text-lg font-semibold">Interested in this startup?</h3>
           <p className="mt-1 text-sm text-slate-700">{startup.contact_access_status === "ACCEPTED" ? "Contact access has been approved by TRACE." : isStartupViewer ? "An admin will review your request. If approved, the founder’s name and contact details will appear above." : viewerNdaStatus === "SIGNED" ? "Your request will be sent to an admin for review." : "TRACE will check your NDA when reviewing the request. If it is unsigned, the request will be rejected and you will be notified by email."}</p>
           <p className="mt-2 text-xs text-slate-700">Pitch decks and videos are not available in the directory. Contact TRACE to request them; videos are shared manually by email.</p>

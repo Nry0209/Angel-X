@@ -37,7 +37,7 @@ export const StartupCard = ({ startup, viewPath }) => {
     to={viewPath}
     className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-primary-400 hover:shadow-xl"
   >
-    <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-[#eee8f2] via-[#e4d8eb] to-[#d6c5e0] sm:h-52">
+    <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-primary-50 via-primary-100 to-primary-200 sm:h-52">
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="absolute -left-12 -top-20 size-56 rounded-full bg-primary-500/10 blur-3xl"/>
         <div className="absolute -bottom-24 -right-10 size-56 rounded-full bg-accent-500/10 blur-3xl"/>

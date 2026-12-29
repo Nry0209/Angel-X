@@ -1,6 +1,6 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { ArrowUpRight, Handshake, Sparkles, Trophy, TrendingUp } from "lucide-react";
+import { Handshake, Sparkles, Trophy, TrendingUp } from "lucide-react";
 import { useFetch } from "@/hooks/useFetch";
 import { getMyInvestmentSuccess, updateMyInvestmentSuccess } from "@/api/programme";
 import { getErrorMessage } from "@/lib/api";
@@ -54,7 +54,7 @@ const InvestmentSuccess = () => {
           </div>
         </section>
       ) : (
-        <section className="flex flex-col gap-4 rounded-2xl border border-[#d8c9e0] bg-gradient-to-r from-[#eee8f2] via-white to-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <section className="flex flex-col gap-4 rounded-2xl border border-primary-200 bg-gradient-to-r from-primary-50 via-white to-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="flex items-start gap-3.5">
             <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-primary-700 shadow-sm ring-1 ring-primary-100"><Trophy className="size-5" /></span>
             <div><p className="font-bold text-slate-900">Funding milestone</p><p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">Secured an investment? Share the milestone with TRACE and keep your programme record up to date.</p></div>
@@ -83,15 +83,12 @@ const InvestmentSuccess = () => {
 
 export const StartupInvestments = () => (
   <div className="mx-auto max-w-6xl space-y-6 pb-10">
-    <header className="relative overflow-hidden rounded-3xl border border-[#d6c6df] bg-gradient-to-br from-[#eee8f2] via-[#e6dbea] to-[#d9c9e2] px-6 py-7 text-slate-950 shadow-lg sm:px-8 sm:py-9">
-      <div aria-hidden="true" className="absolute -right-12 -top-24 size-72 rounded-full bg-primary-500/10 blur-3xl" />
-      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#cbb9d7] bg-white/65 px-3 py-1.5 text-xs font-semibold text-primary-900"><Sparkles className="size-3.5" /> TRACE Angel X · Funding</span>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Investment Overview</h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-700 sm:text-base">Track Angel conversations, manage introductions, and share your funding milestones in one place.</p>
-        </div>
-        <a href="#opportunities" className="inline-flex w-fit items-center gap-2 rounded-xl bg-primary-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary-800">View activity <ArrowUpRight className="size-4" /></a>
+    <header className="relative overflow-hidden rounded-3xl border border-primary-800 bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 px-6 py-7 text-white shadow-lg sm:px-8 sm:py-9">
+      <div aria-hidden="true" className="absolute -right-12 -top-24 size-72 rounded-full bg-white/10 blur-3xl" />
+      <div className="relative max-w-2xl">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white"><Sparkles className="size-3.5" /> TRACE Angel X · Funding</span>
+        <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Investment Overview</h1>
+        <p className="mt-2 text-sm leading-relaxed text-primary-100 sm:text-base">Track Angel conversations, manage introductions, and share your funding milestones in one place.</p>
       </div>
     </header>
 

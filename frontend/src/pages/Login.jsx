@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { Checkbox } from "@/components/Checkbox";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
@@ -44,10 +44,11 @@ export const Login = () => {
             setLoading(false);
         }
     };
-    return (<Card className="w-[92vw] max-w-lg rounded-2xl p-8 shadow-2xl sm:w-[500px] sm:p-11">
-      <AuthBrandPanel detail="Secure access to your startup and investor workspace." />
-      <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Welcome Back</h1>
-      <p className="mt-1.5 text-sm text-slate-500 sm:text-base">Sign in to your TRACE Angel X account.</p>
+    return (<Card className="auth-light-card relative overflow-hidden w-[92vw] max-w-lg rounded-3xl p-8 shadow-2xl sm:w-[480px] sm:p-10">
+      <AuthBrandPanel
+        title="Welcome Back"
+        subtitle="Sign in to your TRACE Angel X account."
+      />
 
       {error && (<Alert tone="danger" className="mt-5">
           {error}
@@ -64,8 +65,8 @@ export const Login = () => {
           </Link>
         </div>
 
-        <Button type="submit" size="lg" fullWidth loading={loading} className="mt-2 text-base font-semibold shadow-sm">
-          Sign In
+        <Button type="submit" size="lg" fullWidth loading={loading} className="mt-2 rounded-xl text-base font-semibold">
+          Sign In <ArrowRight className="size-4" />
         </Button>
       </form>
 

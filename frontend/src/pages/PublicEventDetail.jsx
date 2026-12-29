@@ -53,7 +53,7 @@ const Participation = () => {
         </div>
       )}
       <p className="mt-5 border-t border-white/20 pt-4 text-sm text-primary-100">
-        Questions? <a className="font-medium text-white hover:underline" href="mailto:connect@trace.lk">connect@trace.lk</a>
+        Questions? <a className="font-medium text-white hover:underline" href="mailto:innovation@trace.lk">innovation@trace.lk</a>
       </p>
     </aside>
   );

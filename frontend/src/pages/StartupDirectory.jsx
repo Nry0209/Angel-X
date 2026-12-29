@@ -182,7 +182,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
         )}
 
         {/* Filter Bar */}
-        <div className="rounded-2xl border border-[#d8c9e0] bg-[#eee8f2] p-4 sm:p-5">
+        <div className="rounded-2xl border border-primary-200 bg-primary-50 p-4 sm:p-5">
           <div className={`grid items-end gap-4 sm:grid-cols-2 ${isStartupViewer ? "xl:grid-cols-2" : "xl:grid-cols-[minmax(190px,1.2fr)_minmax(145px,.8fr)_minmax(205px,1.2fr)_minmax(170px,.9fr)_minmax(150px,.8fr)]"}`}>
             <div className="w-full">
               <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">

@@ -18,32 +18,32 @@ const loadCohort = async () => {
 export const StartupCohort = () => {
   const { data: cohort, loading, error } = useFetch(loadCohort);
   return <div className="space-y-7 pb-8">
-    <section className="relative overflow-hidden rounded-[1.75rem] border border-[#d6c6df] bg-gradient-to-br from-[#eee8f2] via-[#e6dbea] to-[#d9c9e2] p-5 text-slate-950 shadow-lg sm:p-8">
-      <div aria-hidden="true" className="absolute -right-12 -top-20 size-72 rounded-full bg-primary-500/10 blur-3xl" />
+    <section className="relative overflow-hidden rounded-[1.75rem] border border-primary-800 bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 p-5 text-white shadow-lg sm:p-8">
+      <div aria-hidden="true" className="absolute -right-12 -top-20 size-72 rounded-full bg-white/10 blur-3xl" />
       <div className="relative">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#cbb9d7] bg-white/65 px-3 py-1.5 text-xs font-semibold text-primary-900"><Users className="size-3.5" /> TRACE Angel X Programme</span>
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white"><Users className="size-3.5" /> TRACE Angel X Programme</span>
         <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Angel X Cohort</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-700 sm:text-base">Your programme, application review, and cohort details in one place.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-primary-100 sm:text-base">Your programme, application review, and cohort details in one place.</p>
           </div>
-          <Link to="/startup/investments#introductions" className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-primary-800">
+          <Link to="/startup/investments#introductions" className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl border border-primary-200 bg-gradient-to-br from-primary-50 via-primary-100 to-primary-200 px-5 py-3 text-sm font-bold text-primary-900 shadow-sm transition hover:from-white hover:to-primary-100">
             Explore Angel introductions <ArrowRight className="size-4" />
           </Link>
         </div>
 
-        <div className="mt-6 grid items-start gap-4 border-t border-[#cbb9d7] pt-5 lg:grid-cols-2">
+        <div className="mt-6 grid items-start gap-4 border-t border-white/20 pt-5 lg:grid-cols-2">
           <section id="evaluation" tabIndex={-1} className="scroll-mt-24 space-y-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-950">Application review</h2>
-              <p className="mt-1 text-sm text-slate-700">See where your application stands and what comes next.</p>
+              <h2 className="text-lg font-bold text-white">Application review</h2>
+              <p className="mt-1 text-sm text-primary-100">See where your application stands and what comes next.</p>
             </div>
-            <StartupEvaluationStatus className="border-[#d7c9e0] bg-white" headerClassName="bg-[#e7ddea]" />
+            <StartupEvaluationStatus className="border-primary-200 bg-white text-slate-950" headerClassName="bg-primary-100/70" />
           </section>
 
-          <Card className="overflow-hidden border-[#d7c9e0] bg-white shadow-sm">
+          <Card className="overflow-hidden border-primary-200 bg-white text-slate-950 shadow-sm">
             <CardHeader
-              className="bg-[#e7ddea]"
+              className="bg-primary-100/70"
               title={<span className="flex items-center gap-2"><Users className="size-5 text-primary-600" />Your cohort</span>}
               subtitle={loading ? "Loading cohort details…" : cohort?.cohort_name || "Cohort assignment"}
               action={cohort?.status && <StatusBadge status={cohort.status} />}

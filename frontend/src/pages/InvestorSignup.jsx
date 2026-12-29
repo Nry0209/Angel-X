@@ -255,10 +255,12 @@ export const InvestorSignup = () => {
   ];
 
   return (
-    <Card className="w-full max-w-4xl p-5 sm:p-8">
-      <AuthBrandPanel detail="Investor registration" />
-      <h1 className="text-2xl font-bold text-slate-900">Join as an Angel</h1>
-      <p className="mt-1 text-sm text-slate-500">Tell TRACE about your investment focus, capacity, and expertise to apply for TRACE Angel X.</p>
+    <Card className="auth-light-card relative overflow-hidden w-full max-w-4xl rounded-3xl p-6 sm:p-9">
+      <AuthBrandPanel
+        eyebrow="TRACE Angel X · Investor Registration"
+        title="Join as an Angel"
+        subtitle="Tell TRACE about your investment focus, capacity, and expertise to apply for TRACE Angel X."
+      />
       {error && <Alert tone="danger" className="mt-5">{error}</Alert>}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
