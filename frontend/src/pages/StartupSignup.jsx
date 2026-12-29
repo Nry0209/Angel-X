@@ -294,7 +294,7 @@ export const StartupSignup = () => {
               <Checkbox required label="I agree to sign and comply with the TRACE Angel X Non-Disclosure Agreement (NDA)." checked={confirmations.nda_acknowledged} onChange={(e) => setConfirmations((c) => ({...c,nda_acknowledged:e.target.checked}))}/>
               <p className="-mt-2 ml-7 text-xs text-slate-500">This acknowledgement is not a signed NDA. TRACE will arrange NDA signing separately.</p>
               <div className="rounded-lg border border-primary-100 bg-primary-50 p-3"><Checkbox label="I consent to my startup profile and submitted business information being visible to verified Angels after TRACE approval." checked={confirmations.investor_visibility_consent} onChange={(e) => setConfirmations((c) => ({...c,investor_visibility_consent:e.target.checked}))}/></div>
-              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("path")}><ArrowLeft className="size-4"/> Back</Button><Button type="submit"><CheckCircle2 className="size-4"/> Review Application</Button></div>
+              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("path")}><ArrowLeft className="size-4"/> Back</Button><Button type="submit"><CheckCircle2 className="size-4"/> Submit</Button></div>
             </section>}
           </>
         ) : (

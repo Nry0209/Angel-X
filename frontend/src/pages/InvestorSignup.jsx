@@ -396,7 +396,7 @@ export const InvestorSignup = () => {
             </section>
 
             <div className="flex justify-end border-t border-slate-100 pt-5">
-              <Button type="submit"><CheckCircle2 className="size-4"/> Review Application</Button>
+              <Button type="submit"><CheckCircle2 className="size-4"/> Submit</Button>
             </div>
           </>
         ) : (

@@ -100,7 +100,7 @@ export const StartupPitches = () => {
               <Presentation className="size-6" />
             </span>
             <div>
-              <p className="text-base font-semibold text-slate-900">No pitch decks or videos uploaded yet</p>
+              {/* <p className="text-base font-semibold text-slate-900">My pitch</p> */}
               <p className="mt-1 text-sm text-slate-500">Upload a pitch presentation or video from My Profile → Edit Profile.</p>
             </div>
           </div>

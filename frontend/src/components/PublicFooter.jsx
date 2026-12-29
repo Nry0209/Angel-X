@@ -32,14 +32,14 @@ export const PublicFooter = () => {
               <p>Maradana,</p>
               <p>Colombo 10.</p>
               <p className="pt-2 text-slate-300">
-                +94 701 800 786 | +94 753 637 293
+                +94 701 810 494 | +94 778 043 772
               </p>
               <p>
                 <a
-                  href="mailto:connect@trace.lk"
+                  href="mailto:innovation@trace.lk"
                   className="text-slate-300 transition-colors hover:text-white"
                 >
-                  connect@trace.lk
+                  innovation@trace.lk
                 </a>
               </p>
             </div>
@@ -97,7 +97,7 @@ export const PublicFooter = () => {
             <div className="flex items-center gap-2.5">
               {/* Facebook */}
               <a
-                href="https://facebook.com"
+                href="https://web.facebook.com/TRACEANGELX"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Facebook"
@@ -110,7 +110,7 @@ export const PublicFooter = () => {
 
               {/* Twitter / X */}
               <a
-                href="https://twitter.com"
+                href="https://www.instagram.com/trace_srilanka/?hl=en"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Twitter"
@@ -123,7 +123,7 @@ export const PublicFooter = () => {
 
               {/* Instagram */}
               <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/trace_srilanka/?hl=en"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Instagram"
@@ -136,7 +136,7 @@ export const PublicFooter = () => {
 
               {/* LinkedIn */}
               <a
-                href="https://linkedin.com"
+                href="https://www.linkedin.com/company/trace-angel-x/posts/"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="LinkedIn"
