@@ -90,15 +90,26 @@ export const AdminStartups = () => {
         [
             ...cohorts.map((cohort) => Number(cohort.year)),
             ...intakeApplications.map((application) => Number(application.cohort_year)),
+            ...startups.map((startup) => Number(typeof startup.cohort === "string" ? null : startup.cohort?.year)),
         ].filter(Number.isInteger)
-    )).sort((left, right) => right - left), [cohorts, intakeApplications]);
+    )).sort((left, right) => right - left), [cohorts, intakeApplications, startups]);
     const selectionStageCounts = useMemo(() => {
         const stagesByCompany = new Map();
         intakeApplications
             .filter((application) => !cohortYear || String(application.cohort_year) === cohortYear)
             .forEach((application) => {
                 const stages = Array.isArray(application.selection_stages) ? application.selection_stages : [];
-                const companyKey = getSelectionCompanyKey(application);
+                const companyKey = `${application.cohort_year}:${getSelectionCompanyKey(application)}`;
+                const companyStages = stagesByCompany.get(companyKey) || new Set();
+                stages.forEach((selection) => companyStages.add(selection));
+                stagesByCompany.set(companyKey, companyStages);
+            });
+        startups
+            .filter((startup) => !cohortYear || String(typeof startup.cohort === "string" ? "" : startup.cohort?.year) === cohortYear)
+            .forEach((startup) => {
+                const cohort = typeof startup.cohort === "string" ? "" : startup.cohort?.year || "";
+                const companyKey = `${cohort}:${getSelectionCompanyKey({ business_name: startup.startup_name })}`;
+                const stages = Array.isArray(startup.selection_stages) ? startup.selection_stages : [];
                 const companyStages = stagesByCompany.get(companyKey) || new Set();
                 stages.forEach((selection) => companyStages.add(selection));
                 stagesByCompany.set(companyKey, companyStages);
@@ -117,12 +128,31 @@ export const AdminStartups = () => {
             if (stages.size === 0) counts.UNCLASSIFIED += 1;
         }
         const include2026 = !cohortYear || cohortYear === "2026";
-        counts.ROUND_1 = include2026 ? Number(selectionCounts.roundOneSelected || 0) : 0;
-        counts.ROUND_2 = include2026 ? Number(selectionCounts.roundTwoSelected || 0) : 0;
-        counts.MINI_PITCH = include2026 ? Number(selectionCounts.miniPitchParticipants || 0) : 0;
-        counts.ANGEL_X_FINALIST = include2026 ? Number(selectionCounts.finalInvestorPitchParticipants || 0) : 0;
+        if (include2026) {
+            const selectedCountKeys = ["ROUND_1", "ROUND_2", "MINI_PITCH", "ANGEL_X_FINALIST"];
+            const imported2026Counts = Object.fromEntries(selectedCountKeys.map((selection) => [
+                selection,
+                Array.from(stagesByCompany.entries()).filter(([key, stages]) => key.startsWith("2026:") && stages.has(selection)).length,
+            ]));
+            const registered2026Counts = Object.fromEntries(selectedCountKeys.map((selection) => [
+                selection,
+                startups.filter((startup) =>
+                    String(typeof startup.cohort === "string" ? "" : startup.cohort?.year) === "2026" &&
+                    (startup.selection_stages || []).includes(selection)
+                ).length,
+            ]));
+            const summary2026Counts = {
+                ROUND_1: Number(selectionCounts.roundOneSelected || 0),
+                ROUND_2: Number(selectionCounts.roundTwoSelected || 0),
+                MINI_PITCH: Number(selectionCounts.miniPitchParticipants || 0),
+                ANGEL_X_FINALIST: Number(selectionCounts.finalInvestorPitchParticipants || 0),
+            };
+            for (const selection of selectedCountKeys) {
+                counts[selection] = counts[selection] - imported2026Counts[selection] + summary2026Counts[selection] + registered2026Counts[selection];
+            }
+        }
         return counts;
-    }, [cohortYear, intakeApplications, selectionCounts]);
+    }, [cohortYear, intakeApplications, selectionCounts, startups]);
     const filtered = startups.filter((s) => {
         const searchTerm = search.trim().toLowerCase();
         const userEmail = typeof s.user === "string" ? "" : s.user?.email || "";
@@ -136,7 +166,10 @@ export const AdminStartups = () => {
             (readiness === "BUSINESS_READY" && s.readiness_category === "OPERATING_GROWTH_READY");
         const startupCohortYear = typeof s.cohort === "string" ? null : s.cohort?.year;
         const matchesCohortYear = !cohortYear || String(startupCohortYear) === cohortYear;
-        return !selectionStage && matchesSearch && matchesIndustry && matchesStage && matchesReadiness && matchesCohortYear;
+        const selectionStages = Array.isArray(s.selection_stages) ? s.selection_stages : [];
+        const matchesSelectionStage = !selectionStage ||
+            (selectionStage === "UNCLASSIFIED" ? selectionStages.length === 0 : selectionStages.includes(selectionStage));
+        return matchesSearch && matchesIndustry && matchesStage && matchesReadiness && matchesCohortYear && matchesSelectionStage;
     });
     const filteredIntakeApplications = intakeApplications.filter((application) => {
         const searchTerm = search.trim().toLowerCase();
@@ -228,8 +261,8 @@ export const AdminStartups = () => {
         <span className="rounded-full bg-slate-100 px-3 py-1">Final Angel Pitch: {selectionStageCounts.ANGEL_X_FINALIST}</span>
       </div>
       {(industry || stage) && <p className="-mt-3 mb-4 text-xs text-slate-500">Industry and stage filters apply to registered startup profiles; imported applications remain visible because those fields were not collected.</p>}
-      {selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection-stage filters apply to imported cohort applications; registered startup profiles are hidden while a selection stage is selected.</p>}
-      {!selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection counts reflect the selected cohort year. Applications may appear in multiple stages.</p>}
+      {selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection-stage filters include registered startup profiles and imported cohort applications.</p>}
+      {!selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection counts reflect the selected cohort year. Startups may appear in multiple stages.</p>}
 
       {loading ? (<PageLoader />) : filtered.length === 0 && filteredIntakeApplications.length === 0 ? (<EmptyState icon={<Building2 className="size-6"/>} title="No startups or applications found"/>) : (<Table>
           <Thead>
@@ -261,7 +294,9 @@ export const AdminStartups = () => {
                   <Td>{s.phone || "—"}</Td>
                   <Td>{s.industry || "—"}</Td>
                   <Td><StageBadge stage={s.startup_stage}/></Td>
-                  <Td>—</Td>
+                  <Td>{Array.isArray(s.selection_stages) && s.selection_stages.length > 0
+                    ? s.selection_stages.map((selection) => selectionStageLabels[selection] || selection).join(", ")
+                    : "Not yet classified"}</Td>
                   <Td>{typeof s.cohort === "string" ? "—" : s.cohort?.year || "—"}</Td>
                   <Td>{user && <StatusBadge status={user.account_status}/>}</Td>
                   <Td>

@@ -13,7 +13,7 @@ const getEvaluations = async (req, res) => {
             ...(req.query.status ? { evaluation_status: req.query.status } : {}),
         };
         const startups = await Startup.find(startupFilter)
-            .select("startup_name industry location evaluation_status createdAt")
+            .select("startup_name industry location evaluation_status selection_stages createdAt")
             .sort({ createdAt: -1 });
         const evaluations = await StartupEvaluation.find({ startup: { $in: startups.map((startup) => startup._id) } })
             .populate("updated_by", "email")
@@ -50,7 +50,7 @@ const getEvaluation = async (req, res) => {
 const saveEvaluation = async (req, res) => {
     try {
         const { startupId } = req.params;
-        const { status, scores, comment, decision_reason } = req.body;
+        const { status, scores, comment, decision_reason, selection_stages: selectionStages } = req.body;
         const allowedStatuses = [
             "APPLICATION_RECEIVED",
             "UNDER_REVIEW",
@@ -78,12 +78,26 @@ const saveEvaluation = async (req, res) => {
                 return res.status(400).json({ success: false, message: "Evaluation scores are invalid" });
             }
         }
+        const validSelectionStages = ["ROUND_1", "ROUND_2", "MINI_PITCH", "ANGEL_X_FINALIST"];
+        if (selectionStages !== undefined && (
+            !Array.isArray(selectionStages) ||
+            selectionStages.some((stage) => !validSelectionStages.includes(stage))
+        )) {
+            return res.status(400).json({ success: false, message: "Startup selection stages are invalid" });
+        }
+        const nextSelectionStages = selectionStages === undefined
+            ? [...(startup.selection_stages || [])]
+            : [...new Set(selectionStages)];
+        if (status === "PITCHING_SELECTED" && !nextSelectionStages.includes("ANGEL_X_FINALIST")) {
+            nextSelectionStages.push("ANGEL_X_FINALIST");
+        }
+        const nextStatus = nextSelectionStages.includes("ANGEL_X_FINALIST") ? "PITCHING_SELECTED" : status;
 
         const evaluation = await StartupEvaluation.findOneAndUpdate(
             { startup: startupId },
             {
                 $set: {
-                    ...(status ? { status } : {}),
+                    ...(nextStatus ? { status: nextStatus } : {}),
                     ...(scores !== undefined ? { scores } : {}),
                     ...(decision_reason !== undefined ? { decision_reason: String(decision_reason).slice(0, 2000) } : {}),
                     updated_by: req.user.id,
@@ -100,19 +114,22 @@ const saveEvaluation = async (req, res) => {
             },
             { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
         );
-        if (status) startup.evaluation_status = status;
+        if (nextStatus) startup.evaluation_status = nextStatus;
+        if (selectionStages !== undefined || nextStatus === "PITCHING_SELECTED") {
+            startup.selection_stages = nextSelectionStages;
+        }
         await startup.save();
         await logAdminActivity({
             admin: req.user.id,
             action: "UPDATED_STARTUP_EVALUATION",
-            details: `Startup ${startup._id}: ${status || "progress saved"}`,
+            details: `Startup ${startup._id}: ${nextStatus || "progress saved"}`,
             related_id: startup._id,
         });
-        if (status && startup.user?._id) {
+        if (nextStatus && startup.user?._id) {
             await notifyUser({
                 user: startup.user._id,
                 title: "Startup Evaluation Updated",
-                message: `TRACE updated your application evaluation to ${status.replace(/_/g, " ").toLowerCase()}.`,
+                message: `TRACE updated your application evaluation to ${nextStatus.replace(/_/g, " ").toLowerCase()}.`,
                 notification_type: "APPLICATION",
                 related_id: startup._id,
             });

@@ -53,6 +53,36 @@ const StatTile = ({ icon: Icon, label, value }) => (
     </div>
 );
 
+const DirectoryPagination = ({ pagination, setPagination }) => (
+    <div className="flex flex-col gap-4 rounded-2xl border border-primary-100/90 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+      <span className="inline-flex items-center gap-2 text-base font-semibold text-primary-800">
+        <Building2 className="size-4 text-primary-600" />
+        {pagination.total || 0} {pagination.total === 1 ? "startup" : "startups"}
+      </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-3">
+        <button
+          type="button"
+          disabled={pagination.page <= 1}
+          onClick={() => setPagination((current) => ({ ...current, page: current.page - 1 }))}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary-200 bg-white px-4 py-2 text-sm font-semibold text-primary-800 transition hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronLeft className="size-4"/> Previous
+        </button>
+        <span className="px-1 text-sm font-semibold text-slate-600 sm:px-2">
+          Page {pagination.page} of {pagination.pages || 1}
+        </span>
+        <button
+          type="button"
+          disabled={pagination.page >= (pagination.pages || 1)}
+          onClick={() => setPagination((current) => ({ ...current, page: current.page + 1 }))}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary-700 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Next <ChevronRight className="size-4"/>
+        </button>
+      </div>
+    </div>
+);
+
 const StartupPeerCard = ({ startup, viewPath }) => {
     const logo = startup.logo_url || getCuratedStartupLogo(startup.startup_name);
     const isStaticLogo = Boolean(logo) && (startup.logo_url?.startsWith("/startup-logos/") || !startup.logo_url);
@@ -66,8 +96,8 @@ const StartupPeerCard = ({ startup, viewPath }) => {
               : <Building2 className="size-9 text-primary-300"/>}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">{startup.industry || "Domain not specified"}</p>
-            <h3 className="mt-1 break-words text-base font-bold text-slate-900">{startup.startup_name}</h3>
+            <h3 className="break-words text-base font-bold leading-tight text-slate-950 sm:text-lg">{startup.startup_name}</h3>
+            <p className="mt-1.5 text-sm text-slate-500">{startup.industry || "Domain not specified"}</p>
             <p className="mt-1 text-sm text-slate-500">Cohort {startup.cohort_year || "—"}</p>
           </div>
         </div>
@@ -75,7 +105,7 @@ const StartupPeerCard = ({ startup, viewPath }) => {
           <p className="line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{startup.about_product || "Product description not provided."}</p>
         </div>
         <Link to={viewPath} className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-800 ring-1 ring-primary-100 transition hover:bg-primary-100">
-          Connect <ChevronRight className="size-3.5" />
+          View details <ChevronRight className="size-3.5" />
         </Link>
       </article>
     );
@@ -88,20 +118,23 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
     const [loadedQuery, setLoadedQuery] = useState("");
     const [search, setSearch] = useState("");
     const [industry, setIndustry] = useState("");
+    const [cohortYear, setCohortYear] = useState("");
+    const [cohortYears, setCohortYears] = useState([]);
     const [investmentRange, setInvestmentRange] = useState("");
     const [selectionStage, setSelectionStage] = useState("ALL_APPLICATIONS");
 
-    const queryKey = JSON.stringify([search, industry, investmentRange, selectionStage, pagination.page]);
+    const queryKey = JSON.stringify([search, industry, cohortYear, investmentRange, selectionStage, pagination.page]);
     const loading = loadedQuery !== queryKey;
-    const activeFilters = [search, industry, selectionStage === "ALL_APPLICATIONS" ? "" : selectionStage, isStartupViewer ? "" : investmentRange].filter(Boolean).length;
+    const activeFilters = [search, industry, isStartupViewer ? "" : cohortYear, isStartupViewer || selectionStage === "ALL_APPLICATIONS" ? "" : selectionStage, isStartupViewer ? "" : investmentRange].filter(Boolean).length;
 
     useEffect(() => {
         let cancelled = false;
         getStartupDirectory({
             category: "ANGEL_X_CURATED",
-            selection_stage: selectionStage,
+            selection_stage: isStartupViewer ? undefined : selectionStage,
             search: search || undefined,
             industry: industry || undefined,
+            cohort_year: !isStartupViewer && cohortYear ? cohortYear : undefined,
             investment_range: isStartupViewer ? undefined : investmentRange || undefined,
             page: pagination.page,
             limit: 12,
@@ -109,6 +142,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
             .then((res) => {
                 if (cancelled) return;
                 setStartups(res.data || []);
+                setCohortYears(res.cohort_years || []);
                 setPagination((current) => ({ ...current, ...(res.pagination || {}) }));
             })
             .catch((error) => {
@@ -118,15 +152,16 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
                 if (!cancelled) setLoadedQuery(queryKey);
             });
         return () => { cancelled = true; };
-    }, [search, industry, investmentRange, pagination.page, queryKey, isStartupViewer]);
+    }, [search, industry, cohortYear, investmentRange, selectionStage, pagination.page, queryKey, isStartupViewer]);
 
     return (
-      <div className="space-y-6 pb-8">
-        {/* Header matching Connection Requests */}
+      <div className="pb-8">
+        <section className="space-y-5 rounded-3xl border border-primary-100/90 bg-white p-4 shadow-sm sm:p-6">
+        {/* Directory navigation and filters share one panel. */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="border-l-4 border-primary-600 pl-4">
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 sm:text-3xl">
-              {isStartupViewer ? "Angel X Curated Startups" : "Angel X Cohort"}
+              {isStartupViewer ? "Explore Angel X Startups" : "Angel X Cohort"}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
               {isStartupViewer
@@ -138,9 +173,8 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
           {!isStartupViewer && <a href="#directory-results" className="inline-flex items-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800"><span>Browse startups</span><ChevronRight className="size-4" /></a>}
         </div>
 
-        {/* Stat Tiles matching Connection Requests */}
         {!isStartupViewer && (
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             <StatTile icon={Building2} label="Curated Startups" value={pagination.total || 0} />
             <StatTile icon={Layers} label="Showing This Page" value={startups.length} />
             <StatTile icon={SlidersHorizontal} label="Active Filters" value={activeFilters} />
@@ -148,8 +182,8 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
         )}
 
         {/* Filter Bar */}
-        <div className="rounded-2xl border border-primary-100/90 bg-white p-5 shadow-xs">
-          <div className={`grid items-end gap-4 sm:grid-cols-2 ${isStartupViewer ? "lg:grid-cols-3" : "lg:grid-cols-[minmax(190px,1.2fr)_minmax(160px,0.8fr)_minmax(230px,1.2fr)_minmax(190px,0.8fr)]"}`}>
+        <div className="rounded-2xl border border-[#d8c9e0] bg-[#eee8f2] p-4 sm:p-5">
+          <div className={`grid items-end gap-4 sm:grid-cols-2 ${isStartupViewer ? "xl:grid-cols-2" : "xl:grid-cols-[minmax(190px,1.2fr)_minmax(145px,.8fr)_minmax(205px,1.2fr)_minmax(170px,.9fr)_minmax(150px,.8fr)]"}`}>
             <div className="w-full">
               <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">
                 <Search className="size-3.5 text-primary-600" />
@@ -174,7 +208,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
                 ...industryDomains.map((domain) => ({ label: domain, value: domain })),
               ]}
             />
-            <Select
+            {!isStartupViewer && <Select
               label="Angel X application stage"
               value={selectionStage}
               onChange={(event) => {
@@ -188,7 +222,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
                 { label: "Third Round Selection (Mini Pitch)", value: "MINI_PITCH" },
                 { label: "Curated Startups (Final List)", value: "ANGEL_X_FINALIST" },
               ]}
-            />
+            />}
             {!isStartupViewer && (
               <div className="w-full">
                 <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">
@@ -208,6 +242,18 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
                 />
               </div>
             )}
+            {!isStartupViewer && <Select
+              label="Cohort year"
+              value={cohortYear}
+              onChange={(event) => {
+                setCohortYear(event.target.value);
+                setPagination((current) => ({ ...current, page: 1 }));
+              }}
+              options={[
+                { label: "All cohort years", value: "" },
+                ...cohortYears.map((year) => ({ label: `Cohort ${year}`, value: String(year) })),
+              ]}
+            />}
             {!isStartupViewer && investmentRange && (
               <p className="col-span-full text-xs text-slate-500">
                 Only startups that disclosed an investment amount are included.
@@ -220,8 +266,9 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
                   onClick={() => {
                     setSearch("");
                     setIndustry("");
+                    setCohortYear("");
                     setInvestmentRange("");
-                    setSelectionStage("ALL_APPLICATIONS");
+                    if (!isStartupViewer) setSelectionStage("ALL_APPLICATIONS");
                     setPagination((current) => ({ ...current, page: 1 }));
                   }}
                   className="text-xs font-semibold text-primary-700 hover:underline"
@@ -232,6 +279,9 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
             )}
           </div>
         </div>
+
+        {!loading && <DirectoryPagination pagination={pagination} setPagination={setPagination}/>}
+        </section>
 
         {/* Startup Cards Grid */}
         {loading ? <PageLoader/> : startups.length === 0 ? (
@@ -244,33 +294,6 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
                   ? <StartupPeerCard key={startup._id} startup={startup} viewPath={`${basePath}/curated-startups/${startup._id}?category=ANGEL_X_CURATED`}/>
                   : <StartupCard key={startup._id} startup={startup} viewPath={`${basePath}/startups/${startup._id}?category=ANGEL_X_CURATED`}/>
               ))}
-            </div>
-            <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-primary-100/90 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-              <span className="inline-flex items-center gap-2 text-base font-semibold text-primary-800">
-                <Building2 className="size-4 text-primary-600" />
-                {pagination.total || 0} startups
-              </span>
-              <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-3">
-                <button
-                  type="button"
-                  disabled={pagination.page <= 1}
-                  onClick={() => setPagination((current) => ({ ...current, page: current.page - 1 }))}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary-200 bg-white px-4 py-2 text-sm font-semibold text-primary-800 transition hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ChevronLeft className="size-4"/> Previous
-                </button>
-                <span className="px-1 text-sm font-semibold text-slate-600 sm:px-2">
-                  Page {pagination.page} of {pagination.pages || 1}
-                </span>
-                <button
-                  type="button"
-                  disabled={pagination.page >= (pagination.pages || 1)}
-                  onClick={() => setPagination((current) => ({ ...current, page: current.page + 1 }))}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary-700 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Next <ChevronRight className="size-4"/>
-                </button>
-              </div>
             </div>
           </>
         )}

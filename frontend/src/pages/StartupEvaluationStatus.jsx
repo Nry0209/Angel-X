@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/format";
 import { getErrorMessage } from "@/lib/api";
 import { getMyEvaluationStatus, replyToEvaluation } from "@/api/programme";
 
-export const StartupEvaluationStatus = () => {
+export const StartupEvaluationStatus = ({ className, headerClassName }) => {
     const [evaluation, setEvaluation] = useState(null);
     const [reply, setReply] = useState("");
     const [loading, setLoading] = useState(true);
@@ -38,8 +38,8 @@ export const StartupEvaluationStatus = () => {
         }
     };
     if (loading) return <Spinner />;
-    return <Card>
-        <CardHeader title={<span className="flex items-center gap-2 text-lg font-bold"><ClipboardCheck className="size-5 text-primary-600"/>Application Evaluation</span>} action={evaluation?.status && <StatusBadge status={evaluation.status}/>}/>
+    return <Card className={className}>
+        <CardHeader className={headerClassName} title={<span className="flex items-center gap-2 text-lg font-bold"><ClipboardCheck className="size-5 text-primary-600"/>Application Evaluation</span>} action={evaluation?.status && <StatusBadge status={evaluation.status}/>}/>
         {!evaluation ? <CardBody>Evaluation details are unavailable.</CardBody> : <CardBody className="space-y-3">
           {evaluation.updatedAt && <p className="text-xs text-slate-500">Last updated {formatDate(evaluation.updatedAt)}</p>}
           {evaluation.decision_reason && <div>

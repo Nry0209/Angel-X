@@ -11,6 +11,7 @@ import { Modal } from "@/components/Modal";
 import { Input } from "@/components/Input";
 import { Textarea } from "@/components/Textarea";
 import { Select } from "@/components/Select";
+import { Checkbox } from "@/components/Checkbox";
 import { formatDate } from "@/lib/format";
 import { getErrorMessage } from "@/lib/api";
 import { getStartupEvaluation, getStartupEvaluations, requestStartupInformation, saveStartupEvaluation } from "@/api/programme";
@@ -25,6 +26,12 @@ const statuses = [
     "PITCHING_SELECTED",
     "NOT_SELECTED",
 ];
+const selectionStages = [
+    ["ROUND_1", "Round 1"],
+    ["ROUND_2", "Round 2"],
+    ["MINI_PITCH", "Mini Pitch"],
+    ["ANGEL_X_FINALIST", "Final Angel Pitch"],
+];
 const emptyScore = () => ({ criterion: "", score: 0, maximum: 5 });
 
 export const AdminEvaluations = () => {
@@ -33,6 +40,7 @@ export const AdminEvaluations = () => {
     const [selected, setSelected] = useState(null);
     const [status, setStatus] = useState("APPLICATION_RECEIVED");
     const [scores, setScores] = useState([]);
+    const [selectedStages, setSelectedStages] = useState([]);
     const [comment, setComment] = useState("");
     const [decisionReason, setDecisionReason] = useState("");
     const [additionalMessage, setAdditionalMessage] = useState("");
@@ -49,6 +57,7 @@ export const AdminEvaluations = () => {
         setSelected(item);
         setStatus(item.status || item.startup.evaluation_status || "APPLICATION_RECEIVED");
         setScores(item.scores || []);
+        setSelectedStages(item.startup.selection_stages || []);
         setComment("");
         setDecisionReason(item.decision_reason || "");
         setAdditionalMessage("");
@@ -58,6 +67,7 @@ export const AdminEvaluations = () => {
                 setSelected((current) => ({ ...current, ...response.data }));
                 setStatus(response.data.status || item.status);
                 setScores(response.data.scores || []);
+                setSelectedStages(response.data.startup?.selection_stages || item.startup.selection_stages || []);
                 setDecisionReason(response.data.decision_reason || "");
             }
         } catch (error) {
@@ -72,6 +82,7 @@ export const AdminEvaluations = () => {
             await saveStartupEvaluation(selected.startup._id, {
                 status,
                 scores,
+                selection_stages: selectedStages,
                 comment,
                 decision_reason: decisionReason,
             });
@@ -124,6 +135,19 @@ export const AdminEvaluations = () => {
       </>}>
         {selected && <div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
           <Select label="Evaluation Status" value={status} onChange={(event) => setStatus(event.target.value)} options={statuses.map((value) => ({ value, label: value.replace(/_/g, " ") }))}/>
+          <fieldset className="space-y-2 rounded-lg border border-slate-200 p-3">
+            <legend className="px-1 text-sm font-semibold text-slate-800">Angel X Selection Stages</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {selectionStages.map(([value, label]) => <Checkbox
+                key={value}
+                label={label}
+                checked={selectedStages.includes(value)}
+                onChange={(event) => setSelectedStages((current) => event.target.checked
+                  ? [...new Set([...current, value])]
+                  : current.filter((stage) => stage !== value))}
+              />)}
+            </div>
+          </fieldset>
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-800">Scoring Criteria</h3>

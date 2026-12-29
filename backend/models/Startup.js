@@ -155,6 +155,13 @@ const startupSchema = new mongoose.Schema(
             enum: ["NOT_SUBMITTED", "SUBMITTED", "REVISION_REQUIRED", "APPROVED"],
             default: "NOT_SUBMITTED",
         },
+        selection_stages: {
+            type: [{
+                type: String,
+                enum: ["ROUND_1", "ROUND_2", "MINI_PITCH", "ANGEL_X_FINALIST"],
+            }],
+            default: [],
+        },
         cohort: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Cohort",

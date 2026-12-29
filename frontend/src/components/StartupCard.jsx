@@ -29,19 +29,19 @@ export const StartupCard = ({ startup, viewPath }) => {
         ? "Second Round Selection"
         : selectionStages.includes("ROUND_1")
           ? "First Round Selection"
-          : startup.record_type === "COHORT_APPLICATION" ? "Angel X Application" : "Final Angel Pitch";
-  const isFinalist = selectionStages.includes("ANGEL_X_FINALIST") || startup.record_type !== "COHORT_APPLICATION";
+          : startup.evaluation_status === "PITCHING_SELECTED" ? "Final Angel Pitch" : "Angel X Application";
+  const isFinalist = selectionStages.includes("ANGEL_X_FINALIST") || startup.evaluation_status === "PITCHING_SELECTED";
 
   if (startup.directory_category === "ANGEL_X_CURATED") {
     return (<Link
     to={viewPath}
     className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-primary-400 hover:shadow-xl"
   >
-    <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-primary-950 via-primary-800 to-slate-900 sm:h-52">
+    <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-[#eee8f2] via-[#e4d8eb] to-[#d6c5e0] sm:h-52">
       <div className="absolute inset-0 flex items-center justify-center">
-        <div className="absolute -left-12 -top-20 size-56 rounded-full bg-primary-500/25 blur-3xl"/>
-        <div className="absolute -bottom-24 -right-10 size-56 rounded-full bg-accent-500/20 blur-3xl"/>
-        <Building2 className="size-16 text-white/25"/>
+        <div className="absolute -left-12 -top-20 size-56 rounded-full bg-primary-500/10 blur-3xl"/>
+        <div className="absolute -bottom-24 -right-10 size-56 rounded-full bg-accent-500/10 blur-3xl"/>
+        <Building2 className="size-16 text-primary-700/25"/>
       </div>
       {isStaticLogo ? (
         <CuratedLogo
@@ -56,12 +56,12 @@ export const StartupCard = ({ startup, viewPath }) => {
           className="absolute inset-0 h-full w-full bg-white/90 object-contain p-8"
         />
       ) : null}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"/>
-      <span className="absolute left-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-semibold text-white shadow-sm backdrop-blur-md">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-900/15 via-transparent to-transparent"/>
+      <span className="absolute left-3 top-3 rounded-full border border-primary-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-primary-900 shadow-sm">
         {isFinalist ? "Angel X Curated" : "Angel X Application"}
       </span>
       {startup.cohort_year && (
-        <span className="absolute right-3 top-3 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+        <span className="absolute right-3 top-3 rounded-full bg-primary-700 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
           Cohort {startup.cohort_year}
         </span>
       )}

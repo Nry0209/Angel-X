@@ -5,6 +5,7 @@ const { industryDomains } = require("../config/registrationOptions");
 const CohortApplication = require("../models/CohortApplication");
 const User = require("../models/User");
 const ConnectionRequest = require("../models/ConnectionRequest");
+const Cohort = require("../models/Cohort");
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const normalizeStartupName = (value) => String(value || "")
@@ -83,6 +84,12 @@ const publicStartup = (startup, category, connectionStatus) => {
         cohort_year: startup.cohort?.year,
         directory_category: category,
         evaluation_status: category === "ANGEL_X_CURATED" ? startup.evaluation_status : undefined,
+        selection_stages: category === "ANGEL_X_CURATED" ? startup.selection_stages || [] : undefined,
+        connection_request_allowed: category === "ANGEL_X_CURATED" && Boolean(
+            startup.investor_visibility_consent &&
+            ["ANGEL_X_CURATED", "BOTH"].includes(startup.investor_directory_visibility) &&
+            startup.evaluation_status === "PITCHING_SELECTED"
+        ),
         contact_access_status: connectionStatus || null,
     };
 
@@ -118,6 +125,7 @@ const publicCohortApplication = (application, contactAccessStatus = null) => {
         selection_stages: application.selection_stages || [],
         directory_category: "ANGEL_X_CURATED",
         evaluation_status: application.selection_stages?.includes("ANGEL_X_FINALIST") ? "PITCHING_SELECTED" : undefined,
+        connection_request_allowed: application.selection_stages?.includes("ANGEL_X_FINALIST") || false,
         contact_access_status: contactAccessStatus,
     };
     if (contactAccessStatus === "ACCEPTED") {
@@ -144,11 +152,6 @@ const startupPeerSummary = (startup, contactAccessStatus = null) => {
         directory_category: "ANGEL_X_CURATED",
         contact_access_status: contactAccessStatus,
     };
-    if (contactAccessStatus === "ACCEPTED") {
-        data.founder_name = startup.founder_name;
-        data.official_email = startup.official_email || startup.user?.email;
-        data.phone = startup.phone;
-    }
     return data;
 };
 
@@ -164,15 +167,9 @@ const cohortApplicationPeerSummary = (application, startupProfile, contactAccess
             .map((value) => String(value || "").trim())
             .filter(Boolean)
             .join("\n\n") || null,
-        selection_stages: application.selection_stages || [],
         directory_category: "ANGEL_X_CURATED",
         contact_access_status: contactAccessStatus,
     };
-    if (contactAccessStatus === "ACCEPTED") {
-        data.founder_name = application.lead_name;
-        data.official_email = application.contact_email || application.submission_email;
-        data.phone = application.phone;
-    }
     return data;
 };
 
@@ -191,22 +188,15 @@ const visibleFilter = (category) => {
 };
 
 const isEligible = async (startup, category) => {
+    if (category === "ANGEL_X_CURATED") {
+        return Boolean(startup?.startup_name?.trim());
+    }
     if (
-        !startup ||
-        !startup.investor_visibility_consent ||
-        !startup.startup_name?.trim() ||
-        !startup.industry?.trim() ||
-        !startup.description?.trim() ||
-        !startup.product_service?.trim() ||
+        !startup || !startup.investor_visibility_consent || !startup.startup_name?.trim() ||
+        !startup.industry?.trim() || !startup.description?.trim() || !startup.product_service?.trim() ||
         !startup.startup_stage ||
         !["PRODUCT_SERVICE_READY", "BUSINESS_READY", "OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"].includes(startup.readiness_category)
     ) return false;
-    if (category === "ANGEL_X_CURATED") {
-        return (
-            ["ANGEL_X_CURATED", "BOTH"].includes(startup.investor_directory_visibility) &&
-            startup.evaluation_status === "PITCHING_SELECTED"
-        );
-    }
     return ["TRACE_NETWORK", "BOTH"].includes(startup.investor_directory_visibility);
 };
 
@@ -275,6 +265,7 @@ const getStartupDirectory = async (req, res) => {
             return res.status(403).json({ success: false, message: "Startups can view the Angel X curated directory only" });
         }
         const { industry, startup_stage, source, location, readiness_category, search, selection_stage: selectionStage } = req.query;
+        const cohortYear = req.query.cohort_year ? Number(req.query.cohort_year) : null;
         const investmentRange = req.user.role === "INVESTOR" ? req.query.investment_range : undefined;
         const startupViewer = req.user.role === "STARTUP";
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
@@ -286,20 +277,33 @@ const getStartupDirectory = async (req, res) => {
         if (selectionStage && !selectionStages.includes(selectionStage)) {
             return res.status(400).json({ success: false, message: "Invalid Angel X selection stage" });
         }
+        if (cohortYear !== null && (!Number.isInteger(cohortYear) || cohortYear < 2000 || cohortYear > 2200)) {
+            return res.status(400).json({ success: false, message: "Invalid cohort year" });
+        }
+        const [registeredCohortYears, applicationCohortYears] = await Promise.all([
+            Cohort.distinct("year"),
+            CohortApplication.distinct("cohort_year"),
+        ]);
+        const availableCohortYears = [...new Set([...registeredCohortYears, ...applicationCohortYears]
+            .map(Number).filter(Number.isInteger))].sort((left, right) => right - left);
         const approvedUserFilter = { role: "STARTUP", account_status: "APPROVED" };
         if (startupViewer) approvedUserFilter._id = { $ne: req.user.id };
         const approvedUsers = await User.find(approvedUserFilter).distinct("_id");
         const filter = {
             user: { $in: approvedUsers },
-            ...visibleFilter(category),
+            ...(category === "ANGEL_X_CURATED" ? {} : visibleFilter(category)),
             startup_name: { $exists: true, $ne: "" },
-            industry: { $exists: true, $ne: "" },
-            description: { $exists: true, $ne: "" },
-            product_service: { $exists: true, $ne: "" },
-            startup_stage: { $exists: true, $ne: "" },
-            readiness_category: { $in: ["PRODUCT_SERVICE_READY", "BUSINESS_READY", "OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"] },
+            ...(category === "ANGEL_X_CURATED" ? {} : {
+                industry: { $exists: true, $ne: "" },
+                description: { $exists: true, $ne: "" },
+                product_service: { $exists: true, $ne: "" },
+                startup_stage: { $exists: true, $ne: "" },
+                readiness_category: { $in: ["PRODUCT_SERVICE_READY", "BUSINESS_READY", "OPERATING_GROWTH_READY", "PRODUCT_LAUNCH_READY"] },
+            }),
         };
-        const curatedProfileFilter = { ...filter };
+        const curatedProfileFilter = category === "ANGEL_X_CURATED"
+            ? { ...filter, evaluation_status: "PITCHING_SELECTED" }
+            : { ...filter };
 
         if (industry) filter.industry = industry;
         if (startup_stage) filter.startup_stage = startup_stage;
@@ -320,24 +324,69 @@ const getStartupDirectory = async (req, res) => {
             ];
         }
 
-        if (category === "ANGEL_X_CURATED" && selectionStage && selectionStage !== "ANGEL_X_FINALIST") {
-            const applicationFilter = selectionStage === "ALL_APPLICATIONS"
+        if (category === "ANGEL_X_CURATED" && (
+            startupViewer || (selectionStage && selectionStage !== "ANGEL_X_FINALIST")
+        )) {
+            const applicationFilter = startupViewer || selectionStage === "ALL_APPLICATIONS"
                 ? {}
                 : { selection_stages: selectionStage };
             const searchPattern = search ? new RegExp(escapeRegex(search), "i") : null;
+            const peerProfileFilter = startupViewer
+                ? { user: { $in: approvedUsers }, startup_name: { $exists: true, $ne: "" } }
+                : {
+                    user: { $in: approvedUsers },
+                    startup_name: { $exists: true, $ne: "" },
+                };
+            if (!startupViewer) {
+                if (selectionStage !== "ALL_APPLICATIONS") {
+                    peerProfileFilter.selection_stages = selectionStage;
+                }
+            }
+            if (startupViewer && industry) peerProfileFilter.industry = industry;
+            const applicationsQuery = CohortApplication.find(cohortYear
+                ? { ...applicationFilter, cohort_year: cohortYear }
+                : applicationFilter)
+                .select(startupViewer
+                    ? "business_name elevator_pitch cohort_year"
+                    : "business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year selection_stages")
+                .sort({ cohort_year: -1, business_name: 1 })
+                .lean();
+            const profilesQuery = Startup.find(peerProfileFilter);
+            if (startupViewer) {
+                profilesQuery.select("startup_name logo_url industry cohort product_service_name product_service description");
+            }
             const [applications, profiles] = await Promise.all([
-                CohortApplication.find(applicationFilter)
-                    .select("business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year selection_stages")
-                    .sort({ cohort_year: -1, business_name: 1 })
-                    .lean(),
-                Startup.find(curatedProfileFilter).populate("cohort", "cohort_name year").sort({ startup_name: 1 }).lean(),
+                applicationsQuery,
+                profilesQuery.populate("cohort", "cohort_name year").sort({ startup_name: 1 }).lean(),
             ]);
             const profilesByKey = new Map(profiles.map((startup) => [
                 `${startup.cohort?.year || ""}:${normalizeStartupName(startup.startup_name)}`,
                 startup,
             ]));
-            const entries = applications.filter((application) => {
+            const matchingProfiles = profiles.filter((startup) => !searchPattern || [
+                    startup.startup_name,
+                    startup.industry,
+                    startup.product_service_name,
+                    startup.product_service,
+                    startup.description,
+                ].some((value) => searchPattern.test(value || "")))
+                .filter((startup) => !industry || startup.industry === industry)
+                .filter((startup) => !startup_stage || startup.startup_stage === startup_stage)
+                .filter((startup) => !location || new RegExp(escapeRegex(location), "i").test(startup.location || ""))
+                .filter((startup) => !readiness_category || startup.readiness_category === readiness_category)
+                .filter((startup) => !investmentRange || (
+                    startup.investment_seeking &&
+                    startup.investment_amount_visibility_approved &&
+                    investmentAmountMatchesRange(startup.investment_amount, investmentRange)
+                ))
+                .filter((startup) => !cohortYear || Number(startup.cohort?.year) === cohortYear);
+            const profilesToDeduplicate = matchingProfiles;
+            const profileKeys = new Set(profilesToDeduplicate.map((startup) =>
+                `${startup.cohort?.year || ""}:${normalizeStartupName(startup.startup_name)}`
+            ));
+            const applicationEntries = applications.filter((application) => {
                 const profile = profilesByKey.get(`${application.cohort_year}:${normalizeStartupName(application.business_name)}`);
+                if (profileKeys.has(`${application.cohort_year}:${normalizeStartupName(application.business_name)}`)) return false;
                 if (!profile && (industry || startup_stage || location || readiness_category)) return false;
                 if (profile && industry && profile.industry !== industry) return false;
                 if (profile && startup_stage && profile.startup_stage !== startup_stage) return false;
@@ -357,12 +406,19 @@ const getStartupDirectory = async (req, res) => {
                 return startupViewer
                     ? cohortApplicationPeerSummary(application, profile)
                     : publicCohortApplication(application);
-            }).sort((a, b) => Number(b.cohort_year || 0) - Number(a.cohort_year || 0) || a.startup_name.localeCompare(b.startup_name));
+            });
+            const entries = [
+                ...matchingProfiles.map((startup) => startupViewer
+                    ? startupPeerSummary(startup)
+                    : publicStartup(startup, category)),
+                ...applicationEntries,
+            ].sort((a, b) => Number(b.cohort_year || 0) - Number(a.cohort_year || 0) || a.startup_name.localeCompare(b.startup_name));
             const total = entries.length;
             return res.json({
                 success: true,
                 data: entries.slice((page - 1) * limit, page * limit),
                 pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+                cohort_years: availableCohortYears,
             });
         }
 
@@ -373,6 +429,7 @@ const getStartupDirectory = async (req, res) => {
                 !readiness_category &&
                 (!source || source === "ANGEL_X");
             const applicationFilter = { selection_stages: "ANGEL_X_FINALIST" };
+            if (cohortYear) applicationFilter.cohort_year = cohortYear;
             const searchPattern = search ? new RegExp(escapeRegex(search), "i") : null;
             const locationPattern = location ? new RegExp(escapeRegex(location), "i") : null;
             if (search) {
@@ -391,6 +448,7 @@ const getStartupDirectory = async (req, res) => {
                     : [],
             ]);
             const matchingStartupProfiles = startupProfiles.filter((startup) => {
+                if (cohortYear && Number(startup.cohort?.year) !== cohortYear) return false;
                 if (industry && startup.industry !== industry) return false;
                 if (startup_stage && startup.startup_stage !== startup_stage) return false;
                 if (source && !(startup.programme_sources || []).includes(source)) return false;
@@ -461,6 +519,7 @@ const getStartupDirectory = async (req, res) => {
                 success: true,
                 data: startups,
                 pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+                cohort_years: availableCohortYears,
             });
         }
 
@@ -476,6 +535,7 @@ const getStartupDirectory = async (req, res) => {
             success: true,
             data: startups.map((startup) => publicStartup(startup, category)),
             pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+            cohort_years: availableCohortYears,
         });
     } catch (error) {
         console.error("Failed to retrieve startup directory:", error);
