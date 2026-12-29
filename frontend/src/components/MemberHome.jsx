@@ -1,7 +1,7 @@
 ﻿import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight, BookOpen, Building2, CalendarDays, ChevronRight,
+  ArrowRight, Building2, CalendarDays, ChevronRight,
   LockKeyhole, MapPin, MessageCircleQuestion, Presentation, Rocket, Send,
 } from "lucide-react";
 import { getEvents } from "@/api/events";
@@ -34,18 +34,10 @@ const startupCards = [
   {
     id: "inquiries",
     to: "#inquiries",
-    label: "Inquiries",
+    label: "Inquiries & Support",
     desc: "Ask questions and get support from TRACE.",
     icon: MessageCircleQuestion,
     iconBg: "bg-primary-500/30 text-primary-200 ring-1 ring-primary-300/30",
-  },
-  {
-    id: "resources",
-    to: "/startup/documents",
-    label: "Resources",
-    desc: "Access guides, templates, and helpful materials.",
-    icon: BookOpen,
-    iconBg: "bg-emerald-500/25 text-emerald-200 ring-1 ring-emerald-300/30",
   },
 ];
 
@@ -69,7 +61,7 @@ const investorCards = [
   {
     id: "inquiries",
     to: "#inquiries",
-    label: "Inquiries",
+    label: "Inquiries & Support",
     desc: "Ask questions and get support from TRACE.",
     icon: MessageCircleQuestion,
     iconBg: "bg-primary-500/30 text-primary-200 ring-1 ring-primary-300/30",

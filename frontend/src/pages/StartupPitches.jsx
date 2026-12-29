@@ -87,11 +87,10 @@ export const StartupPitches = () => {
   return (
     <section id="pitches" tabIndex={-1} className="w-full border-b border-slate-200/70 bg-slate-100/75 py-10 sm:py-14 lg:flex lg:min-h-[calc(100svh-4.5rem)] lg:flex-col lg:justify-center">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-100 text-orange-700"><Presentation className="size-5"/></span>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">Pitch Decks &amp; Videos</h2>
-          </div>
+        <div className="mx-auto mb-8 flex max-w-2xl flex-col items-center text-center">
+          <span className="grid size-14 place-items-center rounded-2xl bg-orange-100 text-orange-700 shadow-sm"><Presentation className="size-7"/></span>
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Pitch Decks &amp; Videos</h2>
+          <p className="mt-2 text-sm text-slate-600 sm:text-base">Review the pitch materials shared with TRACE Angel X.</p>
         </div>
         {loading ? <Spinner /> : error ? (
           <div role="alert" className="flex items-center gap-3 text-sm">{error}<Button variant="secondary" onClick={refetch}>Retry</Button></div>

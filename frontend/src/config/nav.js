@@ -19,15 +19,12 @@ export const startupNav = [
   { label: "Home", path: "/", icon: Home, end: true },
   { label: "Dashboard", path: "/startup", icon: LayoutDashboard, end: true },
   { label: "Angel X Cohort", path: "/startup/cohort", icon: Layers },
-  { label: "Investment", path: "/startup/investments", icon: Wallet, children: [
-    { label: "Investment Overview", path: "/startup/investments", icon: Wallet, end: true },
-    { label: "Documents", path: "/startup/documents", icon: FileText },
-  ] },
+  { label: "Investment Overview", path: "/startup/investments", icon: Wallet, end: true },
 ];
 
 export const investorNav = [
   { label: "Home", path: "/", icon: Home, end: true },
-  { label: "Dashboard", path: "/investor", icon: LayoutDashboard, end: true },
+  { label: "Investor Overview", path: "/investor", icon: LayoutDashboard, end: true },
   { label: "Angel X Cohort", path: "/investor/startups", icon: Layers },
   { label: "Connection Requests", path: "/investor/connections", icon: Handshake },
 ];

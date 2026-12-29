@@ -3,7 +3,6 @@ import toast from "react-hot-toast";
 import { Handshake, Plus } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
-import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
 import { Modal } from "@/components/Modal";
 import { Input } from "@/components/Input";
@@ -75,15 +74,9 @@ export const InvestmentOpportunities = () => {
     };
     if (loading) return <PageLoader />;
     return <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight">Investment Opportunities</h2>
-          <p className="mt-1 text-sm text-slate-500">Record daily updates on meetings and discussions with Angels.</p>
-        </div>
-        <Button onClick={openForm} disabled={opportunities.length === 0}><Plus className="size-4"/> Add Daily Update</Button>
-      </div>
-      {opportunities.length === 0 ? <EmptyState icon={<Handshake className="size-6"/>} title="No approved introductions yet" description="You can add meeting updates once TRACE approves an introduction."/> : updates.length === 0 ? (
-        <EmptyState icon={<Handshake className="size-6"/>} title="No daily updates yet" description="Add an update to track your meetings and discussions with an Angel."/>
+      {opportunities.length > 0 && <div className="mb-4 flex justify-end"><Button onClick={openForm}><Plus className="size-4"/> Add daily update</Button></div>}
+      {opportunities.length === 0 ? <div className="flex flex-col items-center rounded-2xl border border-dashed border-primary-200 bg-primary-50/40 px-5 py-9 text-center sm:py-11"><span className="grid size-12 place-items-center rounded-2xl bg-white text-primary-700 shadow-sm"><Handshake className="size-6"/></span><h3 className="mt-4 text-base font-bold text-slate-900">No approved introductions yet</h3><p className="mt-1 max-w-md text-sm leading-relaxed text-slate-500">When TRACE approves an Angel introduction, you can log meeting details and follow-up progress here.</p></div> : updates.length === 0 ? (
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-5 py-9 text-center sm:py-11"><span className="grid size-12 place-items-center rounded-2xl bg-white text-primary-700 shadow-sm"><Handshake className="size-6"/></span><h3 className="mt-4 text-base font-bold text-slate-900">No activity recorded yet</h3><p className="mt-1 max-w-md text-sm leading-relaxed text-slate-500">Add a daily update after an Angel meeting to keep your investment conversations organized.</p></div>
       ) : (
         <Table>
           <Thead>

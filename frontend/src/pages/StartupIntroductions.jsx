@@ -65,8 +65,6 @@ export const StartupIntroductions = () => {
 
     return (
       <div>
-        <h2 className="text-xl font-bold tracking-tight">Angel Introductions</h2>
-        <p className="mt-1 mb-4 text-sm text-slate-600">Review Angel profiles and decide whether TRACE can make an introduction.</p>
         {requests.length === 0 ? (
           <EmptyState icon={<Handshake className="size-6"/>} title="No introduction requests yet" description="Angel profiles will appear here after TRACE reviews their interest."/>
         ) : (
