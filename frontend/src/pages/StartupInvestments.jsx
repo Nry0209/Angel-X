@@ -95,8 +95,6 @@ export const StartupInvestments = () => (
       </div>
     </header>
 
-    <InvestmentSuccess />
-
     <section id="opportunities" tabIndex={-1} className="scroll-mt-24 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
         <div className="flex items-start gap-3">
@@ -105,7 +103,10 @@ export const StartupInvestments = () => (
         </div>
         <div className="hidden items-center gap-1.5 text-xs font-medium text-slate-400 sm:flex"><span className="size-2 rounded-full bg-emerald-500" /> Private to your startup and TRACE</div>
       </div>
-      <div className="p-4 sm:p-6"><InvestmentOpportunities /></div>
+      <div className="space-y-5 p-4 sm:p-6">
+        <InvestmentSuccess />
+        <InvestmentOpportunities />
+      </div>
     </section>
 
     <section id="introductions" tabIndex={-1} className="scroll-mt-24 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
