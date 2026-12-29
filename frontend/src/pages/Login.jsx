@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/Checkbox";
 import { Input } from "@/components/Input";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { AuthBrandPanel } from "@/components/AuthBrandPanel";
 import { Alert } from "@/components/Alert";
 import { login } from "@/api/auth";
 import { useAuthStore } from "@/store/authStore";
@@ -44,6 +45,7 @@ export const Login = () => {
         }
     };
     return (<Card className="w-[92vw] max-w-lg rounded-2xl p-8 shadow-2xl sm:w-[500px] sm:p-11">
+      <AuthBrandPanel detail="Secure access to your startup and investor workspace." />
       <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Welcome Back</h1>
       <p className="mt-1.5 text-sm text-slate-500 sm:text-base">Sign in to your TRACE Angel X account.</p>
 

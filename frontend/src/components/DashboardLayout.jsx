@@ -4,8 +4,22 @@ import { ChevronDown, LogOut, Menu, Settings, User, X } from "lucide-react";
 import { Sidebar } from "@/components/Sidebar";
 import { NotificationBell } from "@/components/NotificationBell";
 import { PublicFooter } from "@/components/PublicFooter";
+import { ProtectedImage } from "@/components/ProtectedImage";
+import { getMyProfile } from "@/api/profile";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/cn";
+
+const ProfileAvatar = ({ user, profileImage, className = "size-9" }) => (
+  <span className={cn("relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/30 bg-gradient-to-br from-primary-600 to-primary-800 font-bold text-white", className)}>
+    {user?.email?.charAt(0).toUpperCase() || <User className="size-4"/>}
+    {profileImage && <ProtectedImage
+      src={profileImage}
+      alt=""
+      aria-hidden="true"
+      className="absolute inset-0 size-full rounded-full bg-white object-cover"
+    />}
+  </span>
+);
 
 export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -17,6 +31,18 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
   const logout = useAuthStore((s) => s.logout);
 
   const hasProfile = basePath === "/startup" || basePath === "/investor";
+  const [profile, setProfile] = useState(null);
+  useEffect(() => {
+    if (!hasProfile || !user?.id) {
+      return undefined;
+    }
+    let cancelled = false;
+    getMyProfile()
+      .then((response) => { if (!cancelled) setProfile(response.data); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [hasProfile, user?.id]);
+  const profileImage = basePath === "/startup" ? profile?.logo_url : profile?.profile_photo_url;
   const isHome = hasProfile && (location.pathname === basePath || location.pathname === basePath + "/");
   useLayoutEffect(() => {
     if (!hasProfile) return;
@@ -143,11 +169,11 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
                 <button
                   type="button"
                   onClick={() => setProfileOpen(!profileOpen)}
-                  className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-primary-600 to-primary-800 text-sm font-bold text-white shadow-xs border border-white/25 transition-transform hover:scale-105 focus:outline-hidden ring-2 ring-transparent hover:ring-primary-400/50"
+                  className="rounded-full shadow-xs transition-transform hover:scale-105 focus:outline-hidden ring-2 ring-transparent hover:ring-primary-400/50"
                   aria-label="User profile menu"
                   title={user?.email || "User profile"}
                 >
-                  {user?.email?.charAt(0).toUpperCase()}
+                  <ProfileAvatar user={user} profileImage={profileImage}/>
                 </button>
 
                 {/* Profile Dropdown Menu */}
@@ -155,9 +181,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
                   <div className="absolute -right-10 top-full mt-2 w-72 sm:right-0 origin-top-right rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl ring-1 ring-black/5 z-50 animate-in fade-in zoom-in-95 duration-100 text-slate-900">
                     {/* User Profile Header Card */}
                     <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 border border-slate-100">
-                      <div className="flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-primary-600 to-primary-800 text-base font-bold text-white shadow-sm">
-                        {user?.email?.charAt(0).toUpperCase()}
-                      </div>
+                      <ProfileAvatar user={user} profileImage={profileImage} className="size-11 text-base shadow-sm"/>
                       <div className="min-w-0 flex-1 leading-tight">
                         <p className="truncate text-sm font-bold text-slate-900">
                           {user?.email}

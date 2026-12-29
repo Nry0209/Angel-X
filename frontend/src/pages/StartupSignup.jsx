@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Pencil, Upload, X } from "lucide-react";
 import { Card } from "@/components/Card";
+import { AuthBrandPanel } from "@/components/AuthBrandPanel";
 import { Input } from "@/components/Input";
 import { Textarea } from "@/components/Textarea";
 import { Select } from "@/components/Select";
@@ -185,6 +186,7 @@ export const StartupSignup = () => {
 
   return (
     <Card className="w-full max-w-4xl p-5 sm:p-8">
+      <AuthBrandPanel detail="Startup registration" />
       <h1 className="text-2xl font-bold text-slate-900">{reviewing ? "Review Your Startup Application" : "Join as a Startup"}</h1>
       <p className="mt-1 text-sm text-slate-500">{reviewing ? "Check your details before submitting." : "Tell TRACE about your startup and your journey to investment."}</p>
       {!reviewing && <div className="mt-5"><div className="mb-2 flex justify-between text-xs font-medium text-slate-500"><span>Application progress</span><span>{progress} of 5</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-primary-600 transition-all" style={{ width: `${progress * 20}%` }}/></div></div>}
