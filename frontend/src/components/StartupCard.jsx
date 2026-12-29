@@ -20,6 +20,17 @@ export const StartupCard = ({ startup, viewPath }) => {
   const industryLabel = startup.industry === "Other" && startup.industry_other
     ? `Other: ${startup.industry_other}`
     : startup.industry;
+  const selectionStages = startup.selection_stages || [];
+  const selectionStageLabel = selectionStages.includes("ANGEL_X_FINALIST")
+    ? "Final Angel Pitch"
+    : selectionStages.includes("MINI_PITCH")
+      ? "Third Round · Mini Pitch"
+      : selectionStages.includes("ROUND_2")
+        ? "Second Round Selection"
+        : selectionStages.includes("ROUND_1")
+          ? "First Round Selection"
+          : startup.record_type === "COHORT_APPLICATION" ? "Angel X Application" : "Final Angel Pitch";
+  const isFinalist = selectionStages.includes("ANGEL_X_FINALIST") || startup.record_type !== "COHORT_APPLICATION";
 
   if (startup.directory_category === "ANGEL_X_CURATED") {
     return (<Link
@@ -47,7 +58,7 @@ export const StartupCard = ({ startup, viewPath }) => {
       ) : null}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"/>
       <span className="absolute left-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-semibold text-white shadow-sm backdrop-blur-md">
-        Angel X Curated
+        {isFinalist ? "Angel X Curated" : "Angel X Application"}
       </span>
       {startup.cohort_year && (
         <span className="absolute right-3 top-3 rounded-full bg-accent-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
@@ -55,7 +66,7 @@ export const StartupCard = ({ startup, viewPath }) => {
         </span>
       )}
       <span className="absolute bottom-3 left-3 rounded-lg bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-900 shadow-sm">
-        Final Angel pitch
+        {selectionStageLabel}
       </span>
     </div>
 

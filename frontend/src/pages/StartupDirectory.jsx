@@ -3,7 +3,6 @@ import {
     Building2,
     ChevronLeft,
     ChevronRight,
-    ExternalLink,
     Layers,
     Search,
     SlidersHorizontal,
@@ -90,15 +89,17 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
     const [search, setSearch] = useState("");
     const [industry, setIndustry] = useState("");
     const [investmentRange, setInvestmentRange] = useState("");
+    const [selectionStage, setSelectionStage] = useState("ALL_APPLICATIONS");
 
-    const queryKey = JSON.stringify([search, industry, investmentRange, pagination.page]);
+    const queryKey = JSON.stringify([search, industry, investmentRange, selectionStage, pagination.page]);
     const loading = loadedQuery !== queryKey;
-    const activeFilters = [search, industry, isStartupViewer ? "" : investmentRange].filter(Boolean).length;
+    const activeFilters = [search, industry, selectionStage === "ALL_APPLICATIONS" ? "" : selectionStage, isStartupViewer ? "" : investmentRange].filter(Boolean).length;
 
     useEffect(() => {
         let cancelled = false;
         getStartupDirectory({
             category: "ANGEL_X_CURATED",
+            selection_stage: selectionStage,
             search: search || undefined,
             industry: industry || undefined,
             investment_range: isStartupViewer ? undefined : investmentRange || undefined,
@@ -134,17 +135,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
             </p>
           </div>
 
-          {!isStartupViewer && (
-            <a
-              href="https://www.tracesrilanka.lk/community/startups"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-primary-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800"
-            >
-              <span>All TRACE Network Startups</span>
-              <ExternalLink className="size-4" />
-            </a>
-          )}
+          {!isStartupViewer && <a href="#directory-results" className="inline-flex items-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800"><span>Browse startups</span><ChevronRight className="size-4" /></a>}
         </div>
 
         {/* Stat Tiles matching Connection Requests */}
@@ -158,7 +149,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
 
         {/* Filter Bar */}
         <div className="rounded-2xl border border-primary-100/90 bg-white p-5 shadow-xs">
-          <div className={`grid items-end gap-4 sm:grid-cols-2 ${isStartupViewer ? "" : "lg:grid-cols-[minmax(0,1.3fr)_minmax(190px,0.8fr)_minmax(190px,0.8fr)]"}`}>
+          <div className={`grid items-end gap-4 sm:grid-cols-2 ${isStartupViewer ? "lg:grid-cols-3" : "lg:grid-cols-[minmax(190px,1.2fr)_minmax(160px,0.8fr)_minmax(230px,1.2fr)_minmax(190px,0.8fr)]"}`}>
             <div className="w-full">
               <label className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">
                 <Search className="size-3.5 text-primary-600" />
@@ -181,6 +172,21 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
               options={[
                 { label: "All domains", value: "" },
                 ...industryDomains.map((domain) => ({ label: domain, value: domain })),
+              ]}
+            />
+            <Select
+              label="Angel X application stage"
+              value={selectionStage}
+              onChange={(event) => {
+                setSelectionStage(event.target.value);
+                setPagination((current) => ({ ...current, page: 1 }));
+              }}
+              options={[
+                { label: "Angel X Applications", value: "ALL_APPLICATIONS" },
+                { label: "First Round Selection", value: "ROUND_1" },
+                { label: "Second Round Selection", value: "ROUND_2" },
+                { label: "Third Round Selection (Mini Pitch)", value: "MINI_PITCH" },
+                { label: "Curated Startups (Final List)", value: "ANGEL_X_FINALIST" },
               ]}
             />
             {!isStartupViewer && (
@@ -215,6 +221,7 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
                     setSearch("");
                     setIndustry("");
                     setInvestmentRange("");
+                    setSelectionStage("ALL_APPLICATIONS");
                     setPagination((current) => ({ ...current, page: 1 }));
                   }}
                   className="text-xs font-semibold text-primary-700 hover:underline"
@@ -231,37 +238,37 @@ export const StartupDirectory = ({ basePath = "/investor" }) => {
           <EmptyState icon={<Building2 className="size-6"/>} title="No authorised startups found" description="Try another search or filter, or check back as TRACE authorises more profiles."/>
         ) : (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div id="directory-results" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {startups.map((startup) => (
                 isStartupViewer
                   ? <StartupPeerCard key={startup._id} startup={startup} viewPath={`${basePath}/curated-startups/${startup._id}?category=ANGEL_X_CURATED`}/>
                   : <StartupCard key={startup._id} startup={startup} viewPath={`${basePath}/startups/${startup._id}?category=ANGEL_X_CURATED`}/>
               ))}
             </div>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary-100/90 bg-white px-5 py-3.5 shadow-xs">
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary-800">
+            <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-primary-100/90 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+              <span className="inline-flex items-center gap-2 text-base font-semibold text-primary-800">
                 <Building2 className="size-4 text-primary-600" />
                 {pagination.total || 0} startups
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end sm:gap-3">
                 <button
                   type="button"
                   disabled={pagination.page <= 1}
                   onClick={() => setPagination((current) => ({ ...current, page: current.page - 1 }))}
-                  className="inline-flex items-center gap-1 rounded-full border border-primary-200 bg-primary-50/70 px-4 py-1.5 text-xs font-semibold text-primary-800 transition hover:bg-primary-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary-200 bg-white px-4 py-2 text-sm font-semibold text-primary-800 transition hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <ChevronLeft className="size-3.5"/> Previous
+                  <ChevronLeft className="size-4"/> Previous
                 </button>
-                <span className="px-2 text-xs font-semibold text-slate-600">
+                <span className="px-1 text-sm font-semibold text-slate-600 sm:px-2">
                   Page {pagination.page} of {pagination.pages || 1}
                 </span>
                 <button
                   type="button"
                   disabled={pagination.page >= (pagination.pages || 1)}
                   onClick={() => setPagination((current) => ({ ...current, page: current.page + 1 }))}
-                  className="inline-flex items-center gap-1 rounded-full bg-primary-700 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary-700 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Next <ChevronRight className="size-3.5"/>
+                  Next <ChevronRight className="size-4"/>
                 </button>
               </div>
             </div>

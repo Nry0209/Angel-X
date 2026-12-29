@@ -180,6 +180,16 @@ export const StartupDetail = () => {
     }
     if (startup.record_type === "COHORT_APPLICATION") {
         const fundAllocation = parseFundAllocation(startup.use_of_funds_and_vision);
+        const isFinalist = startup.selection_stages?.includes("ANGEL_X_FINALIST");
+        const selectionStageLabel = isFinalist
+            ? "Final Angel pitch participant"
+            : startup.selection_stages?.includes("MINI_PITCH")
+                ? "Third Round · Mini Pitch participant"
+                : startup.selection_stages?.includes("ROUND_2")
+                    ? "Second Round selection"
+                    : startup.selection_stages?.includes("ROUND_1")
+                        ? "First Round selection"
+                        : "Angel X application";
         return (<div>
           <button onClick={() => navigate(-1)} className="mb-4 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800">
             <ArrowLeft className="size-4"/> Back
@@ -192,11 +202,11 @@ export const StartupDetail = () => {
               <span aria-hidden="true" className="hidden h-20 w-px shrink-0 bg-primary-200 sm:block" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone="primary" className="border border-primary-200 bg-primary-100">Angel X Curated</Badge>
+                  <Badge tone="primary" className="border border-primary-200 bg-primary-100">{isFinalist ? "Angel X Curated" : "Angel X Application"}</Badge>
                   {startup.cohort_year && <Badge tone="primary" className="border border-primary-200 bg-white">Cohort {startup.cohort_year}</Badge>}
                 </div>
                 <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-3xl">{startup.startup_name}</h1>
-                <p className="mt-1 text-sm text-slate-600">Final Angel pitch participant</p>
+                <p className="mt-1 text-sm text-slate-600">{selectionStageLabel}</p>
               </div>
             </div>
           </section>
@@ -251,9 +261,11 @@ export const StartupDetail = () => {
           <Card className="mt-5 border-primary-200 bg-gradient-to-r from-primary-50 via-white to-primary-50 shadow-sm">
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0 flex-1 border-l-4 border-primary-600 pl-4">
-                <h2 className="text-lg font-extrabold text-primary-950">{requestApproved ? "Connection approved" : "Request a connection through TRACE"}</h2>
+                <h2 className="text-lg font-extrabold text-primary-950">{!isFinalist ? "Application stage" : requestApproved ? "Connection approved" : "Request a connection through TRACE"}</h2>
                 <p className="mt-1 text-sm leading-5 text-slate-700">
-                  {requestApproved
+                  {!isFinalist
+                    ? "TRACE shares the final curated startup list with Angels after selection is complete."
+                    : requestApproved
                     ? "TRACE approved this request. Founder contact details are shown here when available."
                     : isStartupViewer
                     ? "An admin will review your request. If approved, the founder’s name and contact details will be shown here."
@@ -267,7 +279,7 @@ export const StartupDetail = () => {
                   {startup.phone && <span>Phone: {startup.phone}</span>}
                 </div>}
               </div>
-              {!requestApproved && <Button className="shrink-0" disabled={requestPending} onClick={() => setRequestOpen(true)}>
+              {isFinalist && !requestApproved && <Button className="shrink-0" disabled={requestPending} onClick={() => setRequestOpen(true)}>
                 {requestPending ? <><CheckCircle2 className="size-4" /> Request Sent for Review</> : "Request Contact / Connect"}
               </Button>}
             </div>
@@ -275,7 +287,7 @@ export const StartupDetail = () => {
 
           <p className="mt-3 flex items-start gap-2 rounded-xl bg-primary-50 px-4 py-3 text-xs leading-5 text-primary-900">
             <Info className="mt-0.5 size-4 shrink-0" />
-            <span>This startup was included as a final Angel-pitch participant for its cohort. This does not confirm that an investment was made. Founder contact details remain private until TRACE approves a connection request.</span>
+            <span>{isFinalist ? "This startup was included as a final Angel-pitch participant for its cohort. This does not confirm that an investment was made. Founder contact details remain private until TRACE approves a connection request." : `This startup is listed at the ${selectionStageLabel} stage. Angel introductions are available for the final curated list.`}</span>
           </p>
           <Modal
             open={requestOpen}

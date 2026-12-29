@@ -115,8 +115,9 @@ const publicCohortApplication = (application, contactAccessStatus = null) => {
         use_of_funds_and_vision: application.use_of_funds_and_vision,
         investment_seeking: Boolean(application.investment_sought_lkr),
         cohort_year: application.cohort_year,
+        selection_stages: application.selection_stages || [],
         directory_category: "ANGEL_X_CURATED",
-        evaluation_status: "PITCHING_SELECTED",
+        evaluation_status: application.selection_stages?.includes("ANGEL_X_FINALIST") ? "PITCHING_SELECTED" : undefined,
         contact_access_status: contactAccessStatus,
     };
     if (contactAccessStatus === "ACCEPTED") {
@@ -163,6 +164,7 @@ const cohortApplicationPeerSummary = (application, startupProfile, contactAccess
             .map((value) => String(value || "").trim())
             .filter(Boolean)
             .join("\n\n") || null,
+        selection_stages: application.selection_stages || [],
         directory_category: "ANGEL_X_CURATED",
         contact_access_status: contactAccessStatus,
     };
@@ -272,13 +274,17 @@ const getStartupDirectory = async (req, res) => {
         } else if (category !== "ANGEL_X_CURATED") {
             return res.status(403).json({ success: false, message: "Startups can view the Angel X curated directory only" });
         }
-        const { industry, startup_stage, source, location, readiness_category, search } = req.query;
+        const { industry, startup_stage, source, location, readiness_category, search, selection_stage: selectionStage } = req.query;
         const investmentRange = req.user.role === "INVESTOR" ? req.query.investment_range : undefined;
         const startupViewer = req.user.role === "STARTUP";
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
         const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
         if (investmentRange && !Object.prototype.hasOwnProperty.call(investmentRanges, investmentRange)) {
             return res.status(400).json({ success: false, message: "Invalid investment range" });
+        }
+        const selectionStages = ["ALL_APPLICATIONS", "ROUND_1", "ROUND_2", "MINI_PITCH", "ANGEL_X_FINALIST"];
+        if (selectionStage && !selectionStages.includes(selectionStage)) {
+            return res.status(400).json({ success: false, message: "Invalid Angel X selection stage" });
         }
         const approvedUserFilter = { role: "STARTUP", account_status: "APPROVED" };
         if (startupViewer) approvedUserFilter._id = { $ne: req.user.id };
@@ -312,6 +318,52 @@ const getStartupDirectory = async (req, res) => {
                 { industry: searchPattern },
                 { product_service: searchPattern },
             ];
+        }
+
+        if (category === "ANGEL_X_CURATED" && selectionStage && selectionStage !== "ANGEL_X_FINALIST") {
+            const applicationFilter = selectionStage === "ALL_APPLICATIONS"
+                ? {}
+                : { selection_stages: selectionStage };
+            const searchPattern = search ? new RegExp(escapeRegex(search), "i") : null;
+            const [applications, profiles] = await Promise.all([
+                CohortApplication.find(applicationFilter)
+                    .select("business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year selection_stages")
+                    .sort({ cohort_year: -1, business_name: 1 })
+                    .lean(),
+                Startup.find(curatedProfileFilter).populate("cohort", "cohort_name year").sort({ startup_name: 1 }).lean(),
+            ]);
+            const profilesByKey = new Map(profiles.map((startup) => [
+                `${startup.cohort?.year || ""}:${normalizeStartupName(startup.startup_name)}`,
+                startup,
+            ]));
+            const entries = applications.filter((application) => {
+                const profile = profilesByKey.get(`${application.cohort_year}:${normalizeStartupName(application.business_name)}`);
+                if (!profile && (industry || startup_stage || location || readiness_category)) return false;
+                if (profile && industry && profile.industry !== industry) return false;
+                if (profile && startup_stage && profile.startup_stage !== startup_stage) return false;
+                if (profile && location && !new RegExp(escapeRegex(location), "i").test(profile.location || "")) return false;
+                if (profile && readiness_category && profile.readiness_category !== readiness_category) return false;
+                if (investmentRange && !investmentAmountMatchesRange(application.investment_sought_lkr, investmentRange)) return false;
+                if (searchPattern && ![
+                    application.business_name,
+                    application.elevator_pitch,
+                    profile?.startup_name,
+                    profile?.industry,
+                    profile?.product_service,
+                ].some((value) => searchPattern.test(value || ""))) return false;
+                return true;
+            }).map((application) => {
+                const profile = profilesByKey.get(`${application.cohort_year}:${normalizeStartupName(application.business_name)}`);
+                return startupViewer
+                    ? cohortApplicationPeerSummary(application, profile)
+                    : publicCohortApplication(application);
+            }).sort((a, b) => Number(b.cohort_year || 0) - Number(a.cohort_year || 0) || a.startup_name.localeCompare(b.startup_name));
+            const total = entries.length;
+            return res.json({
+                success: true,
+                data: entries.slice((page - 1) * limit, page * limit),
+                pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+            });
         }
 
         if (category === "ANGEL_X_CURATED") {
@@ -452,9 +504,8 @@ const getStartupById = async (req, res) => {
             if (["INVESTOR", "STARTUP"].includes(req.user.role) && category === "ANGEL_X_CURATED") {
                 const application = await CohortApplication.findOne({
                     _id: id,
-                    selection_stages: "ANGEL_X_FINALIST",
                 })
-                    .select("business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year lead_name contact_email submission_email phone")
+                    .select("business_name elevator_pitch website_or_social investment_sought_lkr equity_offered_percent gross_sales_revenue_ytd_a gross_sales_revenue_ytd_b use_of_funds_and_vision cohort_year selection_stages lead_name contact_email submission_email phone")
                     .lean();
                 if (application) {
                     const existingRequest = await ConnectionRequest.findOne({
