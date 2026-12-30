@@ -1,3 +1,4 @@
+const os = require("os");
 const fs = require("fs");
 const path = require("path");
 const jwt = require("jsonwebtoken");
@@ -384,7 +385,9 @@ const serveUpload = async (req, res) => {
             return res.status(404).end();
         }
         const fileUrl = `/uploads/${filename}`;
-        const filePath = path.join(__dirname, "..", "uploads", filename);
+        const filePath = process.env.VERCEL
+            ? path.join(os.tmpdir(), "angelx-uploads", filename)
+            : path.join(__dirname, "..", "uploads", filename);
         if (!fs.existsSync(filePath)) return res.status(404).end();
 
         let user = null;

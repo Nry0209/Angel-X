@@ -12,7 +12,17 @@ dotenv.config();
 
 const app = express();
 
-connectDB();
+const isVercel = Boolean(process.env.VERCEL);
+
+const dbReady = connectDB().catch((error) => {
+    console.error("Initial MongoDB connection failed:", error.message);
+    return null;
+});
+
+app.use(async (req, res, next) => {
+    await dbReady;
+    next();
+});
 
 app.use(helmet({ crossOriginResourcePolicy: false }));
 
@@ -146,11 +156,15 @@ const startServer = async () => {
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
         throw new Error("PORT must be a valid TCP port");
     }
-    await connectDB();
+    await dbReady;
     app.listen(port, () => console.log(`Server is running on port ${port}`));
 };
 
-startServer().catch((error) => {
-    console.error("Server startup failed:", error.message);
-    process.exitCode = 1;
-});
+if (!isVercel) {
+    startServer().catch((error) => {
+        console.error("Server startup failed:", error.message);
+        process.exitCode = 1;
+    });
+}
+
+module.exports = app;
