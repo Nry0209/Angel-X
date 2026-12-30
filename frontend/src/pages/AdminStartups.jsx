@@ -85,7 +85,10 @@ export const AdminStartups = () => {
     useEffect(() => {
         load();
     }, []);
-    const industries = useMemo(() => Array.from(new Set(startups.map((s) => s.industry).filter(Boolean))), [startups]);
+    const domainOptions = useMemo(() => Array.from(new Set([
+        ...industryDomains,
+        ...startups.map((s) => s.industry).filter(Boolean),
+    ])), [startups]);
     const cohortYears = useMemo(() => Array.from(new Set(
         [
             ...cohorts.map((cohort) => Number(cohort.year)),
@@ -239,7 +242,7 @@ export const AdminStartups = () => {
             { label: `Final Angel Pitch (${selectionStageCounts.ANGEL_X_FINALIST})`, value: "ANGEL_X_FINALIST" },
             { label: `Not yet classified (${selectionStageCounts.UNCLASSIFIED})`, value: "UNCLASSIFIED" },
         ]} className="sm:max-w-xs"/>
-        <Select value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="All industries" options={industries.map((i) => ({ label: i, value: i }))} className="sm:max-w-xs"/>
+        <Select value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="All domains" options={domainOptions.map((domain) => ({ label: domain, value: domain }))} className="sm:max-w-xs"/>
         <Select value={readiness} onChange={(e) => setReadiness(e.target.value)} placeholder="All readiness categories" options={[
             { label: "Product / Service Ready", value: "PRODUCT_SERVICE_READY" },
             { label: "Business Ready", value: "BUSINESS_READY" },
@@ -260,7 +263,7 @@ export const AdminStartups = () => {
         <span className="rounded-full bg-slate-100 px-3 py-1">Mini Pitch: {selectionStageCounts.MINI_PITCH}</span>
         <span className="rounded-full bg-slate-100 px-3 py-1">Final Angel Pitch: {selectionStageCounts.ANGEL_X_FINALIST}</span>
       </div>
-      {(industry || stage) && <p className="-mt-3 mb-4 text-xs text-slate-500">Industry and stage filters apply to registered startup profiles; imported applications remain visible because those fields were not collected.</p>}
+      {(industry || stage) && <p className="-mt-3 mb-4 text-xs text-slate-500">Domain and stage filters apply to registered startup profiles; imported applications remain visible because those fields were not collected.</p>}
       {selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection-stage filters include registered startup profiles and imported cohort applications.</p>}
       {!selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection counts reflect the selected cohort year. Startups may appear in multiple stages.</p>}
 
@@ -269,7 +272,7 @@ export const AdminStartups = () => {
             <Th>Startup / Applicant</Th>
             <Th>Email</Th>
             <Th>Phone</Th>
-            <Th>Industry</Th>
+            <Th>Domain</Th>
             <Th>Stage / Journey</Th>
             <Th>Selection Stage</Th>
             <Th>Cohort Year</Th>
@@ -292,7 +295,7 @@ export const AdminStartups = () => {
                   </Td>
                   <Td>{s.official_email || user?.email || "—"}</Td>
                   <Td>{s.phone || "—"}</Td>
-                  <Td>{s.industry || "—"}</Td>
+                  <Td>{s.industry === "Other" && s.industry_other ? `Other: ${s.industry_other}` : s.industry || "—"}</Td>
                   <Td><StageBadge stage={s.startup_stage}/></Td>
                   <Td>{Array.isArray(s.selection_stages) && s.selection_stages.length > 0
                     ? s.selection_stages.map((selection) => selectionStageLabels[selection] || selection).join(", ")
