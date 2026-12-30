@@ -174,7 +174,9 @@ export const AdminStartups = () => {
             (selectionStage === "UNCLASSIFIED" ? selectionStages.length === 0 : selectionStages.includes(selectionStage));
         return matchesSearch && matchesIndustry && matchesStage && matchesReadiness && matchesCohortYear && matchesSelectionStage;
     });
-    const filteredIntakeApplications = intakeApplications.filter((application) => {
+    const filteredIntakeApplications = (industry || readiness || stage)
+        ? []
+        : intakeApplications.filter((application) => {
         const searchTerm = search.trim().toLowerCase();
         const matchesSearch = [
             application.business_name,
@@ -263,7 +265,7 @@ export const AdminStartups = () => {
         <span className="rounded-full bg-slate-100 px-3 py-1">Mini Pitch: {selectionStageCounts.MINI_PITCH}</span>
         <span className="rounded-full bg-slate-100 px-3 py-1">Final Angel Pitch: {selectionStageCounts.ANGEL_X_FINALIST}</span>
       </div>
-      {(industry || stage) && <p className="-mt-3 mb-4 text-xs text-slate-500">Domain and stage filters apply to registered startup profiles; imported applications remain visible because those fields were not collected.</p>}
+      {(industry || readiness || stage) && <p className="-mt-3 mb-4 text-xs text-slate-500">Domain, readiness category, and stage filters apply to registered startup profiles.</p>}
       {selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection-stage filters include registered startup profiles and imported cohort applications.</p>}
       {!selectionStage && <p className="-mt-3 mb-4 text-xs text-slate-500">Selection counts reflect the selected cohort year. Startups may appear in multiple stages.</p>}
 

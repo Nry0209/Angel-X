@@ -402,13 +402,24 @@ const setUserStatus = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid status" });
         }
 
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ success: false, message: "Invalid user ID" });
+        }
+
         const user = await User.findById(req.params.id);
 
         if (!user) {
             return res.status(404).json({ success: false, message: "User not found" });
         }
 
+        if (user.role === "TRACE ADMIN" && status !== "APPROVED") {
+            return res.status(400).json({ success: false, message: "Admin accounts cannot be suspended or rejected here" });
+        }
+
         user.account_status = status;
+        if (status !== "APPROVED") {
+            user.token_version = (user.token_version || 0) + 1;
+        }
         await user.save();
 
         await Notification.create({
