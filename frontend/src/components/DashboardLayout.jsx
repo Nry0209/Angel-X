@@ -192,7 +192,7 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
 
                 {/* Profile Dropdown Menu */}
                 {profileOpen && (
-                  <div className="absolute -right-10 top-full mt-2 w-72 sm:right-0 origin-top-right rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl ring-1 ring-black/5 z-50 animate-in fade-in zoom-in-95 duration-100 text-slate-900">
+                  <div className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-2rem))] origin-top-right rounded-2xl border border-slate-200/90 bg-white p-2 shadow-2xl ring-1 ring-black/5 z-50 animate-in fade-in zoom-in-95 duration-100 text-slate-900">
                     {/* User Profile Header Card */}
                     <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 border border-slate-100">
                       <ProfileAvatar user={user} profileImage={profileImage} className="size-11 text-base shadow-sm"/>

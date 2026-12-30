@@ -51,6 +51,7 @@
   html {
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -58,6 +59,7 @@
     font-family: var(--font-sans);
     color: var(--color-primary-950);
     background-color: #ffffff;
+    overflow-x: clip;
   }
 
   #root {

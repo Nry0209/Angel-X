@@ -44,7 +44,7 @@ export const Login = () => {
             setLoading(false);
         }
     };
-    return (<Card className="auth-light-card relative overflow-hidden w-[92vw] max-w-lg rounded-3xl p-6 shadow-2xl sm:w-[480px] sm:p-10">
+    return (<Card className="auth-light-card relative overflow-hidden w-full max-w-lg rounded-3xl p-6 shadow-2xl sm:w-[480px] sm:p-10">
       <AuthBrandPanel
         title="Welcome Back"
         subtitle="Sign in to your TRACE Angel X account."
@@ -72,7 +72,7 @@ export const Login = () => {
 
       <div className="mt-8 border-t border-slate-100 pt-6 text-center">
         <p className="text-sm text-slate-500">Don't have an account?</p>
-        <div className="mt-3.5 flex gap-3">
+        <div className="mt-3.5 flex flex-col gap-3 sm:flex-row">
           <Link to="/signup/startup" className="flex-1">
             <Button variant="secondary" size="md" fullWidth className="font-medium">
               Join as Startup

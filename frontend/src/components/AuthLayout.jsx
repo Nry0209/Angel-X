@@ -59,7 +59,7 @@ export const AuthLayout = () => {
             {/* Close 'X' Button that returns to Home */}
             <Link
               to="/"
-              className="absolute -top-3.5 -right-3.5 z-50 flex size-9 items-center justify-center rounded-full bg-white text-slate-500 shadow-xl ring-1 ring-slate-200 transition-all hover:scale-105 hover:bg-slate-100 hover:text-slate-900"
+              className="absolute top-3 right-3 z-50 flex size-9 items-center justify-center rounded-full bg-white text-slate-500 shadow-md ring-1 ring-slate-200 transition-all hover:scale-105 hover:bg-slate-100 hover:text-slate-900 sm:-top-3.5 sm:-right-3.5 sm:shadow-xl"
               title="Close and return to Home"
               aria-label="Close and return to Home"
             >
