@@ -223,7 +223,7 @@ export const MemberHome = ({ startup = false, children }) => {
                   to="/startup/profile?edit=1"
                   className="inline-flex items-center gap-2 rounded-xl border border-primary-300/45 bg-primary-950/45 px-6 py-3.5 text-base font-semibold text-primary-100 backdrop-blur-md transition hover:border-primary-200 hover:bg-primary-900/60 hover:text-white"
                 >
-                  <span>Update Startup Stage</span>
+                  <span>Update Status</span>
                   <ArrowRight className="size-4 shrink-0" />
                 </Link>
               )}
