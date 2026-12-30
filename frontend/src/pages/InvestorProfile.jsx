@@ -135,7 +135,9 @@ export const InvestorProfile = () => {
         updatePayload.append("profile_photo", photoFile);
       }
       const response = await updateInvestorProfile(updatePayload);
-      setInvestor({ ...response.data, user: investor.user });
+      const updated = { ...response.data, user: investor.user };
+      setInvestor(updated);
+      window.dispatchEvent(new CustomEvent("profile-updated", { detail: updated }));
       setForm(formFromInvestor(response.data));
       setPhotoFile(null);
       setEditing(false);

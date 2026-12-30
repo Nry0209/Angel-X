@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight, Building2, CalendarDays, ChevronRight,
@@ -144,7 +144,7 @@ export const MemberHome = ({ startup = false, children }) => {
   const base = startup ? "/startup" : "/investor";
   const profile = useFetch(getMyProfile);
   const schedule = useFetch(() => getEvents());
-  const name = startup ? profile.data?.data?.startup_name : profile.data?.data?.full_name;
+  const name = startup ? (profile.data?.data?.founder_name || profile.data?.data?.startup_name) : profile.data?.data?.full_name;
   const cards = startup ? startupCards : investorCards;
   const heroImage = startup ? "/Angel-startups.jpeg" : "/Angel-Investor.png";
   const heroAlt = startup ? "TRACE Angel X community" : "TRACE Angel X investor community";

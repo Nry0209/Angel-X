@@ -76,7 +76,9 @@ export const StartupProfile = () => {
                 payload.append("startup_logo", logoFile);
             }
             const res = await updateStartupProfile(payload);
-            setStartup({ ...res.data, user: startup.user });
+            const updated = { ...res.data, user: startup.user };
+            setStartup(updated);
+            window.dispatchEvent(new CustomEvent("profile-updated", { detail: updated }));
             setLogoFile(null);
             setEditing(false);
             toast.success("Profile updated successfully");

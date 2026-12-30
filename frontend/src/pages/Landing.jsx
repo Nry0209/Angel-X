@@ -337,11 +337,11 @@ export const Landing = () => {
 
       {/* CTA */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="relative flex flex-col items-center gap-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-900 p-10 text-center text-white shadow-lg sm:p-14">
-          <div className="pointer-events-none absolute -right-20 -top-20 size-56 rounded-full bg-primary-600/15 blur-3xl"/>
-          <div className="pointer-events-none absolute -bottom-20 -left-20 size-56 rounded-full bg-slate-600/20 blur-3xl"/>
+        <div className="relative flex flex-col items-center gap-4 overflow-hidden rounded-2xl border border-primary-800 bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 p-10 text-center text-white shadow-lg sm:p-14">
+          <div className="pointer-events-none absolute -right-20 -top-20 size-56 rounded-full bg-white/15 blur-3xl"/>
+          <div className="pointer-events-none absolute -bottom-20 -left-20 size-56 rounded-full bg-primary-400/20 blur-3xl"/>
           <h2 className="relative text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">Ready to be part of Angel X?</h2>
-          <p className="relative max-w-xl text-base text-slate-300 sm:text-lg">
+          <p className="relative max-w-xl text-base text-primary-100 sm:text-lg">
             Whether you're building the next great startup or looking for your next investment, TRACE Angel X is
             where it starts.
           </p>
@@ -352,7 +352,7 @@ export const Landing = () => {
                 to={to}
                 className={
                   index === 0
-                    ? "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-semibold text-slate-900 shadow-sm transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                    ? "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-base font-semibold text-primary-900 shadow-sm transition-colors hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                     : "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-base font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 }
               >

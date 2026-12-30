@@ -37,10 +37,24 @@ export const DashboardLayout = ({ navItems, roleLabel, basePath, title }) => {
       return undefined;
     }
     let cancelled = false;
-    getMyProfile()
-      .then((response) => { if (!cancelled) setProfile(response.data); })
-      .catch(() => {});
-    return () => { cancelled = true; };
+    const loadProfile = () => {
+      getMyProfile()
+        .then((response) => { if (!cancelled) setProfile(response.data); })
+        .catch(() => {});
+    };
+    loadProfile();
+    const handleProfileUpdated = (event) => {
+      if (event?.detail) {
+        setProfile(event.detail);
+      } else {
+        loadProfile();
+      }
+    };
+    window.addEventListener("profile-updated", handleProfileUpdated);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("profile-updated", handleProfileUpdated);
+    };
   }, [hasProfile, user?.id]);
   const profileImage = basePath === "/startup" ? profile?.logo_url : profile?.profile_photo_url;
   const isHome = hasProfile && (location.pathname === basePath || location.pathname === basePath + "/");
