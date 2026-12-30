@@ -49,7 +49,7 @@ const formatMoney = (value) => value ? `LKR ${Number(value).toLocaleString("en-L
 const ReviewGroup = ({ title, rows, onEdit }) => (
   <section className="rounded-xl border border-slate-200 p-4">
     <div className="mb-3 flex items-center justify-between"><h3 className="font-semibold text-slate-900">{title}</h3>
-      <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 text-xs font-medium text-primary-700"><Pencil className="size-3.5"/> Edit</button>
+      <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 text-xs font-medium text-primary-700"><Pencil className="size-3.5" /> Edit</button>
     </div>
     <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-2">{rows.map(([label, value]) => (
       <div key={label}><dt className="text-xs font-medium text-slate-400">{label}</dt><dd className="mt-0.5 whitespace-pre-wrap text-sm text-slate-700">{value || "Not provided"}</dd></div>
@@ -167,7 +167,7 @@ export const StartupSignup = () => {
 
   if (submitted) return (
     <Card className="w-full max-w-2xl p-8 text-center sm:p-10">
-      <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-warning-50 text-warning-700"><Clock className="size-7"/></div>
+      <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-warning-50 text-warning-700"><Clock className="size-7" /></div>
       <h1 className="mt-5 text-2xl font-bold text-slate-900">Application Submitted</h1>
       <p className="mt-3 text-sm leading-6 text-slate-600">Thank you for applying to TRACE Angel X. Your startup application has been submitted successfully and is pending review. TRACE will notify you once it has been reviewed.</p>
       <Link to="/login" className="mt-6 block"><Button fullWidth>Go to Login</Button></Link>
@@ -179,19 +179,21 @@ export const StartupSignup = () => {
   const reviewGroups = [
     { title: "Account & Founder Information", rows: [["Account Email", form.email], ["Lead Founder", form.founder_name], ["Profession / Designation", form.founder_designation], ["Contact Number", form.phone], ["Co-founders", form.co_founders]] },
     { title: "Startup & Product Information", rows: [["Startup / Brand Name", form.startup_name], ["Registered Business Name", form.registered_business_name], ["Company Registration Number", form.company_registration_number], ["Product / Service Name", form.product_service_name], ["Startup Domain", form.industry === "Other" ? `Other: ${form.industry_other}` : form.industry], ["Startup Logo", logo?.name || "Not uploaded"], ["Website", form.website], ["Location", [form.city, form.country].filter(Boolean).join(", ")], ["Elevator Pitch", form.description], ["Problem", form.problem], ["Product / Service Description", form.product_service]] },
-    { title: "Investment Journey", rows: isProduct
-      ? [["Journey", "Product / Service Ready - seeking investment to launch"], ["Development Stage", form.startup_stage], ["Estimated Unit Cost", formatMoney(form.estimated_unit_cost)], ["Expected Selling Price", formatMoney(form.expected_selling_price)], ["Investment Sought", formatMoney(form.investment_amount)], ["Equity Offered", form.equity_percentage ? `${form.equity_percentage}%${form.equity_negotiable ? " (negotiable)" : ""}` : "Not provided"], ["Launch Plan & Intended Use", form.investment_use]]
-      : [["Journey", "Business Ready - seeking investment to grow"], ["Current Startup Stage", form.startup_stage], ["Operating Duration", form.business_operating_duration], ["Gross Sales YTD", formatMoney(form.revenue_ytd)], ["Previous Investment", formatMoney(form.previous_investment)], ["Current Achievements", form.current_achievements], ["Investment Sought", formatMoney(form.investment_amount)], ["Equity Offered", form.equity_percentage ? `${form.equity_percentage}%${form.equity_negotiable ? " (negotiable)" : ""}` : "Not provided"], ["Expansion Plan & Intended Use", form.investment_use]] },
+    {
+      title: "Investment Journey", rows: isProduct
+        ? [["Journey", "Product / Service Ready - seeking investment to launch"], ["Development Stage", form.startup_stage], ["Estimated Unit Cost", formatMoney(form.estimated_unit_cost)], ["Expected Selling Price", formatMoney(form.expected_selling_price)], ["Investment Sought", formatMoney(form.investment_amount)], ["Equity Offered", form.equity_percentage ? `${form.equity_percentage}%${form.equity_negotiable ? " (negotiable)" : ""}` : "Not provided"], ["Launch Plan & Intended Use", form.investment_use]]
+        : [["Journey", "Business Ready - seeking investment to grow"], ["Current Startup Stage", form.startup_stage], ["Operating Duration", form.business_operating_duration], ["Gross Sales YTD", formatMoney(form.revenue_ytd)], ["Previous Investment", formatMoney(form.previous_investment)], ["Current Achievements", form.current_achievements], ["Investment Sought", formatMoney(form.investment_amount)], ["Equity Offered", form.equity_percentage ? `${form.equity_percentage}%${form.equity_negotiable ? " (negotiable)" : ""}` : "Not provided"], ["Expansion Plan & Intended Use", form.investment_use]]
+    },
   ];
 
   return (
-    <Card className="auth-light-card relative overflow-hidden w-full max-w-4xl rounded-3xl p-6 sm:p-9">
+    <Card className="auth-glass-card w-full max-w-4xl rounded-3xl p-6 sm:p-9">
       <AuthBrandPanel
         eyebrow="TRACE Angel X · Startup Registration"
         title={reviewing ? "Review Your Startup Application" : "Join as a Startup"}
         subtitle={reviewing ? "Check your details before submitting." : "Tell TRACE about your startup and your journey to investment."}
       />
-      {!reviewing && <div className="mt-5"><div className="mb-2 flex justify-between text-xs font-medium text-slate-500"><span>Application progress</span><span>{progress} of 5</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-primary-600 transition-all" style={{ width: `${progress * 20}%` }}/></div></div>}
+      {!reviewing && <div className="mt-5"><div className="mb-2 flex justify-between text-xs font-medium text-slate-500"><span>Application progress</span><span>{progress} of 5</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-primary-600 transition-all" style={{ width: `${progress * 20}%` }} /></div></div>}
       {error && <Alert tone="danger" className="mt-5">{error}</Alert>}
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
         {!reviewing ? (
@@ -199,23 +201,23 @@ export const StartupSignup = () => {
             {step === "account" && <section className="space-y-4">
               <div><h2 className="text-lg font-semibold text-slate-900">1. Account & Founder Information</h2><p className="text-sm text-slate-500">Create your account and provide your primary contact details.</p></div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="Email Address" type="email" required autoComplete="email" value={form.email} onChange={(e) => update("email", e.target.value)}/>
-                <Input label="Password" type="password" required minLength={8} autoComplete="new-password" hint="At least 8 characters" value={form.password} onChange={(e) => update("password", e.target.value)}/>
-                <Input label="Confirm Password" type="password" required minLength={8} autoComplete="new-password" value={form.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)}/>
-                <Input label="Full Name of Lead Founder / Entrepreneur" required value={form.founder_name} onChange={(e) => update("founder_name", e.target.value)}/>
-                <Input label="Current Profession / Designation" value={form.founder_designation} onChange={(e) => update("founder_designation", e.target.value)}/>
+                <Input label="Email Address" type="email" required autoComplete="email" value={form.email} onChange={(e) => update("email", e.target.value)} />
+                <Input label="Password" type="password" required minLength={8} autoComplete="new-password" hint="At least 8 characters" value={form.password} onChange={(e) => update("password", e.target.value)} />
+                <Input label="Confirm Password" type="password" required minLength={8} autoComplete="new-password" value={form.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)} />
+                <Input label="Full Name of Lead Founder / Entrepreneur" required value={form.founder_name} onChange={(e) => update("founder_name", e.target.value)} />
+                <Input label="Current Profession / Designation" value={form.founder_designation} onChange={(e) => update("founder_designation", e.target.value)} />
                 <div>
                   <Input label="Country" list="startup-country-options" required autoComplete="country-name" value={form.country} onChange={(e) => {
                     update("country", e.target.value);
                     update("phone", applyCountryCallingCode(e.target.value, form.phone));
-                  }}/>
-                  <datalist id="startup-country-options">{countryOptions.map((country) => <option key={country} value={country}/>)}</datalist>
+                  }} />
+                  <datalist id="startup-country-options">{countryOptions.map((country) => <option key={country} value={country} />)}</datalist>
                 </div>
-                <Input label="City" value={form.city} onChange={(e) => update("city", e.target.value)}/>
-                <Input label="Contact Number" type="tel" required placeholder="+94 77 123 4567" value={form.phone} onChange={(e) => update("phone", e.target.value)}/>
-                <Input label="Co-founder Names" hint="Enter names separated by commas" value={form.co_founders} onChange={(e) => update("co_founders", e.target.value)}/>
+                <Input label="City" value={form.city} onChange={(e) => update("city", e.target.value)} />
+                <Input label="Contact Number" type="tel" required placeholder="+94 77 123 4567" value={form.phone} onChange={(e) => update("phone", e.target.value)} />
+                <Input label="Co-founder Names" hint="Enter names separated by commas" value={form.co_founders} onChange={(e) => update("co_founders", e.target.value)} />
               </div>
-              <div className="flex justify-end border-t border-slate-100 pt-5"><Button type="button" onClick={() => next("journey")}>Continue <ArrowRight className="size-4"/></Button></div>
+              <div className="flex justify-end border-t border-slate-100 pt-5"><Button type="button" onClick={() => next("journey")}>Continue <ArrowRight className="size-4" /></Button></div>
             </section>}
 
             {step === "journey" && <section className="space-y-5">
@@ -224,13 +226,13 @@ export const StartupSignup = () => {
                 {[
                   ["PRODUCT_SERVICE_READY", "My product/service is ready, and I need investment to launch.", "I have developed a product, prototype, MVP or service that is ready or nearly ready for the market, but I need investment to launch commercially.", "Technology product, mobile app, manufactured product or developed service."],
                   ["BUSINESS_READY", "My business is up and running, and I need investment to grow.", "I already have an operating business, customers or commercial activities, and I am looking for investment to expand, increase revenue or scale operations.", "Paying customers, sales revenue, production expansion or new-market entry."],
-                ].map(([value,title,description,examples]) => (
+                ].map(([value, title, description, examples]) => (
                   <button type="button" key={value} onClick={() => update("readiness_category", value)} className={`rounded-2xl border p-5 text-left transition ${form.readiness_category === value ? "border-primary-500 bg-primary-50 ring-2 ring-primary-100" : "border-slate-200 hover:border-primary-300"}`}>
                     <span className="block text-base font-semibold text-slate-900">{title}</span><span className="mt-2 block text-sm leading-6 text-slate-600">{description}</span><span className="mt-3 block text-xs text-slate-500">Examples: {examples}</span>
                   </button>
                 ))}
               </div>
-              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("account")}><ArrowLeft className="size-4"/> Back</Button><Button type="button" onClick={() => next("common")}>Continue <ArrowRight className="size-4"/></Button></div>
+              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("account")}><ArrowLeft className="size-4" /> Back</Button><Button type="button" onClick={() => next("common")}>Continue <ArrowRight className="size-4" /></Button></div>
             </section>}
 
             {step === "common" && <section className="space-y-4">
@@ -242,18 +244,18 @@ export const StartupSignup = () => {
                 value={form.startup_name}
                 onChange={(e) => update("startup_name", e.target.value)}
               />
-              <Input label="Registered Business / Company Name" hint="Official legal name, if applicable." value={form.registered_business_name} onChange={(e) => update("registered_business_name", e.target.value)}/>
+              <Input label="Registered Business / Company Name" hint="Official legal name, if applicable." value={form.registered_business_name} onChange={(e) => update("registered_business_name", e.target.value)} />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="Company Registration Number" value={form.company_registration_number} onChange={(e) => update("company_registration_number", e.target.value)}/>
-                <Input label="Startup Website / Official Online Presence (Optional)" type="url" placeholder="https://" hint="Leave blank if your startup does not have a website or official social page." value={form.website} onChange={(e) => update("website", e.target.value)}/>
+                <Input label="Company Registration Number" value={form.company_registration_number} onChange={(e) => update("company_registration_number", e.target.value)} />
+                <Input label="Startup Website / Official Online Presence (Optional)" type="url" placeholder="https://" hint="Leave blank if your startup does not have a website or official social page." value={form.website} onChange={(e) => update("website", e.target.value)} />
               </div>
               <div className="rounded-xl border border-slate-200 p-4">
-                <div className="flex items-center gap-4">{logoPreview ? <img src={logoPreview} alt="Startup logo preview" className="size-20 rounded-lg object-contain"/> : <div className="flex size-20 items-center justify-center rounded-lg border border-dashed border-slate-300 text-slate-400"><Upload className="size-6"/></div>}
-                  <div className="min-w-0 flex-1"><Input label="Startup Logo" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hint="Optional. PNG, JPG, JPEG or WEBP; up to 15 MB." onChange={(e) => { const selected=e.target.files?.[0]||null; if(selected&&selected.size>15*1024*1024){setError("Startup logo must be 15 MB or smaller.");e.target.value="";return;} setError("");setLogo(selected); }}/>{logo&&<button type="button" onClick={() => setLogo(null)} className="mt-2 inline-flex items-center gap-1 text-xs text-danger-600"><X className="size-3"/>Remove logo</button>}</div>
+                <div className="flex items-center gap-4">{logoPreview ? <img src={logoPreview} alt="Startup logo preview" className="size-20 rounded-lg object-contain" /> : <div className="flex size-20 items-center justify-center rounded-lg border border-dashed border-slate-300 text-slate-400"><Upload className="size-6" /></div>}
+                  <div className="min-w-0 flex-1"><Input label="Startup Logo" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hint="Optional. PNG, JPG, JPEG or WEBP; up to 15 MB." onChange={(e) => { const selected = e.target.files?.[0] || null; if (selected && selected.size > 15 * 1024 * 1024) { setError("Startup logo must be 15 MB or smaller."); e.target.value = ""; return; } setError(""); setLogo(selected); }} />{logo && <button type="button" onClick={() => setLogo(null)} className="mt-2 inline-flex items-center gap-1 text-xs text-danger-600"><X className="size-3" />Remove logo</button>}</div>
                 </div>
               </div>
-              <div><Input label="Startup Domain" list="startup-domain-options" required value={form.industry} onChange={(e) => update("industry", e.target.value)}/><datalist id="startup-domain-options">{industryDomains.map((domain) => <option key={domain} value={domain}/>)}</datalist></div>
-              {form.industry === "Other" && <Input label="Specify Other Startup Domain" required value={form.industry_other} onChange={(e) => update("industry_other", e.target.value)}/>}
+              <div><Input label="Startup Domain" list="startup-domain-options" required value={form.industry} onChange={(e) => update("industry", e.target.value)} /><datalist id="startup-domain-options">{industryDomains.map((domain) => <option key={domain} value={domain} />)}</datalist></div>
+              {form.industry === "Other" && <Input label="Specify Other Startup Domain" required value={form.industry_other} onChange={(e) => update("industry_other", e.target.value)} />}
               <Input
                 label="Product / Service Name"
                 required
@@ -261,57 +263,57 @@ export const StartupSignup = () => {
                 value={form.product_service_name}
                 onChange={(e) => update("product_service_name", e.target.value)}
               />
-              <Textarea label="One-Line Elevator Pitch" required value={form.description} onChange={(e) => update("description", e.target.value)}/>
-              <Textarea label="What problem does your product or service solve?" required value={form.problem} onChange={(e) => update("problem", e.target.value)}/>
-              <Textarea label="Briefly describe your product or service and how it works" required value={form.product_service} onChange={(e) => update("product_service", e.target.value)}/>
-              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("journey")}><ArrowLeft className="size-4"/> Back</Button><Button type="button" onClick={() => next("path")}>Continue <ArrowRight className="size-4"/></Button></div>
+              <Textarea label="One-Line Elevator Pitch" required value={form.description} onChange={(e) => update("description", e.target.value)} />
+              <Textarea label="What problem does your product or service solve?" required value={form.problem} onChange={(e) => update("problem", e.target.value)} />
+              <Textarea label="Briefly describe your product or service and how it works" required value={form.product_service} onChange={(e) => update("product_service", e.target.value)} />
+              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("journey")}><ArrowLeft className="size-4" /> Back</Button><Button type="button" onClick={() => next("path")}>Continue <ArrowRight className="size-4" /></Button></div>
             </section>}
 
             {step === "path" && <section className="space-y-4">
               {isProduct ? (
                 <>
                   <div><h2 className="text-lg font-semibold text-slate-900">4. Let's Find Investment to Launch Your Product</h2><p className="text-sm text-slate-500">Tell us about your product's development progress and the investment needed to launch commercially.</p></div>
-                  <Select label="What is the current development stage of your product/service?" required value={form.startup_stage} onChange={(e) => update("startup_stage", e.target.value)} placeholder="Select development stage" options={productStages}/>
-                  <div className="grid gap-4 sm:grid-cols-2"><Input label="Estimated Unit / Service Delivery Cost (LKR)" type="number" min="0.01" step="any" hint="Optional" value={form.estimated_unit_cost} onChange={(e) => update("estimated_unit_cost", e.target.value)}/><Input label="Expected Selling Price (LKR)" type="number" min="0.01" step="any" hint="Optional" value={form.expected_selling_price} onChange={(e) => update("expected_selling_price", e.target.value)}/></div>
+                  <Select label="What is the current development stage of your product/service?" required value={form.startup_stage} onChange={(e) => update("startup_stage", e.target.value)} placeholder="Select development stage" options={productStages} />
+                  <div className="grid gap-4 sm:grid-cols-2"><Input label="Estimated Unit / Service Delivery Cost (LKR)" type="number" min="0.01" step="any" hint="Optional" value={form.estimated_unit_cost} onChange={(e) => update("estimated_unit_cost", e.target.value)} /><Input label="Expected Selling Price (LKR)" type="number" min="0.01" step="any" hint="Optional" value={form.expected_selling_price} onChange={(e) => update("expected_selling_price", e.target.value)} /></div>
                 </>
               ) : (
                 <>
                   <div><h2 className="text-lg font-semibold text-slate-900">4. Let's Find Investment to Grow Your Business</h2><p className="text-sm text-slate-500">Tell us about your operating business and the investment needed to expand.</p></div>
-                  <Select label="Current Startup Stage" required value={form.startup_stage} onChange={(e) => update("startup_stage", e.target.value)} placeholder="Select current stage" options={businessStages}/>
-                  <Select label="How long has your business been operating?" required value={form.business_operating_duration} onChange={(e) => update("business_operating_duration", e.target.value)} placeholder="Select operating duration" options={operatingDurations.map((value) => ({ label: value, value }))}/>
-                  <div className="grid gap-4 sm:grid-cols-2"><Input label="Gross Sales Revenue - Year to Date (LKR)" type="number" min="0" step="any" hint="Optional" value={form.revenue_ytd} onChange={(e) => update("revenue_ytd", e.target.value)}/><Input label="Previous Investment Received (LKR)" type="number" min="0" step="any" hint="Optional" value={form.previous_investment} onChange={(e) => update("previous_investment", e.target.value)}/></div>
-                  <Textarea label="Briefly describe your current business achievements or traction" hint="Mention customers, sales, partnerships, market presence or other achievements." value={form.current_achievements} onChange={(e) => update("current_achievements", e.target.value)}/>
+                  <Select label="Current Startup Stage" required value={form.startup_stage} onChange={(e) => update("startup_stage", e.target.value)} placeholder="Select current stage" options={businessStages} />
+                  <Select label="How long has your business been operating?" required value={form.business_operating_duration} onChange={(e) => update("business_operating_duration", e.target.value)} placeholder="Select operating duration" options={operatingDurations.map((value) => ({ label: value, value }))} />
+                  <div className="grid gap-4 sm:grid-cols-2"><Input label="Gross Sales Revenue - Year to Date (LKR)" type="number" min="0" step="any" hint="Optional" value={form.revenue_ytd} onChange={(e) => update("revenue_ytd", e.target.value)} /><Input label="Previous Investment Received (LKR)" type="number" min="0" step="any" hint="Optional" value={form.previous_investment} onChange={(e) => update("previous_investment", e.target.value)} /></div>
+                  <Textarea label="Briefly describe your current business achievements or traction" hint="Mention customers, sales, partnerships, market presence or other achievements." value={form.current_achievements} onChange={(e) => update("current_achievements", e.target.value)} />
                 </>
               )}
-              <Input label="Investment Amount Seeking (LKR)" type="number" min="0.01" step="any" required value={form.investment_amount} onChange={(e) => update("investment_amount", e.target.value)}/>
-              <Input label="Equity Offered (%)" type="number" min="0" max="100" step="0.01" hint="Optional" value={form.equity_percentage} onChange={(e) => update("equity_percentage", e.target.value)}/>
-              <Checkbox label="Equity percentage is negotiable" checked={form.equity_negotiable} onChange={(e) => update("equity_negotiable", e.target.checked)}/>
-              <Textarea label={isProduct ? "Launch Plan & Intended Use of Investment" : "Business Expansion Plan & Intended Use of Investment"} required hint={isProduct ? "Explain how the investment will complete production, launch the product, enter the market or acquire initial customers." : "Explain how investment will support production, marketing, hiring, technology, market expansion or working capital."} value={form.investment_use} onChange={(e) => update("investment_use", e.target.value)}/>
-              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("common")}><ArrowLeft className="size-4"/> Back</Button><Button type="button" onClick={() => next("confirm")}>Continue <ArrowRight className="size-4"/></Button></div>
+              <Input label="Investment Amount Seeking (LKR)" type="number" min="0.01" step="any" required value={form.investment_amount} onChange={(e) => update("investment_amount", e.target.value)} />
+              <Input label="Equity Offered (%)" type="number" min="0" max="100" step="0.01" hint="Optional" value={form.equity_percentage} onChange={(e) => update("equity_percentage", e.target.value)} />
+              <Checkbox label="Equity percentage is negotiable" checked={form.equity_negotiable} onChange={(e) => update("equity_negotiable", e.target.checked)} />
+              <Textarea label={isProduct ? "Launch Plan & Intended Use of Investment" : "Business Expansion Plan & Intended Use of Investment"} required hint={isProduct ? "Explain how the investment will complete production, launch the product, enter the market or acquire initial customers." : "Explain how investment will support production, marketing, hiring, technology, market expansion or working capital."} value={form.investment_use} onChange={(e) => update("investment_use", e.target.value)} />
+              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("common")}><ArrowLeft className="size-4" /> Back</Button><Button type="button" onClick={() => next("confirm")}>Continue <ArrowRight className="size-4" /></Button></div>
             </section>}
 
             {step === "confirm" && <section className="space-y-3">
               <h2 className="text-lg font-semibold text-slate-900">5. Review & Confirm</h2>
-              <Checkbox required label="I confirm that the information provided is accurate." checked={confirmations.accuracy} onChange={(e) => setConfirmations((c) => ({...c,accuracy:e.target.checked}))}/>
-              <Checkbox required label="I agree to TRACE's Terms & Conditions and Privacy Policy." checked={confirmations.terms_privacy} onChange={(e) => setConfirmations((c) => ({...c,terms_privacy:e.target.checked}))}/>
-              <Checkbox required label="I understand that TRACE will review my application before approval." checked={confirmations.application_review_acknowledged} onChange={(e) => setConfirmations((c) => ({...c,application_review_acknowledged:e.target.checked}))}/>
-              <Checkbox required label="I agree to sign and comply with the TRACE Angel X Non-Disclosure Agreement (NDA)." checked={confirmations.nda_acknowledged} onChange={(e) => setConfirmations((c) => ({...c,nda_acknowledged:e.target.checked}))}/>
+              <Checkbox required label="I confirm that the information provided is accurate." checked={confirmations.accuracy} onChange={(e) => setConfirmations((c) => ({ ...c, accuracy: e.target.checked }))} />
+              <Checkbox required label="I agree to TRACE's Terms & Conditions and Privacy Policy." checked={confirmations.terms_privacy} onChange={(e) => setConfirmations((c) => ({ ...c, terms_privacy: e.target.checked }))} />
+              <Checkbox required label="I understand that TRACE will review my application before approval." checked={confirmations.application_review_acknowledged} onChange={(e) => setConfirmations((c) => ({ ...c, application_review_acknowledged: e.target.checked }))} />
+              <Checkbox required label="I agree to sign and comply with the TRACE Angel X Non-Disclosure Agreement (NDA)." checked={confirmations.nda_acknowledged} onChange={(e) => setConfirmations((c) => ({ ...c, nda_acknowledged: e.target.checked }))} />
               <p className="-mt-2 ml-7 text-xs text-slate-500">This acknowledgement is not a signed NDA. TRACE will arrange NDA signing separately.</p>
-              <div className="rounded-lg border border-primary-100 bg-primary-50 p-3"><Checkbox label="I consent to my startup profile and submitted business information being visible to verified Angels after TRACE approval." checked={confirmations.investor_visibility_consent} onChange={(e) => setConfirmations((c) => ({...c,investor_visibility_consent:e.target.checked}))}/></div>
-              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("path")}><ArrowLeft className="size-4"/> Back</Button><Button type="submit"><CheckCircle2 className="size-4"/> Submit</Button></div>
+              <div className="rounded-lg border border-primary-100 bg-primary-50 p-3"><Checkbox label="I consent to my startup profile and submitted business information being visible to verified Angels after TRACE approval." checked={confirmations.investor_visibility_consent} onChange={(e) => setConfirmations((c) => ({ ...c, investor_visibility_consent: e.target.checked }))} /></div>
+              <div className="flex justify-between border-t border-slate-100 pt-5"><Button type="button" variant="secondary" onClick={() => setStep("path")}><ArrowLeft className="size-4" /> Back</Button><Button type="submit"><CheckCircle2 className="size-4" /> Submit</Button></div>
             </section>}
           </>
         ) : (
           <>
-            {logoPreview && <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-4"><img src={logoPreview} alt="Startup logo preview" className="size-16 rounded-lg object-contain"/><span className="text-sm text-slate-600">Startup logo: {logo?.name}</span></div>}
-            {reviewGroups.map((group,index) => <ReviewGroup key={group.title} title={group.title} rows={group.rows} onEdit={() => { setReviewing(false); setStep(index === 0 ? "account" : index === 1 ? "common" : "path"); }}/>)}
+            {logoPreview && <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-4"><img src={logoPreview} alt="Startup logo preview" className="size-16 rounded-lg object-contain" /><span className="text-sm text-slate-600">Startup logo: {logo?.name}</span></div>}
+            {reviewGroups.map((group, index) => <ReviewGroup key={group.title} title={group.title} rows={group.rows} onEdit={() => { setReviewing(false); setStep(index === 0 ? "account" : index === 1 ? "common" : "path"); }} />)}
             <section className="space-y-3 rounded-xl border border-slate-200 p-4">
               <h3 className="font-semibold text-slate-900">Required Confirmations</h3>
-              <Checkbox required label="I confirm that the information provided is accurate." checked={confirmations.accuracy} onChange={(e) => setConfirmations((c) => ({...c,accuracy:e.target.checked}))}/>
-              <Checkbox required label="I agree to TRACE's Terms & Conditions and Privacy Policy." checked={confirmations.terms_privacy} onChange={(e) => setConfirmations((c) => ({...c,terms_privacy:e.target.checked}))}/>
-              <Checkbox required label="I understand that TRACE will review my application before approval." checked={confirmations.application_review_acknowledged} onChange={(e) => setConfirmations((c) => ({...c,application_review_acknowledged:e.target.checked}))}/>
-              <Checkbox required label="I agree to sign and comply with the TRACE Angel X Non-Disclosure Agreement (NDA)." checked={confirmations.nda_acknowledged} onChange={(e) => setConfirmations((c) => ({...c,nda_acknowledged:e.target.checked}))}/>
-              <Checkbox label="I consent to my startup profile and submitted business information being visible to verified Angels after TRACE approval." checked={confirmations.investor_visibility_consent} onChange={(e) => setConfirmations((c) => ({...c,investor_visibility_consent:e.target.checked}))}/>
+              <Checkbox required label="I confirm that the information provided is accurate." checked={confirmations.accuracy} onChange={(e) => setConfirmations((c) => ({ ...c, accuracy: e.target.checked }))} />
+              <Checkbox required label="I agree to TRACE's Terms & Conditions and Privacy Policy." checked={confirmations.terms_privacy} onChange={(e) => setConfirmations((c) => ({ ...c, terms_privacy: e.target.checked }))} />
+              <Checkbox required label="I understand that TRACE will review my application before approval." checked={confirmations.application_review_acknowledged} onChange={(e) => setConfirmations((c) => ({ ...c, application_review_acknowledged: e.target.checked }))} />
+              <Checkbox required label="I agree to sign and comply with the TRACE Angel X Non-Disclosure Agreement (NDA)." checked={confirmations.nda_acknowledged} onChange={(e) => setConfirmations((c) => ({ ...c, nda_acknowledged: e.target.checked }))} />
+              <Checkbox label="I consent to my startup profile and submitted business information being visible to verified Angels after TRACE approval." checked={confirmations.investor_visibility_consent} onChange={(e) => setConfirmations((c) => ({ ...c, investor_visibility_consent: e.target.checked }))} />
             </section>
             <div className="flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-5 sm:flex-row"><Button type="button" variant="secondary" onClick={() => setReviewing(false)}>Back to Application</Button><Button type="submit" loading={loading}>Submit Startup Application</Button></div>
           </>

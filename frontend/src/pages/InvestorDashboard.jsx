@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Building2, Sparkles } from "lucide-react";
+import { ArrowRight, Building2 } from "lucide-react";
 import { MemberHome } from "@/components/MemberHome";
 import { EmptyState } from "@/components/EmptyState";
 import { Spinner } from "@/components/Spinner";
@@ -16,8 +16,7 @@ export const InvestorDashboard = () => {
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary-800"><Sparkles className="size-3.5" /> Angel X network</span>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Meet the startups shaping what’s next</h2>
+            <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Meet the startups shaping what’s next</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">Explore selected founders from Angel X cohorts, learn what they’re building, and find teams that match your investment interests.</p>
           </div>
           <Link to="/investor/startups" className="inline-flex w-fit shrink-0 items-center gap-2 rounded-xl bg-primary-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-primary-800">

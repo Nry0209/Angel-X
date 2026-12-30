@@ -208,7 +208,7 @@ export const MemberHome = ({ startup = false, children }) => {
                 className="inline-flex items-center gap-2 rounded-xl bg-primary-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-slate-950/30 transition hover:bg-primary-500"
               >
                 <Rocket className="size-4 shrink-0" />
-                <span>{startup ? "Explore Events" : "Explore Startups"}</span>
+                <span>{startup ? "Networking Events" : "Explore Startups"}</span>
                 <ArrowRight className="size-4 shrink-0" />
               </Link>
               <Link
@@ -216,8 +216,17 @@ export const MemberHome = ({ startup = false, children }) => {
                 className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-6 py-3.5 text-base font-semibold text-white backdrop-blur-md transition hover:border-white/60 hover:bg-white/20"
               >
                 <Send className="size-4 shrink-0 text-primary-200" />
-                <span>Send an Inquiry</span>
+                <span>{startup ? "Find Investor / Mentor" : "Send an Inquiry"}</span>
               </Link>
+              {startup && (
+                <Link
+                  to="/startup/profile?edit=1"
+                  className="inline-flex items-center gap-2 rounded-xl border border-primary-300/45 bg-primary-950/45 px-6 py-3.5 text-base font-semibold text-primary-100 backdrop-blur-md transition hover:border-primary-200 hover:bg-primary-900/60 hover:text-white"
+                >
+                  <span>Update Startup Stage</span>
+                  <ArrowRight className="size-4 shrink-0" />
+                </Link>
+              )}
             </div>
           </div>
         </div>

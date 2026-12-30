@@ -1,6 +1,6 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { Handshake, Sparkles, Trophy, TrendingUp } from "lucide-react";
+import { Handshake, Trophy, TrendingUp } from "lucide-react";
 import { useFetch } from "@/hooks/useFetch";
 import { getMyInvestmentSuccess, updateMyInvestmentSuccess } from "@/api/programme";
 import { getErrorMessage } from "@/lib/api";
@@ -54,12 +54,23 @@ const InvestmentSuccess = () => {
           </div>
         </section>
       ) : (
-        <section className="flex flex-col gap-4 rounded-2xl border border-primary-200 bg-gradient-to-r from-primary-50 via-white to-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div className="flex items-start gap-3.5">
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-primary-700 shadow-sm ring-1 ring-primary-100"><Trophy className="size-5" /></span>
-            <div><p className="font-bold text-slate-900">Funding milestone</p><p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">Secured an investment? Share the milestone with TRACE and keep your programme record up to date.</p></div>
+        <section className="relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-primary-100/90 bg-white p-5 shadow-xs transition hover:border-primary-200 hover:shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="relative z-10 flex items-start gap-3.5">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary-50 text-primary-700 ring-1 ring-primary-100"><Trophy className="size-5" /></span>
+            <div><p className="font-bold text-primary-950">Funding milestone</p><p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">Secured an investment? Share the milestone with TRACE and keep your programme record up to date.</p></div>
           </div>
-          <Button size="lg" disabled={loading} onClick={() => setDialog("add")} className="shrink-0"><Trophy className="size-4" /> Mark investment secured</Button>
+          <Button size="lg" disabled={loading} onClick={() => setDialog("add")} className="relative z-10 shrink-0 rounded-full px-6"><Trophy className="size-4" /> Mark investment secured</Button>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 180 72"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute bottom-0 right-0 h-20 w-48 text-primary-100/70"
+          >
+            <path
+              fill="currentColor"
+              d="M0,72 C45,62 95,28 140,22 C160,19 172,21 180,24 L180,72 Z"
+            />
+          </svg>
         </section>
       )}
       <Modal open={Boolean(dialog)} onClose={() => !saving && setDialog(null)}
@@ -83,22 +94,32 @@ const InvestmentSuccess = () => {
 
 export const StartupInvestments = () => (
   <div className="mx-auto max-w-6xl space-y-6 pb-10">
-    <header className="relative overflow-hidden rounded-3xl border border-primary-800 bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 px-6 py-7 text-white shadow-lg sm:px-8 sm:py-9">
-      <div aria-hidden="true" className="absolute -right-12 -top-24 size-72 rounded-full bg-white/10 blur-3xl" />
-      <div className="relative max-w-2xl">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white"><Sparkles className="size-3.5" /> TRACE Angel X · Funding</span>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Investment Overview</h1>
-        <p className="mt-2 text-sm leading-relaxed text-primary-100 sm:text-base">Track Angel conversations, manage introductions, and share your funding milestones in one place.</p>
-      </div>
+        <header className="relative overflow-hidden rounded-3xl border border-primary-800 bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 px-6 py-7 text-white shadow-lg sm:px-8 sm:py-9">
+          <div aria-hidden="true" className="absolute -right-12 -top-24 size-72 rounded-full bg-white/10 blur-3xl" />
+          <div className="relative max-w-2xl border-l-4 border-primary-300 pl-4">
+            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Investment Overview</h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-primary-100 sm:text-base">Track Angel conversations, manage introductions, and share your funding milestones in one place.</p>
+          </div>
     </header>
 
-    <section id="opportunities" tabIndex={-1} className="scroll-mt-24 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-col gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-        <div className="flex items-start gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700"><TrendingUp className="size-5" /></span>
-          <div><h2 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">Investment activity</h2><p className="mt-1 text-sm text-slate-500">Record meetings and follow-ups with Angels introduced by TRACE.</p></div>
+    <section id="opportunities" tabIndex={-1} className="scroll-mt-24 overflow-hidden rounded-2xl border border-primary-100/90 bg-white shadow-xs">
+      <div className="relative flex flex-col gap-4 overflow-hidden border-b border-primary-100/80 bg-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="relative z-10 flex items-start gap-3.5">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary-50 text-primary-700 ring-1 ring-primary-100"><TrendingUp className="size-5" /></span>
+          <div><h2 className="text-lg font-extrabold tracking-tight text-primary-950">Investment activity</h2><p className="mt-0.5 text-sm text-slate-600">Record meetings and follow-ups with Angels introduced by TRACE.</p></div>
         </div>
-        <div className="hidden items-center gap-1.5 text-xs font-medium text-slate-400 sm:flex"><span className="size-2 rounded-full bg-emerald-500" /> Private to your startup and TRACE</div>
+        <div className="relative z-10 hidden items-center gap-1.5 text-xs font-medium text-slate-500 sm:flex"><span className="size-2 rounded-full bg-emerald-500" /> Private to your startup and TRACE</div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 180 72"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute bottom-0 right-0 h-16 w-44 text-primary-100/70"
+        >
+          <path
+            fill="currentColor"
+            d="M0,72 C45,62 95,28 140,22 C160,19 172,21 180,24 L180,72 Z"
+          />
+        </svg>
       </div>
       <div className="space-y-5 p-4 sm:p-6">
         <InvestmentSuccess />
@@ -106,10 +127,21 @@ export const StartupInvestments = () => (
       </div>
     </section>
 
-    <section id="introductions" tabIndex={-1} className="scroll-mt-24 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-7">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700"><Handshake className="size-5" /></span>
-        <div><h2 className="text-lg font-bold tracking-tight text-slate-950 sm:text-xl">Angel introductions</h2><p className="mt-1 text-sm text-slate-500">Review investor interest and choose whether TRACE should make an introduction.</p></div>
+    <section id="introductions" tabIndex={-1} className="scroll-mt-24 overflow-hidden rounded-2xl border border-primary-100/90 bg-white shadow-xs">
+      <div className="relative flex items-start gap-3.5 overflow-hidden border-b border-primary-100/80 bg-white px-5 py-5 sm:px-6">
+        <span className="relative z-10 grid size-12 shrink-0 place-items-center rounded-2xl bg-primary-50 text-primary-700 ring-1 ring-primary-100"><Handshake className="size-5" /></span>
+        <div className="relative z-10"><h2 className="text-lg font-extrabold tracking-tight text-primary-950">Angel introductions</h2><p className="mt-0.5 text-sm text-slate-600">Review investor interest and choose whether TRACE should make an introduction.</p></div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 180 72"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute bottom-0 right-0 h-16 w-44 text-primary-100/70"
+        >
+          <path
+            fill="currentColor"
+            d="M0,72 C45,62 95,28 140,22 C160,19 172,21 180,24 L180,72 Z"
+          />
+        </svg>
       </div>
       <div className="p-4 sm:p-6"><StartupIntroductions /></div>
     </section>

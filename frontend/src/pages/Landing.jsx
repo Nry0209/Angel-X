@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Award, Building2, CalendarDays, CheckCircle2, ChevronDown, LineChart, MapPin, Rocket, ShieldCheck, Sparkles, UserCheck, Users, } from "lucide-react";
+import { ArrowRight, Award, Building2, CalendarDays, CheckCircle2, ChevronDown, LineChart, MapPin, Rocket, ShieldCheck, UserCheck, Users, } from "lucide-react";
 import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { PageLoader } from "@/components/Spinner";
@@ -101,14 +101,8 @@ export const Landing = () => {
           {/* Hero Content */}
           <div className="relative z-10 mx-auto w-full max-w-4xl text-center">
             <div className="flex flex-col items-center">
-              {/* TRACE Initiative Badge */}
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent-200/50 bg-accent-50/90 px-4 py-1.5 text-xs font-semibold text-accent-800 shadow-sm backdrop-blur-md">
-                <Sparkles className="size-3.5 text-accent-600" />
-                <span>An initiative of TRACE Sri Lanka</span>
-              </span>
-
               {/* Main Heading */}
-              <h1 className="mt-6 text-5xl font-extrabold tracking-tight drop-shadow-md sm:text-6xl lg:text-7xl">
+              <h1 className="text-5xl font-extrabold tracking-tight drop-shadow-md sm:text-6xl lg:text-7xl">
                 <span className="text-white drop-shadow">TRACE </span>
                 <span className="bg-gradient-to-r from-accent-400 via-pink-400 to-primary-300 bg-clip-text text-transparent">Angel X</span>
               </h1>

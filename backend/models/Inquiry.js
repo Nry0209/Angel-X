@@ -18,11 +18,12 @@ const inquirySchema = new mongoose.Schema(
             enum: [
                 "ANGEL_X",
                 "INVESTMENT",
-                 "EVENT",
+                "EVENT",
                 "STARTUP",
                 "INVESTOR",
-                "TECHNICAL", 
-                "OTHER"
+                "FIND_PARTNER",
+                "TECHNICAL",
+                "OTHER",
             ],
         },
 
@@ -38,6 +39,8 @@ const inquirySchema = new mongoose.Schema(
                 "PENDING",
                 "IN_PROGRESS",
                 "RESPONDED",
+                "SHARED_WITH_INVESTORS",
+                "REJECTED",
                 "CLOSED",
             ],
             default: "PENDING",
@@ -48,6 +51,17 @@ const inquirySchema = new mongoose.Schema(
             ref: "User",
         },
 
+        shared_with_investors: {
+            type: Boolean,
+            default: false,
+        },
+        shared_at: Date,
+        shared_by: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+        },
+        rejection_feedback: String,
+
         attachment_url: String,
         attachment_name: String,
 
@@ -57,6 +71,19 @@ const inquirySchema = new mongoose.Schema(
                 type: mongoose.Schema.Types.ObjectId,
                 ref: "User",
             },
+            responded_at: {
+                type: Date,
+                default: Date.now,
+            },
+        }],
+
+        investor_responses: [{
+            investor: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User",
+            },
+            investor_name: String,
+            message: String,
             responded_at: {
                 type: Date,
                 default: Date.now,

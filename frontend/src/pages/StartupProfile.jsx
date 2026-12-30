@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { Pencil, X, MapPin, Globe2, Network, Lightbulb, Target, BriefcaseBusiness, TrendingUp, Presentation, Video } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
@@ -19,9 +20,10 @@ import { formatCurrency } from "@/lib/format";
 import { applyCountryCallingCode, countryOptions, industryDomains } from "@/data/registrationOptions";
 import { submitPitch } from "@/api/programme";
 export const StartupProfile = () => {
+    const [searchParams] = useSearchParams();
     const [startup, setStartup] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [editing, setEditing] = useState(false);
+    const [editing, setEditing] = useState(() => searchParams.get("edit") === "1");
     const [saving, setSaving] = useState(false);
     const [pitchDeck, setPitchDeck] = useState(null);
     const [pitchVideo, setPitchVideo] = useState(null);

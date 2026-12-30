@@ -161,31 +161,28 @@ export const StartupDetail = () => {
               </div>
             </CardBody>
           </Card>
-          <Card className="mt-5 border-primary-100 bg-primary-50/50">
-            <CardBody>
-              {requestApproved ? (
-                <>
-                  <h2 className="font-semibold text-primary-950">Connection approved by TRACE</h2>
-                  <div className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
-                    <p>Founder names and contact details are not displayed in the startup directory.</p>
-                  </div>
-                </>
-              ) : startup.record_type === "COHORT_APPLICATION" ? (
-                <>
-                  <h2 className="font-semibold text-primary-950">Applicant profile</h2>
-                  <p className="mt-1 text-sm text-slate-600">Applicant details are shown without founder names or contact information.</p>
-                </>
-              ) : (
-                <>
-                  <h2 className="font-semibold text-primary-950">{requestPending ? "Connection request under review" : "Want to connect with this startup?"}</h2>
-                  <p className="mt-1 text-sm text-slate-600">TRACE admins review the request. Founder names and contact details are not displayed in the startup directory.</p>
-                  <Button className="mt-4" disabled={requestPending} onClick={() => setRequestOpen(true)}>
-                    {requestPending ? "Request sent for review" : "Request connection"}
-                  </Button>
-                </>
-              )}
-            </CardBody>
-          </Card>
+          {(requestApproved || startup.record_type !== "COHORT_APPLICATION") && (
+            <Card className="mt-5 border-primary-100 bg-primary-50/50">
+              <CardBody>
+                {requestApproved ? (
+                  <>
+                    <h2 className="font-semibold text-primary-950">Connection approved by TRACE</h2>
+                    <div className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+                      <p>Founder names and contact details are not displayed in the startup directory.</p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="font-semibold text-primary-950">{requestPending ? "Connection request under review" : "Want to connect with this startup?"}</h2>
+                    <p className="mt-1 text-sm text-slate-600">TRACE admins review the request. Founder names and contact details are not displayed in the startup directory.</p>
+                    <Button className="mt-4" disabled={requestPending} onClick={() => setRequestOpen(true)}>
+                      {requestPending ? "Request sent for review" : "Request connection"}
+                    </Button>
+                  </>
+                )}
+              </CardBody>
+            </Card>
+          )}
           <Modal
             open={requestOpen}
             onClose={() => setRequestOpen(false)}

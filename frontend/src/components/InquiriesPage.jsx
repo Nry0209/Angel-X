@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
-  ChevronDown, FileSearch, Inbox, Layers, MessageCircleQuestion,
-  MessageSquare, Paperclip, Pencil, RotateCcw, Send, Sparkles,
+  ChevronDown, FileSearch, Inbox, Layers,
+  MessageSquare, Paperclip, Pencil, RotateCcw, Send, Sparkles, Users,
 } from "lucide-react";
 import { Input } from "./Input";
 import { Select } from "./Select";
@@ -11,7 +11,8 @@ import { FileUpload } from "./FileUpload";
 import { Button } from "./Button";
 import { StatusBadge } from "./Badge";
 import { Spinner } from "./Spinner";
-import { createInquiry, getMyInquiries } from "@/api/inquiries";
+import { createInquiry, getMyInquiries, getSharedInquiries, respondAsInvestorToInquiry } from "@/api/inquiries";
+import { useAuthStore } from "@/store/authStore";
 import { useFetch } from "@/hooks/useFetch";
 import { getErrorMessage } from "@/lib/api";
 import { formatDate, formatLabel } from "@/lib/format";
@@ -20,6 +21,7 @@ const categories = [
   { label: "Startup", value: "STARTUP" },
   { label: "Investment", value: "INVESTMENT" },
   { label: "Angel", value: "INVESTOR" },
+  { label: "Find Partner", value: "FIND_PARTNER" },
   { label: "Angel X Program", value: "ANGEL_X" },
   { label: "Event", value: "EVENT" },
   { label: "Technical", value: "TECHNICAL" },
@@ -27,14 +29,38 @@ const categories = [
 ];
 
 export const InquiriesPage = () => {
+  const user = useAuthStore((s) => s.user);
+  const isInvestor = user?.role === "INVESTOR";
   const history = useFetch(getMyInquiries);
+  const shared = useFetch(() => (isInvestor ? getSharedInquiries() : Promise.resolve({ data: [] })), [isInvestor]);
   const formRef = useRef(null);
   const [category, setCategory] = useState("");
   const [attachment, setAttachment] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [investorReplyId, setInvestorReplyId] = useState(null);
+  const [investorReplyText, setInvestorReplyText] = useState("");
+  const [sendingInvestorReply, setSendingInvestorReply] = useState(false);
 
   const inquiries = history.data?.data || [];
-  const answeredCount = inquiries.filter(i => i.responses?.length > 0 || i.status === "RESOLVED" || i.status === "CLOSED").length;
+  const sharedInquiries = shared.data?.data || [];
+  const answeredCount = inquiries.filter(i => i.responses?.length > 0 || i.investor_responses?.length > 0 || i.status === "RESOLVED" || i.status === "CLOSED").length;
+
+  const handleInvestorRespond = async (inquiryId) => {
+    const message = investorReplyText.trim();
+    if (!message) return toast.error("Please enter your response");
+    setSendingInvestorReply(true);
+    try {
+      await respondAsInvestorToInquiry(inquiryId, message);
+      toast.success("Your response was sent to the startup and TRACE");
+      setInvestorReplyId(null);
+      setInvestorReplyText("");
+      shared.refetch();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Failed to send response"));
+    } finally {
+      setSendingInvestorReply(false);
+    }
+  };
 
   const handleClear = () => {
     formRef.current?.reset();
@@ -78,11 +104,7 @@ export const InquiriesPage = () => {
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Centered Prominent Section Heading */}
         <div className="mx-auto mb-9 max-w-2xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100 px-3.5 py-1 text-xs font-semibold text-primary-800">
-            <MessageCircleQuestion className="size-3.5" />
-            Direct to TRACE
-          </span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+          <h2 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
             Inquiries &amp; Support
           </h2>
           <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
@@ -256,6 +278,16 @@ export const InquiriesPage = () => {
                           <p className="rounded-xl bg-slate-50 p-3 text-sm whitespace-pre-wrap text-slate-700">
                             {inquiry.message}
                           </p>
+                          {inquiry.status === "REJECTED" && inquiry.rejection_feedback && (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+                              <p className="text-xs font-bold uppercase tracking-wide text-amber-800">
+                                TRACE Training Feedback
+                              </p>
+                              <p className="mt-1 text-sm whitespace-pre-wrap text-amber-950">
+                                {inquiry.rejection_feedback}
+                              </p>
+                            </div>
+                          )}
                           {inquiry.responses?.map((reply, index) => (
                             <div
                               key={reply._id || index}
@@ -264,6 +296,24 @@ export const InquiriesPage = () => {
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-bold text-primary-800">TRACE Team</span>
                                 <span className="text-[11px] text-primary-600">
+                                  {formatDate(reply.responded_at)}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-sm whitespace-pre-wrap text-slate-800">
+                                {reply.message}
+                              </p>
+                            </div>
+                          ))}
+                          {inquiry.investor_responses?.map((reply, index) => (
+                            <div
+                              key={reply._id || index}
+                              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-emerald-800">
+                                  {reply.investor_name || "Angel Investor"}
+                                </span>
+                                <span className="text-[11px] text-emerald-700">
                                   {formatDate(reply.responded_at)}
                                 </span>
                               </div>
@@ -301,6 +351,79 @@ export const InquiriesPage = () => {
             </svg>
           </aside>
         </div>
+
+        {isInvestor && (
+          <div className="mt-8 rounded-3xl border border-primary-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 place-items-center rounded-xl bg-primary-50 text-primary-700 ring-1 ring-primary-100">
+                  <Users className="size-5" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-950">Startup Inquiries Shared by TRACE</h3>
+                  <p className="text-xs text-slate-500">Respond to express interest — your message goes directly to the startup and TRACE.</p>
+                </div>
+              </div>
+              <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-800">
+                {sharedInquiries.length} shared
+              </span>
+            </div>
+
+            {shared.loading ? (
+              <div className="py-8"><Spinner /></div>
+            ) : !sharedInquiries.length ? (
+              <p className="py-8 text-center text-sm text-slate-500">No startup inquiries have been shared with the Angel network yet.</p>
+            ) : (
+              <div className="mt-5 grid gap-4 md:grid-cols-2">
+                {sharedInquiries.map((inq) => (
+                  <div key={inq._id} className="flex flex-col justify-between rounded-2xl border border-slate-200 p-5">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="rounded-md bg-primary-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-primary-700">
+                          {formatLabel(inq.category)}
+                        </span>
+                        <span className="text-xs text-slate-400">{formatDate(inq.shared_at || inq.createdAt)}</span>
+                      </div>
+                      <h4 className="mt-2 font-bold text-slate-900">{inq.subject}</h4>
+                      {inq.startup_name && (
+                        <p className="mt-0.5 text-xs font-medium text-primary-700">
+                          {inq.startup_name}{inq.startup_industry ? ` · ${inq.startup_industry}` : ""}
+                        </p>
+                      )}
+                      <p className="mt-2.5 rounded-xl bg-slate-50 p-3 text-sm whitespace-pre-wrap text-slate-700">{inq.message}</p>
+                    </div>
+
+                    <div className="mt-4 border-t border-slate-100 pt-3">
+                      {investorReplyId === inq._id ? (
+                        <div className="space-y-2.5">
+                          <Textarea
+                            label="Your response to startup & TRACE"
+                            rows={3}
+                            value={investorReplyText}
+                            onChange={(e) => setInvestorReplyText(e.target.value)}
+                            placeholder="Share how you can help or request an introduction..."
+                          />
+                          <div className="flex justify-end gap-2">
+                            <Button size="sm" variant="secondary" onClick={() => { setInvestorReplyId(null); setInvestorReplyText(""); }}>
+                              Cancel
+                            </Button>
+                            <Button size="sm" loading={sendingInvestorReply} onClick={() => handleInvestorRespond(inq._id)}>
+                              <Send className="size-3.5" /> Send Response
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <Button size="sm" variant="outline" onClick={() => { setInvestorReplyId(inq._id); setInvestorReplyText(""); }}>
+                          <Send className="size-3.5" /> Respond / Express Interest
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -28,6 +28,7 @@ const statusTone = {
     CANCELLED: "danger",
     ABSENT: "danger",
     IN_PROGRESS: "info",
+    SHARED_WITH_INVESTORS: "primary",
     UPCOMING: "info",
     ONGOING: "info",
     DISCUSSION: "info",
