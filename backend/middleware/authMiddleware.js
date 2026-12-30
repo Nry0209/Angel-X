@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-const authenticate = (req, res, next) => {
+const authenticate = async (req, res, next) => {
     try{
         const authHeader = req.headers.authorization;
 
@@ -12,12 +12,20 @@ const authenticate = (req, res, next) => {
             });
         }
 
-        const token =authHeader.split(" ")[1];
+        const token = authHeader.split(" ")[1];
 
         const decoded = jwt.verify(
             token,
             process.env.JWT_SECRET
         );
+
+        const user = await User.findById(decoded.id).select("token_version account_status");
+        if (!user || (decoded.tv !== undefined && (user.token_version || 0) !== decoded.tv)) {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid or expired token",
+            });
+        }
 
         req.user = decoded;
 
@@ -35,7 +43,7 @@ const authorizeRole = (...roles) => {
     if (!req.user || !roles.includes(req.user.role)) {
         return res.status(403).json({
             success: false,
-            message: "You don not have permission to access this resource",
+            message: "You do not have permission to access this resource",
         });
     }
 

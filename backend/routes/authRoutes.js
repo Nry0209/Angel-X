@@ -24,7 +24,7 @@ const registrationValidation =[
 
     body("password")
     .isLength({ min: 8 })
-    .withMessage("Password must contain at least8 characters"),
+    .withMessage("Password must contain at least 8 characters"),
 ];
 
 const startupDocuments = upload.fields([
@@ -56,8 +56,11 @@ router.post("/login",
     login
 );
 
-router.post("/forgot-password", forgotPassword);
-router.post("/reset-password", resetPassword);
+router.post("/forgot-password", [body("email").isEmail().withMessage("A valid email is required").normalizeEmail()], forgotPassword);
+router.post("/reset-password", [
+    body("token").isString().trim().notEmpty().withMessage("A valid reset token is required"),
+    body("password").isLength({ min: 8 }).withMessage("Password must contain at least 8 characters"),
+], resetPassword);
 router.put("/change-password", authenticate, changePassword);
 router.get("/application", authenticate, getMyApplication);
 router.put("/application", authenticate, replyToApplication);

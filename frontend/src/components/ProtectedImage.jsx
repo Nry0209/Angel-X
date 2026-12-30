@@ -11,12 +11,12 @@ export const ProtectedImage = ({ src, alt, className, fallback = "" }) => {
         let objectUrl;
         const normalized = typeof src === "string" ? src.trim().replaceAll("\\", "/") : "";
         const resolved = /^uploads\//.test(normalized) ? `/${normalized}` : normalized;
-        const useFallback = () => {
+        const applyFallback = () => {
             if (active) setImageUrl(fallback || "");
         };
         const load = async () => {
             if (!resolved) {
-                useFallback();
+                applyFallback();
                 return;
             }
             if (resolved.startsWith("/") && !resolved.startsWith("/uploads/")) {
@@ -29,7 +29,7 @@ export const ProtectedImage = ({ src, alt, className, fallback = "" }) => {
                 return;
             }
             if (missingImageSources.has(resolved)) {
-                useFallback();
+                applyFallback();
                 return;
             }
             try {

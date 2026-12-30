@@ -34,6 +34,10 @@ const userSchema = new mongoose.Schema(
 
         reset_token: String,
         reset_token_expires: Date,
+        token_version: {
+            type: Number,
+            default: 0,
+        },
     },
     {
         timestamps: true,

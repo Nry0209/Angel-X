@@ -392,8 +392,8 @@ const serveUpload = async (req, res) => {
         if (authHeader.startsWith("Bearer ")) {
             try {
                 const decoded = jwt.verify(authHeader.slice(7), process.env.JWT_SECRET);
-                user = await User.findById(decoded.id).select("_id role account_status");
-                if (!user || user.account_status !== "APPROVED") user = null;
+                user = await User.findById(decoded.id).select("_id role account_status token_version");
+                if (!user || user.account_status !== "APPROVED" || (decoded.tv !== undefined && (user.token_version || 0) !== decoded.tv)) user = null;
             } catch {
                 user = null;
             }
@@ -436,7 +436,10 @@ const serveUpload = async (req, res) => {
                 }
             }
             if (!memberCanView) return res.status(user ? 404 : 401).end();
-            res.set("X-Content-Type-Options", "nosniff");
+            res.set({
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "private, max-age=3600",
+            });
             return res.sendFile(filePath);
         }
 
@@ -447,7 +450,10 @@ const serveUpload = async (req, res) => {
             const isOwner = user && sameId(investorPhoto.user?._id, user._id);
             const isAdmin = user?.role === "TRACE ADMIN";
             if (!isOwner && !isAdmin) return res.status(user ? 404 : 401).end();
-            res.set("X-Content-Type-Options", "nosniff");
+            res.set({
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "private, max-age=3600",
+            });
             return res.sendFile(filePath);
         }
 
@@ -479,7 +485,10 @@ const serveUpload = async (req, res) => {
             if (!publicEventImage && !approvedMemberCanViewImage && !memberCanView) {
                 return res.status(user ? 404 : 401).end();
             }
-            res.set("X-Content-Type-Options", "nosniff");
+            res.set({
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": publicEventImage ? "public, max-age=86400" : "private, max-age=3600",
+            });
             return res.sendFile(filePath);
         }
 

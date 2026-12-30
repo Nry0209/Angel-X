@@ -56,6 +56,7 @@ const generateToken = (user) => {
         {
             id: user._id,
             role: user.role,
+            tv: user.token_version || 0,
         },
         process.env.JWT_SECRET,
         {
@@ -549,7 +550,14 @@ const login = async (req,res) => {
 
 const forgotPassword = async (req, res) => {
     try {
-        const { email } = req.body;
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                message: errors.array()[0]?.msg || "A valid email is required",
+            });
+        }
+        const email = String(req.body.email || "").trim().toLowerCase();
         const user = await User.findOne({ email });
 
         if (user) {
@@ -592,7 +600,15 @@ const forgotPassword = async (req, res) => {
 
 const resetPassword = async (req, res) => {
     try {
-        const { token, password } = req.body;
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                message: errors.array()[0]?.msg || "A valid token and password are required",
+            });
+        }
+        const token = String(req.body.token || "").trim();
+        const password = String(req.body.password || "");
 
         if (!token || !password || password.length < 8) {
             return res.status(400).json({
@@ -616,6 +632,7 @@ const resetPassword = async (req, res) => {
         }
 
         user.password_hash = await bcrypt.hash(password, 12);
+        user.token_version = (user.token_version || 0) + 1;
         user.reset_token = undefined;
         user.reset_token_expires = undefined;
         await user.save();
@@ -658,6 +675,7 @@ const changePassword = async (req, res) => {
         }
 
         user.password_hash = await bcrypt.hash(newPassword, 12);
+        user.token_version = (user.token_version || 0) + 1;
         await user.save();
 
         res.json({ success: true, message: "Password updated successfully" });

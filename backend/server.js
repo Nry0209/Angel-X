@@ -57,13 +57,41 @@ app.use(express.urlencoded({ extended: true }));
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
     message: {
         success: false,
         message: "Too many authentication attempts. Please try again later.",
     },
 });
 
-app.use("/api/auth",authLimiter, authRoutes);
+const strictAuthLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 15,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many attempts. Please wait 15 minutes and try again.",
+    },
+});
+
+const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 400,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many requests. Please slow down and try again shortly.",
+    },
+});
+
+app.use("/api/auth/login", strictAuthLimiter);
+app.use("/api/auth/forgot-password", strictAuthLimiter);
+app.use("/api/auth/reset-password", strictAuthLimiter);
+app.use("/api/auth", authLimiter, authRoutes);
+app.use("/api", apiLimiter);
 
 app.get("/",(req,res)=> {
     res.json({ 
@@ -94,7 +122,7 @@ app.use("/api/inquiries", require("./routes/inquiryRoutes"));
 app.use("/api/documents", require("./routes/documentRoutes"));
 app.use("/api/investments", require("./routes/investmentRoutes"));
 app.use("/api/opportunities", require("./routes/opportunityRoutes"));
-app.get("/uploads/:filename", serveUpload);
+app.get("/uploads/:filename", apiLimiter, serveUpload);
 
 app.use((req, res) => {
     res.status(404).json({

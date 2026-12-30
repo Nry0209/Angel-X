@@ -49,6 +49,9 @@ const SectionHeading = ({ title, children }) => (
 
 export const Landing = () => {
     const [events, setEvents] = useState(null);
+    const [reduceMotion] = useState(() =>
+        typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    );
 
     useEffect(() => {
         getPublicEvents()
@@ -67,18 +70,27 @@ export const Landing = () => {
         >
           {/* Background video - Real TRACE Expert City */}
           <div className="absolute inset-0 z-0 overflow-hidden bg-slate-950">
-            <video
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              poster="/trace-hero.jpg"
-              aria-hidden="true"
-              className="h-full w-full object-cover object-center"
-            >
-              <source src="/hero.mp4" type="video/mp4" />
-            </video>
+            {reduceMotion ? (
+              <img
+                src="/trace-hero.jpg"
+                alt=""
+                aria-hidden="true"
+                className="h-full w-full object-cover object-center"
+              />
+            ) : (
+              <video
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                poster="/trace-hero.jpg"
+                aria-hidden="true"
+                className="h-full w-full object-cover object-center"
+              >
+                <source src="/hero.mp4" type="video/mp4" />
+              </video>
+            )}
             {/* Subtle multi-layer cinematic overlay so text is 100% readable while the photo remains vibrant */}
             <div className="absolute inset-0 bg-slate-950/45" />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-slate-950/60" />
@@ -210,6 +222,7 @@ export const Landing = () => {
                 src={path.image}
                 alt={path.alt}
                 loading="lazy"
+                decoding="async"
                 className="aspect-[16/9] w-full object-cover brightness-125"
               />
               <div className="flex flex-1 flex-col p-6 sm:p-8">

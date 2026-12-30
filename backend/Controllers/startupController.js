@@ -76,6 +76,9 @@ const publicStartup = (startup, category, connectionStatus) => {
         competitors: startup.competitors,
         current_achievements: startup.current_achievements,
         demo_url: safeExternalUrl(startup.demo_url),
+        website: safeExternalUrl(startup.website),
+        linkedin_url: safeExternalUrl(startup.linkedin_url),
+        investment_use: startup.investment_use,
         startup_stage: startup.startup_stage,
         readiness_category: startup.readiness_category,
         investment_seeking: startup.investment_seeking,
@@ -85,10 +88,9 @@ const publicStartup = (startup, category, connectionStatus) => {
         directory_category: category,
         evaluation_status: category === "ANGEL_X_CURATED" ? startup.evaluation_status : undefined,
         selection_stages: category === "ANGEL_X_CURATED" ? startup.selection_stages || [] : undefined,
-        connection_request_allowed: category === "ANGEL_X_CURATED" && Boolean(
+        connection_request_allowed: Boolean(
             startup.investor_visibility_consent &&
-            ["ANGEL_X_CURATED", "BOTH"].includes(startup.investor_directory_visibility) &&
-            startup.evaluation_status === "PITCHING_SELECTED"
+            ["ANGEL_X_CURATED", "TRACE_NETWORK", "BOTH"].includes(startup.investor_directory_visibility)
         ),
         contact_access_status: connectionStatus || null,
     };
@@ -125,7 +127,7 @@ const publicCohortApplication = (application, contactAccessStatus = null) => {
         selection_stages: application.selection_stages || [],
         directory_category: "ANGEL_X_CURATED",
         evaluation_status: application.selection_stages?.includes("ANGEL_X_FINALIST") ? "PITCHING_SELECTED" : undefined,
-        connection_request_allowed: application.selection_stages?.includes("ANGEL_X_FINALIST") || false,
+        connection_request_allowed: true,
         contact_access_status: contactAccessStatus,
     };
     if (contactAccessStatus === "ACCEPTED") {

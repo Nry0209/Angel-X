@@ -117,7 +117,7 @@ export const StartupDetail = () => {
                 await createConnectionRequest(
                     startup._id,
                     reason,
-                    category === "ANGEL_X_CURATED" ? "ANGEL_X" : "TRACE_NETWORK",
+                    (startup.directory_category === "TRACE_NETWORK" || category === "TRACE_NETWORK") ? "TRACE_NETWORK" : "ANGEL_X",
                     investorConsent
                 );
                 toast.success(isStartupViewer ? "Your connection request has been sent to TRACE for review" : "Your interest has been sent to TRACE for review");
@@ -300,7 +300,7 @@ export const StartupDetail = () => {
                   {startup.phone && <span>Phone: {startup.phone}</span>}
                 </div>}
               </div>
-              {isFinalist && !requestApproved && <Button className="shrink-0" disabled={requestPending} onClick={() => setRequestOpen(true)}>
+              {!requestApproved && <Button className="shrink-0" disabled={requestPending} onClick={() => setRequestOpen(true)}>
                 {requestPending ? <><CheckCircle2 className="size-4" /> Request Sent for Review</> : "Request Contact / Connect"}
               </Button>}
             </div>
@@ -335,167 +335,200 @@ export const StartupDetail = () => {
           </Modal>
         </div>);
     }
+    const industryLabel = startup.industry === "Other" && startup.industry_other
+        ? `Other: ${startup.industry_other}`
+        : startup.industry;
+
     return (<div>
       <button onClick={() => navigate(-1)} className="mb-4 flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800">
         <ArrowLeft className="size-4"/> Back
       </button>
 
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <StartupLogo startup={startup}/>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">{startup.startup_name}</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-500">
-              {startup.industry && <span>{startup.industry === "Other" && startup.industry_other ? `Other: ${startup.industry_other}` : startup.industry}</span>}
-              {startup.location && (<span className="flex items-center gap-1">
-                  <MapPin className="size-3.5"/> {startup.location}
-                </span>)}
+      <section className="relative mb-5 overflow-hidden rounded-2xl border border-primary-200 bg-gradient-to-r from-white via-primary-50 to-primary-100 px-5 py-5 shadow-sm sm:px-8 sm:py-6">
+        <div aria-hidden="true" className="absolute -bottom-20 -right-8 h-40 w-64 rotate-[-18deg] rounded-full bg-primary-300/25 blur-2xl" />
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-7">
+          <StartupLogo startup={startup} className="size-24 sm:size-28" />
+          <span aria-hidden="true" className="hidden h-20 w-px shrink-0 bg-primary-200 sm:block" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="primary" className="border border-primary-200 bg-primary-100">
+                {startup.directory_category === "TRACE_NETWORK" ? "TRACE Network" : "Angel X Curated"}
+              </Badge>
+              {startup.cohort_year && <Badge tone="primary" className="border border-primary-200 bg-white">Cohort {startup.cohort_year}</Badge>}
+              {startup.startup_stage && <StageBadge stage={startup.startup_stage}/>}
             </div>
+            <h1 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight text-primary-950 sm:text-3xl">{startup.startup_name}</h1>
+            {(industryLabel || startup.location) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-slate-600">
+                {industryLabel && <span>{industryLabel}</span>}
+                {startup.location && (
+                  <span className="flex items-center gap-1">
+                    <MapPin className="size-3.5 text-primary-600"/> {startup.location}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
-        <StageBadge stage={startup.startup_stage}/>
+      </section>
+
+      <div className="grid items-stretch gap-4 lg:grid-cols-[1.55fr_0.9fr]">
+        <div className="space-y-4">
+          <Card className="overflow-hidden border-primary-100 bg-white shadow-sm">
+            <CardHeader title="Startup Pitch" className="bg-primary-100/70" action={<Megaphone className="size-5 text-primary-700" />} />
+            <CardBody className="space-y-4">
+              <p className="whitespace-pre-wrap text-sm leading-6 text-slate-800">{startup.description || "No pitch description provided."}</p>
+
+              {(startup.product_service_name || startup.product_service) && (
+                <div className="rounded-xl bg-primary-50 p-3.5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary-800">{startup.product_service_name || "Product / Service"}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{startup.product_service || "No product or service description provided."}</p>
+                </div>
+              )}
+
+              {(startup.problem || startup.solution) && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl bg-primary-50 p-3.5">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Problem</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-800">{startup.problem || "—"}</p>
+                  </div>
+                  <div className="rounded-xl bg-primary-50 p-3.5">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Solution</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-800">{startup.solution || "—"}</p>
+                  </div>
+                </div>
+              )}
+
+              {(startup.detailed_business_description || startup.product_status || startup.business_operating_duration || startup.intellectual_property_status || startup.current_challenges || startup.current_achievements || startup.competitors) && (
+                <div className="grid gap-4 border-t border-primary-100 pt-4 sm:grid-cols-2">
+                  {startup.detailed_business_description && <div className="sm:col-span-2"><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Business Description</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.detailed_business_description}</p></div>}
+                  {startup.product_status && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Product Status</p><p className="mt-1 text-sm text-slate-700">{startup.product_status}</p></div>}
+                  {startup.business_operating_duration && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Operating Duration</p><p className="mt-1 text-sm text-slate-700">{startup.business_operating_duration}</p></div>}
+                  {startup.intellectual_property_status && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Intellectual Property</p><p className="mt-1 text-sm text-slate-700">{startup.intellectual_property_status}</p></div>}
+                  {startup.current_challenges && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Current Challenges</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.current_challenges}</p></div>}
+                  {startup.current_achievements && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Achievements</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.current_achievements}</p></div>}
+                  {startup.competitors && <div><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Competitors</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.competitors}</p></div>}
+                </div>
+              )}
+
+              <div className="flex items-start gap-2 border-t border-primary-100 pt-3 text-sm leading-5 text-slate-600">
+                <Info className="mt-0.5 size-4 shrink-0 text-primary-700" />
+                <p>Pitch decks and videos are not displayed here. Contact TRACE to request pitch materials; videos are shared manually by email.</p>
+              </div>
+
+              {(startup.website || startup.linkedin_url || startup.demo_url) && (
+                <div className="flex flex-wrap gap-3">
+                  {startup.website && <a href={startup.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-primary-400 bg-white px-4 py-2.5 text-sm font-bold text-primary-800 transition hover:bg-primary-50">
+                    <Globe className="size-4" /> Website <ExternalLink className="size-3.5" />
+                  </a>}
+                  {startup.linkedin_url && <a href={startup.linkedin_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-white px-4 py-2.5 text-sm font-bold text-primary-800 transition hover:bg-primary-50">
+                    LinkedIn <ExternalLink className="size-3.5" />
+                  </a>}
+                  {startup.demo_url && <a href={startup.demo_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-primary-200 bg-white px-4 py-2.5 text-sm font-bold text-primary-800 transition hover:bg-primary-50">
+                    Product Demo <ExternalLink className="size-3.5" />
+                  </a>}
+                </div>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card className="overflow-hidden border-primary-100 bg-white shadow-sm">
+            <CardHeader title="Investment Information" className="bg-primary-100/70" action={<Layers className="size-5 text-primary-700" />} />
+            <CardBody className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-primary-50 p-3"><p className="text-xs text-slate-600">Investment Sought</p><p className="mt-1 font-bold text-slate-950">{startup.investment_amount ? formatCurrency(startup.investment_amount) : "Not specified"}</p></div>
+              <div className="rounded-xl bg-primary-50 p-3"><p className="text-xs text-slate-600">Equity Offered</p><p className="mt-1 font-bold text-slate-950">{startup.equity_percentage ? `${startup.equity_percentage}%` : "Not specified"}</p></div>
+              <div className="rounded-xl bg-primary-50 p-3"><p className="text-xs text-slate-600">Funding Stage</p><p className="mt-1 font-bold text-slate-950">{startup.funding_stage || "Not specified"}</p></div>
+              <div className="flex items-center gap-3 border-t border-primary-100 pt-3 sm:col-span-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-700"><Handshake className="size-5" /></span>
+                <div><p className="text-xs text-slate-600">Seeking Investment</p><p className="font-bold text-slate-950">{startup.investment_seeking ? "Yes" : "No"}</p></div>
+              </div>
+            </CardBody>
+          </Card>
+        </div>
+
+        <Card className="relative overflow-hidden border-primary-100 bg-gradient-to-b from-white via-white to-primary-50 shadow-sm">
+          <CardHeader title="Business Model & Vision" className="bg-white/80" action={<Target className="size-5 text-primary-700" />} />
+          <CardBody className="relative z-10 space-y-4">
+            <div className="rounded-xl bg-primary-50/80 p-3.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Business Model</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{startup.business_model || "Not specified"}</p>
+            </div>
+            <div className="rounded-xl bg-primary-50/80 p-3.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Target Market</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{startup.target_market || "Not specified"}</p>
+            </div>
+            {startup.investment_use && (
+              <div className="border-t border-primary-100 pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Use of Funds</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{startup.investment_use}</p>
+              </div>
+            )}
+            {startup.future_business_plans && (
+              <div className="border-t border-primary-100 pt-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Future Plans & Vision</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{startup.future_business_plans}</p>
+              </div>
+            )}
+          </CardBody>
+        </Card>
       </div>
 
-      <div className="space-y-6">
-        <Card>
-          <CardHeader title="About"/>
-          <CardBody>
-            <p className="text-sm text-slate-600">{startup.description || "No description provided."}</p>
-            <div className="mt-4 flex gap-4 text-sm">
-              {startup.website && (<a href={startup.website} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-primary-700 hover:text-primary-800">
-                  <Globe className="size-4"/> Website
-                </a>)}
-              {startup.linkedin_url && (<a href={startup.linkedin_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-primary-700 hover:text-primary-800">
-                  <ExternalLink className="size-4"/> LinkedIn
-                </a>)}
-            </div>
-          </CardBody>
-        </Card>
-
-        {(startup.product_service_name || startup.product_service) && (
-          <Card>
-            <CardHeader title={startup.product_service_name || "Product / Service"}/>
-            <CardBody>
-              <p className="whitespace-pre-wrap text-sm text-slate-600">{startup.product_service || "No product or service description provided."}</p>
-            </CardBody>
-          </Card>
-        )}
-
-        {(startup.detailed_business_description || startup.product_status || startup.business_operating_duration || startup.intellectual_property_status || startup.current_challenges || startup.future_business_plans || startup.current_achievements || startup.competitors || startup.demo_url) && (
-          <Card>
-            <CardHeader title="More Startup Details"/>
-            <CardBody className="grid gap-5 sm:grid-cols-2">
-              {startup.detailed_business_description && <div className="sm:col-span-2"><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Business Description</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.detailed_business_description}</p></div>}
-              {startup.product_status && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Product Status</p><p className="mt-1 text-sm text-slate-700">{startup.product_status}</p></div>}
-              {startup.business_operating_duration && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Operating Duration</p><p className="mt-1 text-sm text-slate-700">{startup.business_operating_duration}</p></div>}
-              {startup.intellectual_property_status && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Intellectual Property</p><p className="mt-1 text-sm text-slate-700">{startup.intellectual_property_status}</p></div>}
-              {startup.current_challenges && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Current Challenges</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.current_challenges}</p></div>}
-              {startup.future_business_plans && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Future Plans</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.future_business_plans}</p></div>}
-              {startup.current_achievements && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Achievements</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.current_achievements}</p></div>}
-              {startup.competitors && <div><p className="text-xs font-medium uppercase tracking-wide text-slate-400">Competitors</p><p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{startup.competitors}</p></div>}
-              {startup.demo_url && <a href={startup.demo_url} target="_blank" rel="noreferrer" className="text-sm font-medium text-primary-700 hover:text-primary-900">View product demo</a>}
-            </CardBody>
-          </Card>
-        )}
-
-        <Card>
-          <CardHeader title="Problem & Solution"/>
-          <CardBody className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Problem</p>
-              <p className="mt-1 text-sm text-slate-700">{startup.problem || "—"}</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Solution</p>
-              <p className="mt-1 text-sm text-slate-700">{startup.solution || "—"}</p>
-            </div>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader title="Business Model & Market"/>
-          <CardBody className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Business Model</p>
-              <p className="mt-1 text-sm text-slate-700">{startup.business_model || "—"}</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Target Market</p>
-              <p className="mt-1 text-sm text-slate-700">{startup.target_market || "—"}</p>
-            </div>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader title="Investment Information"/>
+      {requestApproved && (
+        <Card className="mt-5 border-primary-200 bg-white shadow-sm">
+          <CardHeader title="Contact Details" className="bg-primary-100/70" />
           <CardBody className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Seeking Investment</p>
-              <p className="mt-1 text-sm text-slate-700">{startup.investment_seeking ? "Yes" : "No"}</p>
+            {startup.founder_name && <div className="flex items-center gap-2 text-sm text-slate-700"><Building2 className="size-4 text-primary-700"/> Founder: {startup.founder_name}</div>}
+            <div className="flex items-center gap-2 text-sm text-slate-700">
+              <Mail className="size-4 text-primary-700"/> {startup.official_email || "Not provided"}
             </div>
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Funding Stage</p>
-              <p className="mt-1 text-sm text-slate-700">{startup.funding_stage || "—"}</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">Investment Sought</p>
-              <p className="mt-1 text-sm text-slate-700">{startup.investment_amount ? formatCurrency(startup.investment_amount) : "—"}</p>
+            <div className="flex items-center gap-2 text-sm text-slate-700">
+              <Phone className="size-4 text-primary-700"/> {startup.phone || "Not provided"}
             </div>
           </CardBody>
         </Card>
+      )}
 
-        {startup.contact_access_status === "ACCEPTED" && (
-          <Card>
-            <CardHeader title="Contact Details"/>
-            <CardBody className="grid gap-4 sm:grid-cols-2">
-              {startup.founder_name && <div className="flex items-center gap-2 text-sm text-slate-700"><Building2 className="size-4 text-primary-700"/> Founder: {startup.founder_name}</div>}
-              <div className="flex items-center gap-2 text-sm text-slate-700">
-                <Mail className="size-4 text-primary-700"/> {startup.official_email || "Not provided"}
-              </div>
-              <div className="flex items-center gap-2 text-sm text-slate-700">
-                <Phone className="size-4 text-primary-700"/> {startup.phone || "Not provided"}
-              </div>
-            </CardBody>
-          </Card>
-        )}
+      <Card className="mt-5 border-primary-200 bg-gradient-to-r from-primary-100/70 via-white to-primary-100/70 shadow-sm">
+        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="min-w-0 flex-1 border-l-4 border-primary-600 pl-4">
+            <h2 className="text-lg font-extrabold text-primary-950">{requestApproved ? "Connection approved" : "Request a connection through TRACE"}</h2>
+            <p className="mt-1 text-sm leading-5 text-slate-700">
+              {requestApproved
+                ? "TRACE approved this request. Founder contact details are shown above."
+                : isStartupViewer
+                ? "An admin will review your request. If approved, the founder’s name and contact details will appear above."
+                : viewerNdaStatus === "SIGNED"
+                ? "Your request will notify an admin. Since your NDA is signed, they can review and share founder contact details."
+                : "Your request will notify an admin. They will check your NDA; if it is not signed, they will reject the request and email you."}
+            </p>
+          </div>
+          {!requestApproved && <Button className="shrink-0" disabled={requestPending} onClick={() => setRequestOpen(true)}>
+            {requestPending ? <><CheckCircle2 className="size-4" /> Request Sent for Review</> : "Request Contact / Connect"}
+          </Button>}
+        </div>
+      </Card>
 
-        <Card className="border border-primary-200 bg-primary-100 p-6 text-center text-slate-950">
-          <h3 className="text-lg font-semibold">Interested in this startup?</h3>
-          <p className="mt-1 text-sm text-slate-700">{startup.contact_access_status === "ACCEPTED" ? "Contact access has been approved by TRACE." : isStartupViewer ? "An admin will review your request. If approved, the founder’s name and contact details will appear above." : viewerNdaStatus === "SIGNED" ? "Your request will be sent to an admin for review." : "TRACE will check your NDA when reviewing the request. If it is unsigned, the request will be rejected and you will be notified by email."}</p>
-          <p className="mt-2 text-xs text-slate-700">Pitch decks and videos are not available in the directory. Contact TRACE to request them; videos are shared manually by email.</p>
-          <Button
-            variant="secondary"
-            className="mt-4"
-            disabled={startup.connection_request_allowed === false || ["PENDING", "UNDER_REVIEW", "STARTUP_CONSENT_PENDING", "ACCEPTED"].includes(startup.contact_access_status)}
-            onClick={() => setRequestOpen(true)}
-          >
-            {startup.connection_request_allowed === false
-                ? "Connection requests are not open yet"
-                : startup.contact_access_status === "ACCEPTED"
-                ? "Introduction Approved"
-                : ["PENDING", "UNDER_REVIEW", "STARTUP_CONSENT_PENDING"].includes(startup.contact_access_status)
-                    ? "Interest Under TRACE Review"
-                    : "Express Interest"}
-          </Button>
-        </Card>
-      </div>
+      <p className="mt-3 flex items-start gap-2 rounded-xl bg-primary-100/70 px-4 py-3 text-xs leading-5 text-primary-900">
+        <Info className="mt-0.5 size-4 shrink-0" />
+        <span>Founder contact details remain private until TRACE approves a connection request.</span>
+      </p>
 
-      <Modal open={requestOpen} onClose={() => setRequestOpen(false)} title={isStartupViewer ? "Request Startup Connection" : "Express Investment Interest"} description={isStartupViewer ? "TRACE admins will review the request. If approved, the founder's name and contact details will appear in this profile." : "TRACE admins will review your request. They will check whether your NDA is signed before deciding."} footer={<>
+      <Modal open={requestOpen} onClose={() => setRequestOpen(false)} title={isStartupViewer ? "Request Startup Connection" : "Request Startup Contact"} description={isStartupViewer ? "TRACE admins will review your request. If approved, the founder's name and contact details will appear in this profile." : "Your request will be sent to TRACE admins. They will check whether your NDA is signed before deciding. If unsigned, your request will be rejected and you will be emailed."} footer={<>
             <Button variant="secondary" onClick={() => setRequestOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleSend} loading={sending} disabled={!investorConsent}>
-              Send Interest
+              Send Request
             </Button>
           </>}>
         <Textarea label={`Why would you like to connect with ${startup.startup_name}?`} value={reason} onChange={(e) => setReason(e.target.value)}/>
         <div className="mt-4">
           <Checkbox
-            label={isStartupViewer ? "I consent to TRACE sharing my startup identity and message with the selected startup if approved." : "I consent to TRACE sharing my identity and this message with the startup if the introduction is approved."}
+            label={isStartupViewer ? "I consent to TRACE sharing my startup identity and message with the selected startup if approved." : "I consent to TRACE sharing my identity and this request with the startup if approved."}
             checked={investorConsent}
             onChange={(e) => setInvestorConsent(e.target.checked)}
           />
         </div>
-          </Modal>
+      </Modal>
     </div>);
 };

@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { PublicLayout } from "@/components/PublicLayout";
 import { AuthLayout } from "@/components/AuthLayout";
@@ -54,8 +54,33 @@ const AdminNotifications = lazyPage(() => import("@/pages/AdminNotifications"), 
 const AdminReports = lazyPage(() => import("@/pages/AdminReports"), "AdminReports");
 const AdminActivityPage = lazyPage(() => import("@/pages/AdminActivityPage"), "AdminActivityPage");
 const AdminSettings = lazyPage(() => import("@/pages/AdminSettings"), "AdminSettings");
+const routeTitles = [
+    ["/signup/startup", "Startup Registration · TRACE Angel X"],
+    ["/signup/investor", "Angel Registration · TRACE Angel X"],
+    ["/login", "Sign In · TRACE Angel X"],
+    ["/forgot-password", "Forgot Password · TRACE Angel X"],
+    ["/reset-password", "Reset Password · TRACE Angel X"],
+    ["/application-status", "Application Status · TRACE Angel X"],
+    ["/privacy", "Privacy Policy · TRACE Angel X"],
+    ["/terms", "Terms of Use · TRACE Angel X"],
+    ["/events/", "Event Details · TRACE Angel X"],
+    ["/startup", "Startup Portal · TRACE Angel X"],
+    ["/investor", "Angel Portal · TRACE Angel X"],
+    ["/admin", "Admin Portal · TRACE Angel X"],
+];
+
+const RouteTitle = () => {
+    const { pathname } = useLocation();
+    useEffect(() => {
+        const match = routeTitles.find(([prefix]) => pathname.startsWith(prefix));
+        document.title = match ? match[1] : "TRACE Angel X — Startup & Angel Investment Network";
+    }, [pathname]);
+    return null;
+};
+
 function App() {
     return (<BrowserRouter>
+      <RouteTitle />
       <Toaster position="top-right" toastOptions={{ duration: 3500 }}/>
       <Suspense fallback={<div className="grid min-h-[50vh] place-items-center text-sm text-slate-500" role="status">Loading page…</div>}>
       <Routes>

@@ -29,10 +29,6 @@ export const InvestorDashboard = () => {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {startups.slice(0, 3).map((startup) => <StartupCard key={startup._id} startup={startup} viewPath={`/investor/startups/${startup._id}?category=ANGEL_X_CURATED`} />)}
           </div>
-          <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-primary-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:px-6">
-            <div><p className="font-bold text-slate-900">There’s more to discover</p><p className="mt-1 text-sm text-slate-500">Browse all {total} profiles and filter by domain or investment sought.</p></div>
-            <Link to="/investor/startups" className="inline-flex items-center gap-2 rounded-xl border border-primary-200 px-4 py-2.5 text-sm font-semibold text-primary-800 transition hover:bg-primary-50">Explore all startups <ArrowRight className="size-4" /></Link>
-          </div>
         </>}
       </div>
     </section>

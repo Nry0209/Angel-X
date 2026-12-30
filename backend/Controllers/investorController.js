@@ -88,10 +88,6 @@ const updateInvestorAdmin = async (req, res) => {
         }
         const currentInvestor = await Investor.findById(req.params.id);
         if (!currentInvestor) return res.status(404).json({ success: false, message: "Investor not found" });
-        if (updates.investment_capacity !== undefined &&
-            (!Number.isFinite(Number(updates.investment_capacity)) || Number(updates.investment_capacity) < 3000000)) {
-            return res.status(400).json({ success: false, message: "Investment capacity must meet the LKR 3,000,000 programme guideline" });
-        }
         const effectiveCapacity = updates.investment_capacity === undefined
             ? Number(currentInvestor.investment_capacity || 0)
             : Number(updates.investment_capacity);

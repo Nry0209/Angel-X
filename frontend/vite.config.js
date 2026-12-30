@@ -24,6 +24,19 @@ export default defineConfig(({ mode }) => {
         '@': path.resolve(import.meta.dirname, './src'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined
+            if (id.includes('recharts')) return 'charts-vendor'
+            if (id.includes('lucide-react')) return 'icons-vendor'
+            if (id.includes('react-router-dom') || /[\\/]react(-dom)?[\\/]/.test(id)) return 'react-vendor'
+            return undefined
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
     },

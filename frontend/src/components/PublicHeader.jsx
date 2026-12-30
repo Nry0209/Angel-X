@@ -87,12 +87,18 @@ export const PublicHeader = () => {
               </Link>
             </div>
 
-            <button onClick={() => setOpen((o) => !o)} className="flex size-9 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 lg:hidden" aria-label="Toggle menu">
+            <button
+              onClick={() => setOpen((o) => !o)}
+              className="flex size-9 items-center justify-center rounded-lg text-white/90 hover:bg-white/10 lg:hidden"
+              aria-label="Toggle menu"
+              aria-expanded={open}
+              aria-controls="public-mobile-nav"
+            >
               {open ? <X className="size-5"/> : <Menu className="size-5"/>}
             </button>
           </div>
 
-          <div className={cn("border-t border-white/10 bg-slate-950/95 lg:hidden", open ? "block" : "hidden")}>
+          <div id="public-mobile-nav" className={cn("border-t border-white/10 bg-slate-950/95 lg:hidden", open ? "block" : "hidden")}>
             <div className="flex flex-col gap-1 px-4 py-3">
               {navLinks.map((link) => (
                 <NavLink

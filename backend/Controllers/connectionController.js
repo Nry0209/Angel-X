@@ -172,10 +172,7 @@ const createConnectionRequest = async (req, res) => {
             if (source !== "ANGEL_X" || !mongoose.Types.ObjectId.isValid(cohortApplicationId)) {
                 return res.status(400).json({ success: false, message: "Invalid curated startup request" });
             }
-            cohortApplication = await CohortApplication.findOne({
-                _id: cohortApplicationId,
-                selection_stages: "ANGEL_X_FINALIST",
-            }).select("_id");
+            cohortApplication = await CohortApplication.findById(cohortApplicationId).select("_id");
             if (!cohortApplication) {
                 return res.status(404).json({ success: false, message: "Startup not found" });
             }
@@ -191,10 +188,8 @@ const createConnectionRequest = async (req, res) => {
                 return res.status(404).json({ success: false, message: "Startup not found" });
             }
 
-            const curated = ["ANGEL_X_CURATED", "BOTH"].includes(startup.investor_directory_visibility) &&
-                startup.evaluation_status === "PITCHING_SELECTED";
-            const network = ["TRACE_NETWORK", "BOTH"].includes(startup.investor_directory_visibility);
-            if ((source === "ANGEL_X" && !curated) || (source === "TRACE_NETWORK" && !network)) {
+            const isVisibleInDirectory = ["ANGEL_X_CURATED", "TRACE_NETWORK", "BOTH"].includes(startup.investor_directory_visibility);
+            if (!isVisibleInDirectory) {
                 return res.status(404).json({ success: false, message: "Startup not found" });
             }
         }

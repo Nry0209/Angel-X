@@ -28,7 +28,7 @@ export const Login = () => {
         setLoading(true);
         try {
             const res = await login(email, password);
-            setAuth(res.token, res.data);
+            setAuth(res.token, res.data, remember);
             if (res.data.account_status !== "APPROVED") {
                 navigate("/application-status");
                 return;
@@ -44,7 +44,7 @@ export const Login = () => {
             setLoading(false);
         }
     };
-    return (<Card className="auth-light-card relative overflow-hidden w-[92vw] max-w-lg rounded-3xl p-8 shadow-2xl sm:w-[480px] sm:p-10">
+    return (<Card className="auth-light-card relative overflow-hidden w-[92vw] max-w-lg rounded-3xl p-6 shadow-2xl sm:w-[480px] sm:p-10">
       <AuthBrandPanel
         title="Welcome Back"
         subtitle="Sign in to your TRACE Angel X account."
