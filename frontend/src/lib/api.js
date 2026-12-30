@@ -36,7 +36,11 @@ export const getErrorMessage = (error, fallback = "Something went wrong") => {
             return data.errors.map((e) => e.msg || e.message).join(", ");
         }
         if (error.message && error.message !== "Network Error") return error.message;
-        if (error.message === "Network Error") return "Cannot reach backend server. Please make sure the backend is running on port 5000.";
+        if (error.message === "Network Error") {
+            return import.meta.env.DEV
+                ? "Cannot reach backend server. Please make sure the backend is running on port 5000."
+                : "Cannot reach the backend server. Please try again in a moment.";
+        }
     }
     return fallback;
 };

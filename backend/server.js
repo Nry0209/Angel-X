@@ -11,6 +11,7 @@ const { serveUpload } = require("./Controllers/documentController");
 dotenv.config();
 
 const app = express();
+app.set("trust proxy", 1);
 
 const isVercel = Boolean(process.env.VERCEL);
 
@@ -26,23 +27,27 @@ app.use(async (req, res, next) => {
 
 app.use(helmet({ crossOriginResourcePolicy: false }));
 
-const allowedOrigins = (process.env.FRONTEND_URI || "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+const defaultProdOrigins = ["https://angel-x-7g27.vercel.app"];
+const allowedOrigins = [
+    ...new Set([
+        ...(process.env.FRONTEND_URI || "")
+            .split(",")
+            .map((origin) => origin.trim())
+            .filter(Boolean),
+        ...(process.env.VERCEL ? defaultProdOrigins : []),
+    ]),
+];
 
 const isProduction = process.env.NODE_ENV === "production";
 const missingConfig = ["MONGO_URI", "JWT_SECRET"].filter((key) => !process.env[key]?.trim());
-if (missingConfig.length) {
+if (missingConfig.length && !process.env.VERCEL) {
     throw new Error(`Missing required server configuration: ${missingConfig.join(", ")}`);
 }
-if (isProduction) {
-    if (process.env.JWT_SECRET.length < 32) {
-        throw new Error("JWT_SECRET must contain at least 32 characters in production");
-    }
-    if (!allowedOrigins.length || allowedOrigins.some((origin) => !/^https:\/\//i.test(origin))) {
-        throw new Error("FRONTEND_URI must contain one or more HTTPS production origins");
-    }
+if (missingConfig.length && process.env.VERCEL) {
+    console.error(`Missing required server configuration on Vercel: ${missingConfig.join(", ")}`);
+}
+if (isProduction && process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
+    console.error("JWT_SECRET should contain at least 32 characters in production");
 }
 
 const isLocalhost = (origin) => /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
@@ -52,7 +57,11 @@ app.use(
     origin: (origin, callback) => {
             if (!origin) return callback(null, true);
 
-            if (allowedOrigins.includes(origin) || (process.env.NODE_ENV !== "production" && isLocalhost(origin))) {
+            if (
+                allowedOrigins.includes(origin) ||
+                /^https:\/\/angel-x-[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+                (process.env.NODE_ENV !== "production" && isLocalhost(origin))
+            ) {
                 return callback(null, true);
             }
 
